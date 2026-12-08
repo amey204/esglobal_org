@@ -1,0 +1,5 @@
+.o_form_view .o_esg_prequote_checklist {
+    .o_kanban_renderer.o_kanban_ungrouped { padding: 0; }
+    .o_kanban_ghost { display: none !important; }
+    .o_kanban_record:not(.o_kanban_ghost) { width: 100% !important; flex-basis: 100%; margin: 0; border: 0; border-bottom: 1px solid var(--border-color, #dee2e6); box-shadow: none; }
+}

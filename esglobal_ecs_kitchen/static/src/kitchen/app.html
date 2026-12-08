@@ -1,0 +1,1094 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3a34">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/kitchen/manifest.webmanifest">
+<link rel="icon" href="/kitchen/icon.png">
+<link rel="apple-touch-icon" href="/kitchen/icon.png">
+<title>Kitchen</title>
+<style>
+:root {
+  --bg: #f6f4ef; --card: #ffffff; --ink: #1d2422; --muted: #66706c; --line: #e3dfd6;
+  --brand: #1f3a34; --brand-ink: #ffffff; --accent: #d9632b; --ok: #2f7d4f; --ok-bg: #e5f3ea;
+  --warn: #9a6400; --warn-bg: #fdf1d8; --bad: #b3261e; --bad-bg: #fbe4e2; --chip: #efece5;
+  --radius: 14px; --gap: 12px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font-size: 17px; line-height: 1.35; min-height: 100vh; padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; border-radius: 12px; min-height: 48px; padding: 0 16px; font-weight: 600; }
+.btn { background: var(--chip); }
+.btn-primary { background: var(--brand); color: var(--brand-ink); }
+.btn-accent { background: var(--accent); color: #fff; }
+.btn-ghost { background: transparent; color: var(--brand); text-decoration: underline; min-height: 40px; padding: 0 6px; }
+.btn:disabled, .btn-primary:disabled { opacity: .45; }
+[hidden] { display: none !important; }
+
+header.top {
+  position: sticky; top: 0; z-index: 5; background: var(--brand); color: var(--brand-ink);
+  padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+}
+.top-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.top-title { font-size: 19px; font-weight: 700; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 12px; font-size: 14px; font-weight: 600; background: rgba(255,255,255,.14); }
+.pill .dot { width: 9px; height: 9px; border-radius: 50%; background: #7ee2a8; }
+.pill.off .dot { background: #f2b179; }
+.cook-btn { background: rgba(255,255,255,.14); color: #fff; min-height: 36px; font-size: 15px; padding: 0 12px; }
+.days { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; }
+.day { background: rgba(255,255,255,.1); color: #fff; min-height: 40px; font-size: 15px; white-space: nowrap; }
+.day.on { background: #fff; color: var(--brand); }
+
+main { padding: 14px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); max-width: 1100px; margin: 0 auto; }
+.summary { display: flex; gap: var(--gap); flex-wrap: wrap; margin-bottom: 12px; color: var(--muted); font-size: 15px; }
+.summary b { color: var(--ink); font-size: 20px; }
+h2.meal { font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--gap); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card.done { border-color: #b9dcc6; background: #fbfefc; }
+.dish { font-size: 19px; font-weight: 700; }
+.big { display: flex; align-items: baseline; gap: 8px; }
+.big .n { font-size: 38px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.big .u { color: var(--muted); font-size: 15px; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { background: var(--chip); border-radius: 8px; padding: 3px 8px; font-size: 14px; }
+.tag.hot { background: #fde3d6; color: #8a3410; }
+.tag.cold { background: #dcebf7; color: #134a75; }
+.status { font-size: 14px; font-weight: 600; border-radius: 8px; padding: 6px 10px; }
+.status.ok { background: var(--ok-bg); color: var(--ok); }
+.status.wait { background: var(--warn-bg); color: var(--warn); }
+.status.bad { background: var(--bad-bg); color: var(--bad); }
+.actions { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; }
+.sites { font-size: 14px; color: var(--muted); }
+.empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+
+nav.bottom {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--card); border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  padding: 6px max(10px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+}
+nav.bottom button { background: transparent; font-size: 15px; color: var(--muted); }
+nav.bottom button.on { color: var(--brand); background: var(--chip); }
+.badge { display: inline-block; min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 13px; margin-left: 4px; }
+
+.list { display: flex; flex-direction: column; gap: 8px; }
+.row { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; align-items: center; gap: 12px; }
+.row .grow { flex: 1; min-width: 0; }
+.row .sub { color: var(--muted); font-size: 14px; }
+.check { width: 34px; height: 34px; border-radius: 9px; border: 2px solid var(--line); display: grid; place-items: center; flex: none; font-weight: 800; }
+.check.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+
+/* Sign-in */
+.signin { max-width: 760px; margin: 0 auto; }
+.signin h1 { font-size: 24px; margin: 6px 0 4px; }
+.cooks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+.cook { background: var(--card); border: 1px solid var(--line); min-height: 86px; text-align: left; display: flex; flex-direction: column; justify-content: center; }
+.cook small { color: var(--muted); font-weight: 400; }
+.pinbox { max-width: 340px; margin: 10px auto; text-align: center; }
+.dots { display: flex; justify-content: center; gap: 14px; margin: 16px 0; }
+.dots span { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--brand); }
+.dots span.f { background: var(--brand); }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pad button { min-height: 64px; font-size: 24px; background: var(--card); border: 1px solid var(--line); }
+.err { color: var(--bad); font-weight: 600; min-height: 24px; }
+
+/* Sheets */
+.scrim { position: fixed; inset: 0; background: rgba(15, 20, 18, .45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--bg); width: 100%; max-width: 720px; max-height: 92vh; overflow-y: auto; border-radius: 18px 18px 0 0;
+  padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.sheet h3 { margin: 0 0 2px; font-size: 21px; }
+.sheet .lead { color: var(--muted); margin: 0 0 12px; font-size: 15px; }
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.field label { font-weight: 600; font-size: 15px; }
+input[type=number], input[type=text], select, textarea { width: 100%; min-height: 50px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--card); font-size: 18px; }
+.comp { display: grid; grid-template-columns: 1fr 120px; gap: 10px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.comp .sub { color: var(--muted); font-size: 13px; }
+.comp input { text-align: right; min-height: 46px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: var(--card); border: 1px solid var(--line); min-height: 44px; font-weight: 500; font-size: 15px; }
+.chip.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--chip); padding: 4px; border-radius: 12px; margin-bottom: 12px; }
+.seg button { background: transparent; min-height: 44px; }
+.seg button.on { background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+.sheet-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 8px; position: sticky; bottom: 0; background: var(--bg); padding-top: 8px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(88px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; z-index: 30; font-weight: 600; max-width: calc(100% - 32px); }
+.photo-prev { max-width: 160px; border-radius: 10px; display: block; margin-top: 6px; }
+.note { font-size: 14px; color: var(--muted); }
+@media (max-width: 420px) {
+  .actions { grid-template-columns: 1fr 1fr; }
+  .actions .book { grid-column: 1 / -1; }
+  .big .n { font-size: 34px; }
+}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+/* ES Global kitchen look (kitchen-mobile.css design): deep green header, cream paper, serif dish names */
+:root {
+  --bg: #f5f3eb; --card: #fffefa; --ink: #23321f; --muted: #627454; --line: #dce4d1;
+  --brand: #2f4232; --brand-ink: #fff9ec; --accent: #a9473f; --ok: #3d5d3c; --ok-bg: #e9f0df;
+  --warn: #7c5833; --warn-bg: #f5ecdc; --bad: #a34a36; --bad-bg: #f8e9df; --chip: #f1f3ea;
+  --radius: 13px; --serif: 'Cormorant Garamond', Georgia, serif;
+  font-family: Inter, Arial, sans-serif;
+}
+body { font-size: 15px; line-height: 1.5; }
+button { border-radius: 8px; font-weight: 500; }
+.btn { background: #f0f4e7; color: #5b7450; border: 1px solid #dbe5d1; }
+.btn-primary { background: #2f4232; color: #fffefa; }
+.btn-accent { background: #a9473f; }
+:is(button, input, select, textarea):focus-visible { outline: 3px solid #a9473f; outline-offset: 3px; }
+header.top { background: #243f35; color: #fff9ec; padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: 14px; }
+.top-title { font: 500 24px/1.1 var(--serif); letter-spacing: .01em; }
+.pill { background: #ffffff14; color: #d2dfc8; font-size: 12px; }
+.cook-btn { background: #e1d8be; color: #3d5945; border-radius: 999px; font-size: 13px; }
+.day { background: #ffffff12; color: #ddcda8; border-radius: 6px; font-size: 13px; min-height: 36px; }
+.day.on { background: #fffefa; color: #2f4232; }
+main { max-width: 1320px; padding-top: 24px; }
+.summary { background: #fffefa; border: 1px solid #dbe3d0; border-radius: 12px; padding: 16px 20px; gap: 28px;
+  box-shadow: 0 3px 15px #2f423204; font-size: 12px; color: #627454; }
+.summary b { font: 500 26px/1.2 Inter, Arial, sans-serif; color: #2f4232; display: block; font-variant-numeric: tabular-nums; }
+h2.meal { display: flex; align-items: center; gap: 10px; font: 500 26px/1.1 var(--serif); text-transform: none;
+  letter-spacing: 0; color: #3e5a3c; margin: 26px 0 13px; }
+h2.meal::after { content: ''; height: 1px; background: #dde3d3; flex: 1; margin-left: 8px; }
+.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.card { border-color: #dce4d1; border-radius: 13px; padding: 19px 20px 0; gap: 12px; box-shadow: 0 4px 18px #2f423206; overflow: hidden; }
+.card.done { background: #fbfdf7; border-color: #c9d9bd; }
+.dish { font: 500 26px/1.05 var(--serif); color: #2f4232; text-wrap: balance; }
+.big .n { font: 500 38px/1 Inter, Arial, sans-serif; color: #3d5d3c; }
+.big .u { font-size: 12px; color: #627454; }
+.tag { background: #f1f3ea; border: 1px solid #e3e8d9; border-radius: 5px; font-size: 12px; color: #627454; padding: 3px 8px; }
+.tag.hot { background: #f8ece2; color: #854c3b; border-color: #f0dccc; }
+.tag.cold { background: #eaf0e9; color: #5b7c6a; border-color: #d6e3d6; }
+.status { font-size: 12px; font-weight: 500; border-radius: 5px; text-transform: none; }
+.sites { font-size: 12px; color: #627454; border-top: 1px solid #e9ecdf; padding-top: 10px; }
+.actions { margin: 4px -20px 0; padding: 13px 16px; border-top: 1px solid #e5e9dc; background: #fbfcf6; gap: 8px; }
+.actions button { min-height: 42px; font-size: 13px; }
+nav.bottom { background: #fffefa; border-top-color: #dce4d0; }
+nav.bottom button { font-size: 13px; color: #627454; border-radius: 6px; }
+nav.bottom button.on { background: #edf1e4; color: #2f4232; }
+.badge { background: #a9473f; }
+.row { background: #fffefa; border-color: #dce4d1; }
+.check.on { background: #4e6b51; border-color: #4e6b51; }
+.signin h1, .pinbox h2, .empty h2, .sheet h3 { font: 500 34px/1.1 var(--serif); color: #2f4232; }
+.cook { background: #fffefa; border-color: #dce4d1; border-radius: 12px; font-size: 16px; }
+.cook small { color: #627454; font-size: 12px; }
+.dots span { border-color: #2f4232; }
+.dots span.f { background: #2f4232; }
+.pad button { background: #fffefa; border-color: #dce4d1; border-radius: 12px; font: 500 26px Inter, Arial, sans-serif; color: #2f4232; }
+.pad button.btn-primary { background: #2f4232; color: #fffefa; font-size: 18px; }
+.scrim { background: #183126c9; backdrop-filter: blur(4px); }
+.sheet { background: #f9f7f0; border-radius: 17px 17px 0 0; }
+.sheet .lead { font-size: 12px; color: #627454; }
+.field label { font-size: 12px; font-weight: 500; color: #627b51; }
+input[type=number], input[type=text], select, textarea { border-color: #cfdcc1; border-radius: 7px; font-size: 16px; color: #2f4232; background: #fffefa; }
+.comp { background: #fffefa; border-color: #e3e9da; border-radius: 9px; }
+.chip { border-color: #d8e2cb; border-radius: 9px; color: #587247; background: #fffefa; }
+.chip.on { background: #2f4232; border-color: #2f4232; color: #fff; }
+.seg { background: #edf1e3; }
+.sheet-actions { background: #fffdf7; border-top: 1px solid #dfe7d3; padding: 12px 0; }
+.toast { background: #2f4232; border-radius: 10px; }
+.note { font-size: 13px; color: #627454; }
+@media (max-width: 1000px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 650px) { .grid { grid-template-columns: 1fr; } .dish { font-size: 23px; } .summary { gap: 16px; } }
+
+/* Guided kitchen flow */
+.k-hello { margin: 8px 0 22px; }
+.k-eyebrow { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #a9473f; font-weight: 600; }
+.k-hello h1 { font: 600 46px/1.05 var(--serif); color: #2f4232; margin: 10px 0 6px; }
+.k-hello p { color: #627454; font-size: 18px; margin: 0; }
+.k-meals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.k-meal { text-align: left; border-radius: 22px; min-height: 210px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px;
+  border: 1px solid #dce4d1; border-left: 8px solid #6b8a5e; background: #e6eddc; color: #2f4232; position: relative; }
+.k-meal-1 { background: #f4e5e2; border-left-color: #a9473f; color: #7b2f28; }
+.k-meal-2 { background: #eeeee6; border-left-color: #5c7a52; }
+.k-meal strong { font: 600 36px/1.05 var(--serif); margin-top: 6px; }
+.k-meal .k-icon { font-size: 34px; line-height: 1; }
+.k-meal .k-sub { font-size: 15px; font-weight: 400; }
+.k-meal .k-people { font-size: 13px; font-weight: 500; opacity: .85; }
+.k-arrow { position: absolute; right: 22px; bottom: 18px; font-size: 26px; }
+.k-today { margin-top: 16px; width: 100%; display: flex; align-items: center; gap: 20px; text-align: left; background: #fffefa;
+  border: 1px solid #dce4d1; border-radius: 16px; padding: 18px 24px; position: relative; color: #2f4232; }
+.k-today strong { font: 600 22px var(--serif); } .k-today span { color: #627454; font-weight: 400; }
+.k-back { margin-bottom: 6px; }
+.k-meal-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px; margin: 6px 0 14px; }
+.k-meal-head h1 { font: 600 40px/1 var(--serif); color: #2f4232; margin: 0; }
+.k-meal-head span { color: #627454; }
+.k-dish-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.k-chip { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 4px 9px; border-radius: 5px; }
+.k-chip.todo { background: #f4e3df; color: #a3412f; } .k-chip.ok { background: #e9f0df; color: #3d5d3c; }
+.k-order { font-size: 13px; color: #627454; }
+.k-actions { grid-template-columns: 1fr !important; }
+.k-actions .btn-primary { min-height: 50px; font-size: 16px; }
+.sheet.k-flow { max-width: 940px; padding: 0; overflow: hidden; display: flex; flex-direction: column; max-height: 94vh; }
+.k-flow-head { background: #2f4232; color: #fff9ec; padding: 20px 24px; display: flex; justify-content: space-between; gap: 16px; }
+.k-flow-head h2 { font: 600 30px/1.1 var(--serif); margin: 6px 0 4px; color: #fff9ec; }
+.k-flow-head p { margin: 0; color: #c9d6c1; font-size: 13px; }
+.k-flow-head .k-eyebrow { color: #ddcda8; }
+.k-close { width: 44px; height: 44px; min-height: 44px; border-radius: 50%; background: #ffffff1a; color: #fff; font-size: 24px; padding: 0; }
+.k-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px 14px; background: #edf1e4; border-bottom: 1px solid #dfe6d4; }
+.k-tabs button { background: transparent; color: #627454; min-height: 44px; }
+.k-tabs button.on { background: #4e6b51; color: #fff; }
+.k-body { padding: 20px 24px; overflow-y: auto; flex: 1; }
+.k-step { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #a9473f; font-weight: 600; }
+.k-body h3 { font: 600 30px/1.15 var(--serif); color: #2f4232; margin: 8px 0 14px; }
+.k-body h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #627454; margin: 18px 0 6px; }
+.k-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; background: #edf1e3; border-radius: 12px; padding: 16px 18px; }
+.k-box label { display: flex; flex-direction: column; gap: 6px; color: #627b51; font-size: 14px; }
+.k-box input { max-width: 180px; font-size: 22px; }
+.k-box p { margin: 0; color: #7f8d6e; }
+.k-check { display: flex; align-items: center; gap: 10px; margin-top: 16px; color: #627454; }
+.k-check input, .k-choice input { width: 20px; height: 20px; accent-color: #4e6b51; }
+.k-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+.k-choice label { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border: 1px solid #d8e2cb; border-radius: 12px; padding: 18px; background: #fffefa; font-size: 18px; color: #587247; cursor: pointer; }
+.k-choice label.on { border-color: #759665; background: #edf4e4; }
+.k-choice small { flex-basis: 100%; font-size: 13px; color: #627454; margin-left: 30px; }
+.k-loss { border: 1px solid #e0dfca; border-radius: 12px; padding: 14px; background: #fffdf5; margin-top: 12px; }
+.k-loss-head { display: flex; justify-content: space-between; align-items: center; color: #9b7954; font-size: 12px; text-transform: uppercase; }
+.k-loss-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.k-loss-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #627454; }
+.k-loss-grid .k-wide { grid-column: 1 / -1; }
+.k-add { margin-top: 12px; }
+.k-temp { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 16px; align-items: center; border: 1px solid #dce4d1; border-radius: 12px; padding: 16px 18px; background: #fffefa; }
+.k-temp label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #627454; }
+.k-review { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: #eef3e5; border: 1px solid #dbe4cf; border-radius: 12px; padding: 16px; }
+.k-review strong { display: block; font: 600 28px Inter, Arial, sans-serif; color: #3b6035; }
+.k-review span { font-size: 12px; color: #627454; }
+.k-req { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.k-req-row { display: flex; flex-direction: column; gap: 8px; }
+.k-req-row.over { border: 2px solid #c2622d; }
+.k-req-top { display: flex; justify-content: space-between; gap: 8px; }
+.k-req-top span { color: #627454; font-size: 13px; }
+.k-req-row label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: #627454; }
+.k-req-row label.why { flex-direction: column; align-items: stretch; color: #8a3f16; }
+.k-req-row input[type=number] { max-width: 120px; font-size: 18px; text-align: right; }
+.k-req-foot { position: sticky; bottom: 0; padding: 14px 0; display: flex; justify-content: flex-end; }
+.k-req-foot .btn-primary { min-height: 52px; min-width: 220px; font-size: 17px; }
+.k-short { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #f8e6da; color: #7b2f28; display: flex; flex-direction: column; gap: 8px; }
+.k-short label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.k-short .k-check { flex-direction: row; margin-top: 0; color: #7b2f28; }
+.k-body ul { margin: 4px 0; padding-left: 20px; color: #4d5f45; line-height: 1.8; }
+.k-foot { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-top: 1px solid #dfe7d3; background: #fffdf7; }
+.k-foot span { flex: 1; text-align: center; color: #627454; font-size: 13px; }
+.k-foot .btn-primary { min-width: 180px; min-height: 52px; font-size: 17px; }
+@media (max-width: 800px) { .k-meals { grid-template-columns: 1fr; } .k-meal { min-height: 150px; } .k-hello h1 { font-size: 36px; }
+  .k-choice, .k-loss-grid, .k-temp { grid-template-columns: 1fr; } .k-tabs button { font-size: 12px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <div class="top-title" id="kitchenName">Kitchen</div>
+    <span class="pill" id="net"><span class="dot"></span><span id="netText">Online</span></span>
+    <button class="cook-btn" id="cookBtn" hidden></button>
+  </div>
+  <div class="days" id="days"></div>
+</header>
+<main id="main"></main>
+<nav class="bottom" id="nav" hidden>
+  <button data-view="cook" class="on">Production</button>
+  <button data-view="stores">Ingredients</button>
+  <button data-view="checks">Checks</button>
+  <button data-view="activity">Activity <span class="badge" id="qBadge" hidden>0</span></button>
+</nav>
+<div id="sheetRoot"></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEYS = {token: 'ecsk_token', data: 'ecsk_data', queue: 'ecsk_queue', log: 'ecsk_log', cook: 'ecsk_cook', day: 'ecsk_day'};
+  var IDLE_MS = 15 * 60 * 1000;
+  var state = {token: null, data: null, queue: [], log: [], cook: null, day: null, view: 'cook', syncing: false,
+               pinFor: null, pin: '', lastActive: Date.now(), lastSync: null};
+
+  // ---------------------------------------------------------------- storage
+  function load(key, fallback) {
+    try { var v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch (e) { return fallback; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { toast('Device storage is full: sync now.'); }
+  }
+  function esc(text) {
+    return String(text === undefined || text === null ? '' : text).replace(/[&<>"']/g, function (c) {
+      return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+    });
+  }
+  function num(v, digits) {
+    if (v === null || v === undefined || v === '') { return ''; }
+    var n = Number(v); return n.toLocaleString(undefined, {maximumFractionDigits: digits === undefined ? 2 : digits});
+  }
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) { return crypto.randomUUID(); }
+    return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+  }
+  function sha256(text) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    });
+  }
+  var toastTimer;
+  function toast(text) {
+    var el = document.getElementById('toast');
+    el.textContent = text; el.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.hidden = true; }, 3200);
+  }
+
+  // ---------------------------------------------------------------- server
+  function api(path, body) {
+    return fetch('/kitchen/api/' + path, {
+      method: 'POST', credentials: 'omit', cache: 'no-store',
+      headers: {'Content-Type': 'application/json', 'X-Kitchen-Token': state.token},
+      body: JSON.stringify(body || {})
+    }).then(function (res) {
+      if (res.status === 401) { throw {unpaired: true}; }
+      if (!res.ok) { throw new Error('Server ' + res.status); }
+      return res.json();
+    });
+  }
+
+  function sync(manual) {
+    if (state.syncing || !state.token) { return Promise.resolve(); }
+    if (!navigator.onLine) { renderNet(); if (manual) { toast('No internet. Entries are kept on this device.'); } return Promise.resolve(); }
+    state.syncing = true; renderNet();
+    var sending = state.queue.slice(0, 100);
+    var call = sending.length ? api('sync', {events: sending}) : api('data', {});
+    return call.then(function (res) {
+      if (res.results) {
+        var byId = {};
+        res.results.forEach(function (r) { byId[r.uuid] = r; });
+        state.queue = state.queue.filter(function (e) {
+          var r = byId[e.uuid];
+          if (!r) { return true; }
+          state.log.unshift({uuid: e.uuid, kind: e.kind, title: e.title, at: e.at, ok: r.ok, message: r.message, cook: e.cook_name});
+          if (!r.ok) { toast('Not accepted: ' + e.title); }
+          return false;
+        });
+        state.log = state.log.slice(0, 80);
+        save(KEYS.queue, state.queue); save(KEYS.log, state.log);
+      }
+      var data = res.data || res;
+      if (data && data.kitchen) { state.data = data; save(KEYS.data, data); }
+      state.lastSync = new Date();
+      if (manual) { toast(sending.length ? 'Sent ' + sending.length + ' entr' + (sending.length === 1 ? 'y' : 'ies') : 'Up to date'); }
+    }).catch(function (err) {
+      if (err && err.unpaired) { unpairLocal('This device is no longer paired. Ask the operations manager for a new link.'); return; }
+      if (manual) { toast('Could not reach the server. Entries are kept on this device.'); }
+    }).then(function () {
+      state.syncing = false; render();
+      if (state.queue.length > sending.length && navigator.onLine) { setTimeout(function () { sync(false); }, 500); }
+    });
+  }
+
+  /* An operations manager signed in to Odoo in this browser can pair it on the spot. */
+  function offerPairHere() {
+    fetch('/kitchen/api/devices', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: '{}'})
+      .then(function (res) { return res.ok ? res.json() : {}; })
+      .then(function (res) {
+        var box = document.getElementById('pairHere');
+        if (!box || !res.manager) { return; }
+        if (!res.devices.length) { box.innerHTML = '<p class="note">No kitchen device yet: create one in Kitchen › Devices.</p>'; return; }
+        box.innerHTML = '<p class="note">You are signed in as an operations manager. Open the screen of:</p><div class="list" style="max-width:480px;margin:0 auto">' +
+          res.devices.map(function (d) {
+            return '<button class="row" style="text-align:left" data-pair-device="' + d.id + '"><span class="grow"><b>' + esc(d.name) +
+              '</b><div class="sub">' + esc(d.kitchen) + (d.paired ? '' : '') + '</div></span></button>';
+          }).join('') + '</div>';
+        Array.prototype.forEach.call(box.querySelectorAll('[data-pair-device]'), function (b) {
+          b.onclick = function () {
+            fetch('/kitchen/api/pair_here', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({device_id: Number(b.dataset.pairDevice)})})
+              .then(function (r) { return r.json(); })
+              .then(function (r) {
+                if (!r.token) { toast('Could not pair this device.'); return; }
+                state.token = r.token; save(KEYS.token, r.token);
+                try { localStorage.removeItem(KEYS.data); } catch (e) { /* ignore */ }
+                state.data = null; render(); sync(true);
+              });
+          };
+        });
+      }).catch(function () { /* offline or not signed in */ });
+  }
+
+  function unpairLocal(message) {
+    state.token = null; state.data = null; state.cook = null;
+    try { localStorage.removeItem(KEYS.token); localStorage.removeItem(KEYS.data); sessionStorage.removeItem(KEYS.cook); } catch (e) { /* ignore */ }
+    render(message);
+  }
+
+  // ---------------------------------------------------------------- queue
+  function queueEvent(kind, title, data) {
+    var e = {uuid: uuid(), kind: kind, title: title, data: data, at: new Date().toISOString(),
+             cook_id: state.cook.id, cook_name: state.cook.name, proof: state.cook.proof, offline: !navigator.onLine};
+    state.queue.push(e); save(KEYS.queue, state.queue);
+    render(); sync(false);
+    toast(navigator.onLine ? 'Saved' : 'Saved on this device. It will be sent when online.');
+  }
+
+  /* The screen shows the server's data with the entries still waiting applied on top. */
+  function view() {
+    var data = state.data ? JSON.parse(JSON.stringify(state.data)) : null;
+    if (!data) { return null; }
+    var lines = {}, temps = {}, checks = {};
+    data.days.forEach(function (d) {
+      d.plan.meals.forEach(function (m) { m.lines.forEach(function (l) { if (l.mo) { lines[l.mo.id] = l; } }); });
+      d.temps.forEach(function (t) { temps[t.id] = t; });
+      d.hygiene.forEach(function (h) { checks[h.id] = h; });
+    });
+    state.queue.forEach(function (e) {
+      var l = e.data.mo_id && lines[e.data.mo_id];
+      if (e.kind === 'book' && l) { l.mo.pending = true; l.mo.booked_by = e.cook_name; }
+      if (e.kind === 'waste' && l) { l.mo.pendingWaste = (l.mo.pendingWaste || 0) + 1; }
+      if (e.kind === 'temp') {
+        if (temps[e.data.log_id]) { temps[e.data.log_id].reading = e.data.reading; temps[e.data.log_id].pending = true; }
+        else {
+          data.days.forEach(function (d) {
+            if (d.plan.id === e.data.plan_id) { d.temps.push({id: 'q' + e.uuid, item: e.data.item, check_type: e.data.check_type, reading: e.data.reading, pending: true, limit: e.data.limit}); }
+          });
+        }
+      }
+      if (e.kind === 'hygiene' && checks[e.data.check_id]) { checks[e.data.check_id].done = e.data.done; checks[e.data.check_id].pending = true; }
+    });
+    return data;
+  }
+
+  function currentDay(data) {
+    if (!data || !data.days.length) { return null; }
+    var day = data.days.filter(function (d) { return d.date === state.day; })[0];
+    if (!day) {
+      day = data.days.filter(function (d) { return d.label === 'Today'; })[0] || data.days[0];
+      state.day = day.date;
+    }
+    return day;
+  }
+
+  // ---------------------------------------------------------------- render
+  function renderNet() {
+    var pill = document.getElementById('net');
+    var waiting = state.queue.length;
+    pill.classList.toggle('off', !navigator.onLine);
+    document.getElementById('netText').textContent = (state.syncing ? 'Sending…' : (navigator.onLine ? 'Online' : 'Offline')) +
+      (waiting ? ' · ' + waiting + ' waiting' : '');
+    var badge = document.getElementById('qBadge');
+    badge.hidden = !waiting; badge.textContent = waiting;
+  }
+
+  function render(message) {
+    renderNet();
+    var main = document.getElementById('main');
+    var nav = document.getElementById('nav');
+    var cookBtn = document.getElementById('cookBtn');
+    var daysEl = document.getElementById('days');
+    if (!state.token) {
+      nav.hidden = true; cookBtn.hidden = true; daysEl.innerHTML = '';
+      document.getElementById('kitchenName').textContent = 'Kitchen';
+      main.innerHTML = '<div class="empty"><h2>This device is not paired</h2><p>' +
+        esc(message || 'Open your kitchen\'s screen link (Kitchen › Kitchens, Kitchen Screen Link). Once opened, this phone or tablet remembers it.') +
+        '</p><div id="pairHere"></div></div>';
+      offerPairHere();
+      return;
+    }
+    var data = view();
+    if (!data) {
+      nav.hidden = true; cookBtn.hidden = true;
+      main.innerHTML = '<div class="empty"><h2>Loading the kitchen plan…</h2><p>Connect to the internet once to download it.</p>' +
+        '<button class="btn-primary" id="retry">Try again</button></div>';
+      document.getElementById('retry').onclick = function () { sync(true); };
+      return;
+    }
+    document.getElementById('kitchenName').textContent = data.kitchen.name;
+    if (!state.cook) {
+      nav.hidden = true; cookBtn.hidden = true; daysEl.innerHTML = '';
+      renderSignIn(main, data);
+      return;
+    }
+    nav.hidden = false;
+    cookBtn.hidden = false; cookBtn.textContent = state.cook.name + ' · Switch';
+    var day = currentDay(data);
+    daysEl.innerHTML = data.days.map(function (d) {
+      return '<button class="day' + (day && d.date === day.date ? ' on' : '') + '" data-day="' + esc(d.date) + '">' +
+        esc(d.label) + ' · ' + esc(d.date.slice(8, 10) + '/' + d.date.slice(5, 7)) + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(nav.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.dataset.view === state.view); });
+    if (state.view === 'checks') { renderChecks(main, day, data); }
+    else if (state.view === 'stores') { renderStores(main, day); }
+    else if (state.view === 'activity') { renderActivity(main, data); }
+    else { renderCook(main, day); }
+  }
+
+  function renderSignIn(main, data) {
+    if (state.pinFor) {
+      var dots = '';
+      for (var i = 0; i < 6; i++) { if (i < 4 || i < state.pin.length) { dots += '<span class="' + (i < state.pin.length ? 'f' : '') + '"></span>'; } }
+      main.innerHTML = '<div class="pinbox"><h2>' + esc(state.pinFor.name) + '</h2><div class="note">Enter your PIN</div>' +
+        '<div class="dots">' + dots + '</div><div class="err" id="pinErr"></div><div class="pad">' +
+        [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button data-k="' + n + '">' + n + '</button>'; }).join('') +
+        '<button data-k="back">⌫</button><button data-k="0">0</button><button data-k="ok" class="btn-primary">OK</button></div>' +
+        '<p><button class="btn-ghost" data-k="cancel">Not me</button></p></div>';
+      return;
+    }
+    if (!data.cooks.length) {
+      main.innerHTML = '<div class="empty"><h2>No kitchen team with a PIN</h2><p>Set a Kitchen PIN on each team member: Kitchen › Kitchen Team.</p></div>';
+      return;
+    }
+    main.innerHTML = '<div class="signin"><h1>Who is working?</h1><div class="note">Tap your name, then enter your PIN.</div><div class="cooks">' +
+      data.cooks.map(function (c) {
+        return '<button class="cook" data-cook="' + c.id + '">' + esc(c.name) + (c.job ? '<small>' + esc(c.job) + '</small>' : '') + '</button>';
+      }).join('') + '</div></div>';
+  }
+
+  function lineStatus(l) {
+    if (!l.mo) { return '<div class="status wait">Waiting for planning to prepare this dish</div>'; }
+    if (l.mo.pending) { return '<div class="status wait">Booked by ' + esc(l.mo.booked_by) + ' · waiting to send</div>'; }
+    if (l.mo.state === 'done') {
+      return '<div class="status ok">Booked' + (l.mo.booked_by ? ' by ' + esc(l.mo.booked_by) : '') + ' · ' + num(l.mo.produced, 0) + ' ' + esc(l.mo.uom) +
+        (l.mo.wasted ? ' · wasted ' + num(l.mo.wasted) : '') + '</div>';
+    }
+    if (l.mo.state === 'cancel') { return '<div class="status bad">Cancelled by planning</div>'; }
+    return '';
+  }
+
+  var MEAL_ICON = {breakfast: '☀', lunch: '◐', dinner: '☾'};
+  function lineDone(l) { return l.mo && (l.mo.state === 'done' || l.mo.pending); }
+  function mealPeople(m) {
+    var n = 0; m.lines.forEach(function (l) { n = Math.max(n, Number(l.mandate || l.to_cook || 0)); }); return n;
+  }
+  function renderCook(main, day) {
+    if (!day) {
+      main.innerHTML = '<div class="empty"><h2>Nothing released to this kitchen</h2><p>Plans appear here once planning releases them.</p></div>';
+      return;
+    }
+    var p = day.plan;
+    var booked = 0, total = 0;
+    p.meals.forEach(function (m) { m.lines.forEach(function (l) { total++; if (lineDone(l)) { booked++; } }); });
+    var meal = state.meal && p.meals.filter(function (m) { return m.meal === state.meal || m.label === state.meal; })[0];
+    if (!meal && state.meal !== '__all') {
+      var dateLabel = new Date(day.date + 'T00:00:00').toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+      var html = '<div class="k-hello"><div class="k-eyebrow">' + esc(dateLabel) + '</div><h1>Let’s get cooking.</h1>' +
+        '<p>Choose your meal to start.</p></div><div class="k-meals">';
+      p.meals.filter(function (m) { return m.lines.length; }).forEach(function (m, i) {
+        var done = m.lines.filter(lineDone).length;
+        var code = (m.meal || m.label || '').toLowerCase();
+        html += '<button class="k-meal k-meal-' + (i % 3) + '" data-meal="' + esc(m.meal || m.label) + '">' +
+          '<span class="k-icon">' + (MEAL_ICON[code] || '•') + '</span><strong>' + esc(m.label) + '</strong>' +
+          '<span class="k-sub">' + (done === m.lines.length && m.lines.length ? 'Production closed · view record' : done + ' of ' + m.lines.length + ' dishes recorded') + '</span>' +
+          '<span class="k-people">👥 ' + num(mealPeople(m), 0) + ' people</span><span class="k-arrow">→</span></button>';
+      });
+      html += '</div><button class="k-today" data-meal="__all"><strong>Today’s production</strong><span>' + booked + ' of ' + total +
+        ' recorded · ' + num(p.total, 0) + ' portions</span><span class="k-arrow">→</span></button>';
+      if (!p.meals.length) { html += '<div class="empty">No dishes on this plan.</div>'; }
+      main.innerHTML = html;
+      return;
+    }
+    renderMeal(main, day, state.meal === '__all' ? null : meal);
+  }
+  function renderMeal(main, day, meal) {
+    var meals = meal ? [meal] : day.plan.meals;
+    var html = '<button class="btn-ghost k-back" data-meal="">← All meals</button>';
+    meals.forEach(function (m) {
+      var done = m.lines.filter(lineDone).length;
+      html += '<div class="k-meal-head"><h1>' + esc(m.label) + '</h1><span>' + done + ' of ' + m.lines.length + ' dishes recorded · 👥 ' +
+        num(mealPeople(m), 0) + ' people</span></div><div class="grid">';
+      m.lines.forEach(function (l) {
+        var isDone = lineDone(l);
+        var open = l.mo && !isDone && l.mo.state !== 'cancel';
+        html += '<div class="card k-dish' + (isDone ? ' done' : '') + '"><div class="k-dish-top"><span class="k-chip ' + (isDone ? 'ok' : 'todo') + '">' +
+          (isDone ? 'Booked' : (l.mo ? 'To book' : 'Waiting')) + '</span>' +
+          (l.hold ? '<span class="tag ' + esc(l.hold) + '">' + esc(l.hold_label) + '</span>' : '') + '</div>' +
+          '<div class="dish">' + esc(l.dish) + '</div>' +
+          '<div class="big"><span class="n">' + num(l.to_cook, 0) + '</span><span class="u">portions to produce</span></div>' +
+          '<div class="k-order">' + (l.mandate ? num(l.mandate, 0) + ' ordered' + (l.to_cook > l.mandate ? ' + ' + num(l.to_cook - l.mandate, 0) + ' allowance' : '') : '') +
+          ' · 👥 ' + num(l.mandate || l.to_cook, 0) + ' people</div>' +
+          '<div class="facts">' + (l.pans ? '<span class="tag">' + l.pans + ' pans' + (l.per_pan ? ' · ' + l.per_pan + '/pan' : '') + '</span>' : '') + '</div>' +
+          (l.sites ? '<details class="sites"><summary>Destinations</summary><p>' + esc(l.sites) + '</p></details>' : '') +
+          lineStatus(l) +
+          '<div class="actions k-actions">' + (open ? '<button class="btn-primary" data-act="start" data-line="' + l.id + '">Start cooking →</button>'
+            : (isDone ? '<button class="btn" data-act="temp" data-line="' + l.id + '">Holding / dispatch temperature</button>' +
+               '<button class="btn" data-act="waste" data-line="' + l.id + '">Record wastage</button>'
+            : '<button class="btn" disabled>Waiting for planning</button>')) + '</div></div>';
+      });
+      html += '</div>';
+    });
+    main.innerHTML = html;
+  }
+
+  // ---------------------------------------------------------------- guided cooking: quantities, wastage, temperature, finish
+  function cookFlow(line) {
+    var data = view(); var mo = line.mo; var day = currentDay(data);
+    var st = {step: 0, produced: mo.qty, used: {}, checked: false, waste: null, losses: [], temp: '', corr: '', shortWhy: '', cover: false};
+    mo.components.forEach(function (c) { st.used[c.id] = c.to_consume; });
+    var typeId = line.hold === 'cold' ? 'cold' : 'cook';
+    var type = data.check_types.filter(function (t) { return t.id === typeId; })[0] || data.check_types[0] || {limit: 0, name: 'Core'};
+    var STEPS = ['Quantities', 'Wastage', 'Temperature', 'Finish'];
+    function stepBody() {
+      if (st.step === 0) {
+        return '<div class="k-step">Step 1 · Actual quantities</div><h3>How many portions did you make?</h3>' +
+          '<div class="k-box"><label>Actual portions produced<input id="kProd" type="number" min="0" step="1" value="' + esc(st.produced) + '"></label>' +
+          '<p>' + num(mo.qty, 0) + ' planned' + (line.mandate ? ' (' + num(line.mandate, 0) + ' ordered + ' + num(mo.qty - line.mandate, 0) + ' allowance)' : '') + ' · 👥 ' + num(line.mandate || mo.qty, 0) + ' people</p></div>' +
+          (Number(st.produced) < mo.qty ? '<div class="k-short"><b>' + num(mo.qty - Number(st.produced), 0) + ' portions short</b>' +
+            '<label>Why?<input id="kShortWhy" type="text" value="' + esc(st.shortWhy) + '" placeholder="e.g. rice ran out, burnt batch"></label>' +
+            '<label class="k-check"><input type="checkbox" id="kCover"' + (st.cover ? ' checked' : '') + '> Ask a nearby kitchen to cook the missing portions</label></div>' : '') +
+          '<h4>Actual ingredient usage</h4><p class="note">Review the quantities used. Include any unexpected ingredient loss within these quantities.</p>' +
+          mo.components.map(function (c) {
+            return '<div class="comp"><div><b>' + esc(c.name) + '</b><div class="sub">Plan ' + num(c.to_consume) + ' ' + esc(c.uom) + '</div></div>' +
+              '<input type="number" inputmode="decimal" step="any" min="0" data-move="' + c.id + '" value="' + esc(st.used[c.id]) + '"></div>';
+          }).join('') +
+          '<label class="k-check"><input type="checkbox" id="kChecked"' + (st.checked ? ' checked' : '') + '> I have checked the actual output and ingredient quantities.</label>';
+      }
+      if (st.step === 1) {
+        var items = mo.components.map(function (c) { return '<option value="' + c.product_id + '">' + esc(c.name) + ' (' + esc(c.uom) + ')</option>'; }).join('');
+        return '<div class="k-step">Step 2 · Wastage</div><h3>Was there any wastage?</h3><p class="note">Normal trimming is already allowed in the recipe yield. Record only additional loss.</p>' +
+          '<div class="k-choice"><label class="' + (st.waste === false ? 'on' : '') + '"><input type="radio" name="kw" value="no"' + (st.waste === false ? ' checked' : '') + '> No wastage<small>Confirm zero unexpected loss</small></label>' +
+          '<label class="' + (st.waste === true ? 'on' : '') + '"><input type="radio" name="kw" value="yes"' + (st.waste === true ? ' checked' : '') + '> Record wastage<small>Ingredient or cooked portions</small></label></div>' +
+          (st.waste ? st.losses.map(function (l, i) {
+            return '<div class="k-loss"><div class="k-loss-head"><span>Loss ' + (i + 1) + '</span><button class="btn-ghost" data-rmloss="' + i + '">Remove</button></div>' +
+              '<div class="k-loss-grid"><label>Loss type<select data-loss="' + i + '" data-f="kind"><option value="ingredient"' + (l.kind === 'ingredient' ? ' selected' : '') + '>Ingredient</option>' +
+              '<option value="food"' + (l.kind === 'food' ? ' selected' : '') + '>Cooked portions</option></select></label>' +
+              '<label>Item<select data-loss="' + i + '" data-f="product">' + (l.kind === 'food' ? '<option value="' + mo.product_id + '">' + esc(line.dish) + '</option>' : items) + '</select></label>' +
+              '<label>Quantity<input type="number" step="any" min="0" data-loss="' + i + '" data-f="qty" value="' + esc(l.qty || '') + '"></label>' +
+              '<label>Reason<select data-loss="' + i + '" data-f="reason">' + data.reasons.map(function (r) { return '<option value="' + r.id + '"' + (l.reason === r.id ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select></label>' +
+              '<label class="k-wide">Note<input type="text" data-loss="' + i + '" data-f="note" value="' + esc(l.note || '') + '" placeholder="Optional detail"></label></div></div>';
+          }).join('') + '<button class="btn k-add" id="kAddLoss">+ Add another loss</button>' : '');
+      }
+      if (st.step === 2) {
+        var bad = st.temp !== '' && (type.cold ? Number(st.temp) > type.limit : Number(st.temp) < type.limit);
+        return '<div class="k-step">Step 3 · Item-specific checks</div><h3>Check the food temperature.</h3>' +
+          '<p class="note">Record the completion reading now. Holding and dispatch readings are taken later, at their stages.</p>' +
+          '<div class="k-temp"><div><b>' + esc(line.dish) + '</b><div class="sub">' + esc(type.name) + ' · limit ' + (type.cold ? '≤ ' : '≥ ') + num(type.limit, 1) + ' °C</div></div>' +
+          '<label>Reading · °C<input id="kTemp" type="number" step="0.1" inputmode="decimal" value="' + esc(st.temp) + '"></label></div>' +
+          '<div class="field" ' + (bad ? '' : 'hidden') + ' id="kCorrBox"><label>Out of range: what did you do?</label><input id="kCorr" type="text" value="' + esc(st.corr) + '" placeholder="e.g. reheated to 75 °C and probed again"></div>';
+      }
+      var lossTxt = st.losses.filter(function (l) { return Number(l.qty) > 0; }).map(function (l) {
+        var item = l.kind === 'food' ? line.dish : ((mo.components.filter(function (c) { return String(c.product_id) === String(l.product); })[0] || {}).name || '');
+        var r = data.reasons.filter(function (x) { return String(x.id) === String(l.reason); })[0];
+        return '<li>' + esc(item) + ' · ' + num(l.qty) + ' · ' + esc(r ? r.name : '') + '</li>';
+      }).join('');
+      return '<div class="k-step">Step 4 · Finish</div><h3>Review and finish.</h3>' +
+        '<div class="k-review"><div><strong>' + num(st.produced, 0) + '</strong><span>Produced</span></div>' +
+        '<div><strong>' + num(mo.qty, 0) + '</strong><span>Planned</span></div><div><strong>' + num(line.mandate || mo.qty, 0) + '</strong><span>People</span></div></div>' +
+        (Number(st.produced) < mo.qty ? '<p class="note">' + num(mo.qty - Number(st.produced), 0) + ' short: ' + esc(st.shortWhy) + (st.cover ? ' · nearby kitchen asked to cover' : '') + '</p>' : '') +
+        '<h4>Ingredient usage</h4><ul>' + mo.components.map(function (c) { return '<li>' + esc(c.name) + ' · ' + num(st.used[c.id]) + ' ' + esc(c.uom) + '</li>'; }).join('') + '</ul>' +
+        '<h4>Unexpected wastage</h4>' + (lossTxt ? '<ul>' + lossTxt + '</ul>' : '<p class="note">None</p>') +
+        '<h4>Temperature</h4><p class="note">' + (st.temp !== '' ? esc(line.dish) + ' · ' + num(st.temp, 1) + ' °C · completion' : 'Not recorded') + '</p>';
+    }
+    function canNext() {
+      if (st.step === 0 && !st.checked) { toast('Tick that you checked the quantities.'); return false; }
+      if (st.step === 0 && Number(st.produced) < mo.qty && !st.shortWhy) { toast('Say why fewer portions were made.'); return false; }
+      if (st.step === 1 && st.waste === null) { toast('Choose No wastage or Record wastage.'); return false; }
+      if (st.step === 1 && st.waste) {
+        var badLoss = st.losses.filter(function (l) { return !(Number(l.qty) > 0); }).length;
+        if (!st.losses.length || badLoss) { toast('Enter the quantity of each loss.'); return false; }
+      }
+      if (st.step === 2) {
+        if (st.temp === '') { toast('Enter the reading.'); return false; }
+        var bad = type.cold ? Number(st.temp) > type.limit : Number(st.temp) < type.limit;
+        if (bad && !st.corr) { toast('Out of range: write what you did.'); return false; }
+      }
+      return true;
+    }
+    function finish() {
+      var used = {};
+      mo.components.forEach(function (c) { if (Math.abs(Number(st.used[c.id]) - c.to_consume) > 0.0005) { used[c.id] = Number(st.used[c.id]); } });
+      closeSheet(); state.meal = state.meal;
+      queueEvent('book', 'Booked ' + line.dish + ' (' + num(st.produced, 0) + ')', {mo_id: mo.id, consumed: used, produced: Number(st.produced), shortfall_reason: st.shortWhy, need_cover: st.cover});
+      st.losses.filter(function (l) { return Number(l.qty) > 0; }).forEach(function (l) {
+        queueEvent('waste', 'Wastage ' + num(l.qty) + ' · ' + line.dish, {mo_id: mo.id, kind: l.kind, product_id: Number(l.product),
+          qty: Number(l.qty), reason_id: Number(l.reason), note: l.note || '', photo: null});
+      });
+      if (st.temp !== '') {
+        queueEvent('temp', 'Temperature ' + line.dish + ' ' + num(st.temp, 1) + ' °C', {log_id: null, plan_id: day.plan.id, item: line.dish,
+          check_type: typeId, reading: Number(st.temp), corrective: st.corr, limit: type.limit});
+      }
+    }
+    function mount(root) {
+      root.querySelector('.sheet').classList.add('k-flow');
+      root.querySelector('.sheet').innerHTML = '<div class="k-flow-head"><div><div class="k-eyebrow">Cook · Check · Finish</div><h2>' + esc(line.dish) + '</h2>' +
+        '<p>' + num(mo.qty, 0) + ' planned portions · 👥 ' + num(line.mandate || mo.qty, 0) + ' people</p></div><button class="k-close" data-close aria-label="Close">×</button></div>' +
+        '<div class="k-tabs">' + STEPS.map(function (s, i) { return '<button class="' + (i === st.step ? 'on' : '') + '" data-step="' + i + '">' + s + '</button>'; }).join('') + '</div>' +
+        '<div class="k-body">' + stepBody() + '</div>' +
+        '<div class="k-foot"><button class="btn" id="kBack"' + (st.step ? '' : ' disabled') + '>Back</button><span>Step ' + (st.step + 1) + ' of 4</span>' +
+        '<button class="btn-primary" id="kNext">' + (st.step === 3 ? 'Finish this dish ✓' : 'Next →') + '</button></div>';
+      Array.prototype.forEach.call(root.querySelectorAll('[data-close]'), function (b) { b.onclick = closeSheet; });
+      var prod = root.querySelector('#kProd'); if (prod) { prod.onchange = function () { st.produced = prod.value; mount(root); }; prod.oninput = function () { st.produced = prod.value; }; }
+      var why = root.querySelector('#kShortWhy'); if (why) { why.oninput = function () { st.shortWhy = why.value; }; }
+      var cov = root.querySelector('#kCover'); if (cov) { cov.onchange = function () { st.cover = cov.checked; }; }
+      Array.prototype.forEach.call(root.querySelectorAll('input[data-move]'), function (inp) { inp.oninput = function () { st.used[inp.dataset.move] = inp.value; }; });
+      var chk = root.querySelector('#kChecked'); if (chk) { chk.onchange = function () { st.checked = chk.checked; }; }
+      Array.prototype.forEach.call(root.querySelectorAll('input[name=kw]'), function (r) { r.onchange = function () {
+        st.waste = r.value === 'yes';
+        if (st.waste && !st.losses.length) { st.losses.push({kind: 'ingredient', product: (mo.components[0] || {}).product_id, qty: '', reason: (data.reasons[0] || {}).id, note: ''}); }
+        if (!st.waste) { st.losses = []; }
+        mount(root);
+      }; });
+      Array.prototype.forEach.call(root.querySelectorAll('[data-loss]'), function (el) {
+        el.onchange = el.oninput = function () {
+          var l = st.losses[Number(el.dataset.loss)]; l[el.dataset.f] = el.value;
+          if (el.dataset.f === 'kind') { l.product = el.value === 'food' ? mo.product_id : (mo.components[0] || {}).product_id; mount(root); }
+        };
+      });
+      Array.prototype.forEach.call(root.querySelectorAll('[data-rmloss]'), function (b) { b.onclick = function () { st.losses.splice(Number(b.dataset.rmloss), 1); if (!st.losses.length) { st.waste = null; } mount(root); }; });
+      var add = root.querySelector('#kAddLoss'); if (add) { add.onclick = function () { st.losses.push({kind: 'ingredient', product: (mo.components[0] || {}).product_id, qty: '', reason: (data.reasons[0] || {}).id, note: ''}); mount(root); }; }
+      var temp = root.querySelector('#kTemp');
+      if (temp) { temp.oninput = function () { st.temp = temp.value; var bad = temp.value !== '' && (type.cold ? Number(temp.value) > type.limit : Number(temp.value) < type.limit); root.querySelector('#kCorrBox').hidden = !bad; }; }
+      var corr = root.querySelector('#kCorr'); if (corr) { corr.oninput = function () { st.corr = corr.value; }; }
+      Array.prototype.forEach.call(root.querySelectorAll('[data-step]'), function (b) { b.onclick = function () {
+        var to = Number(b.dataset.step); if (to <= st.step || canNext()) { st.step = Math.min(to, st.step + 1 > to ? to : st.step + 1); mount(root); }
+      }; });
+      root.querySelector('#kBack').onclick = function () { if (st.step) { st.step--; mount(root); } };
+      root.querySelector('#kNext').onclick = function () { if (!canNext()) { return; } if (st.step === 3) { finish(); return; } st.step++; mount(root); };
+    }
+    openSheet('', mount);
+  }
+
+  // ---------------------------------------------------------------- ingredient requisition to the store
+  function storeNeeds(day) {
+    var need = {};
+    day.plan.meals.forEach(function (m) { m.lines.forEach(function (l) {
+      if (!l.mo || l.mo.state === 'done' || l.mo.state === 'cancel') { return; }
+      l.mo.components.forEach(function (c) {
+        var k = c.product_id;
+        if (!need[k]) { need[k] = {product_id: k, name: c.name, uom: c.uom, plan: 0}; }
+        need[k].plan += Number(c.to_consume) || 0;
+      });
+    }); });
+    return Object.keys(need).map(function (k) { return need[k]; }).sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+  }
+  function renderStores(main, day) {
+    if (!day) { main.innerHTML = '<div class="empty"><h2>Nothing released to this kitchen</h2></div>'; return; }
+    var rows = storeNeeds(day);
+    state.req = state.req || {};
+    var key = day.plan.id;
+    var req = state.req[key] || (state.req[key] = {});
+    var tol = (view().requisition_tolerance || 2) / 100;
+    var html = '<div class="k-meal-head"><h1>Ingredients</h1><span>From the plan · ' + rows.length + ' items · the store issues what is approved</span></div>';
+    if (!rows.length) { html += '<div class="empty">Every dish is already booked.</div>'; main.innerHTML = html; return; }
+    html += '<div class="k-req">' + rows.map(function (r) {
+      var ask = req[r.product_id] ? req[r.product_id].qty : r.plan.toFixed(3).replace(/\.?0+$/, '');
+      var over = Number(ask) > r.plan * (1 + tol) + 0.0005;
+      return '<div class="card k-req-row' + (over ? ' over' : '') + '"><div class="k-req-top"><b>' + esc(r.name) + '</b><span>plan ' + num(r.plan) + ' ' + esc(r.uom) + '</span></div>' +
+        '<label>I need<input type="number" step="any" min="0" inputmode="decimal" data-req="' + r.product_id + '" value="' + esc(ask) + '"></label>' +
+        (over ? '<label class="why">More than the plan: why?<input type="text" data-why="' + r.product_id + '" value="' + esc((req[r.product_id] || {}).reason || '') + '" placeholder="e.g. more people expected"></label>' : '') + '</div>';
+    }).join('') + '</div><div class="k-req-foot"><button class="btn-primary" id="kSendReq">Send to store</button></div>';
+    main.innerHTML = html;
+    Array.prototype.forEach.call(main.querySelectorAll('[data-req]'), function (inp) {
+      inp.onchange = function () { var p = inp.dataset.req; req[p] = req[p] || {}; req[p].qty = inp.value; renderStores(main, day); };
+    });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-why]'), function (inp) {
+      inp.oninput = function () { var p = inp.dataset.why; req[p] = req[p] || {}; req[p].reason = inp.value; };
+    });
+    main.querySelector('#kSendReq').onclick = function () {
+      var lines = rows.map(function (r) { var x = req[r.product_id] || {}; return {product_id: r.product_id, qty: x.qty !== undefined ? Number(x.qty) : r.plan, reason: x.reason || '', plan: r.plan}; });
+      var missing = lines.filter(function (l) { return l.qty > l.plan * (1 + tol) + 0.0005 && !l.reason; });
+      if (missing.length) { toast('Say why you need more than the plan.'); return; }
+      queueEvent('requisition', 'Ingredients requested for ' + day.date, {plan_id: day.plan.id, lines: lines});
+      delete state.req[key];
+      toast('Sent to the store.');
+      state.view = 'cook'; render();
+    };
+  }
+
+  function renderChecks(main, day, data) {
+    if (!day) { main.innerHTML = '<div class="empty">Nothing released to this kitchen.</div>'; return; }
+    var types = {};
+    data.check_types.forEach(function (t) { types[t.id] = t; });
+    var html = '<h2 class="meal">Hygiene checklist</h2><div class="list">';
+    if (!day.hygiene.length) { html += '<div class="note">No checklist on this plan.</div>'; }
+    day.hygiene.forEach(function (h) {
+      html += '<button class="row" data-check="' + h.id + '" data-done="' + (h.done ? 1 : 0) + '" style="text-align:left">' +
+        '<span class="check' + (h.done ? ' on' : '') + '">' + (h.done ? '✓' : '') + '</span><span class="grow">' + esc(h.name) +
+        '<div class="sub">' + (h.pending ? 'Waiting to send' : (h.by ? 'Done by ' + esc(h.by) : (h.done ? 'Done' : 'Tap when done'))) + '</div></span></button>';
+    });
+    html += '</div><h2 class="meal">Temperatures</h2><div class="list">';
+    if (!day.temps.length) { html += '<div class="note">No readings yet. Use Temp on a dish card.</div>'; }
+    day.temps.forEach(function (t) {
+      var type = types[t.check_type] || {name: t.check_type, cold: t.check_type === 'cold'};
+      var limit = t.limit !== undefined && t.limit !== null ? t.limit : type.limit;
+      var hasReading = t.reading !== null && t.reading !== undefined;
+      var ok = hasReading && (type.cold ? Number(t.reading) <= limit : Number(t.reading) >= limit);
+      html += '<div class="row"><span class="grow"><b>' + esc(t.item) + '</b><div class="sub">' + esc(type.name) + ' · limit ' +
+        (type.cold ? '≤ ' : '≥ ') + num(limit, 1) + ' °C' + (t.by ? ' · ' + esc(t.by) : '') + (t.pending ? ' · waiting to send' : '') + '</div></span>' +
+        '<span class="status ' + (!hasReading ? 'wait' : (ok ? 'ok' : 'bad')) + '">' + (hasReading ? num(t.reading, 1) + ' °C' : 'Not read') + '</span>' +
+        (typeof t.id === 'number' ? '<button class="btn" data-temp-log="' + t.id + '">Read</button>' : '') + '</div>';
+    });
+    html += '</div>';
+    main.innerHTML = html;
+  }
+
+  function renderActivity(main, data) {
+    var html = '<div class="row"><span class="grow"><b>' + esc(data.device.name) + '</b><div class="sub">' +
+      (state.lastSync ? 'Last sync ' + state.lastSync.toLocaleTimeString() : 'Plan downloaded ' + esc(data.server_time) + ' UTC') +
+      '</div></span><button class="btn-primary" id="syncNow">Sync now</button></div>';
+    html += '<h2 class="meal">Waiting to send (' + state.queue.length + ')</h2><div class="list">';
+    if (!state.queue.length) { html += '<div class="note">Nothing waiting.</div>'; }
+    state.queue.forEach(function (e) {
+      html += '<div class="row"><span class="grow">' + esc(e.title) + '<div class="sub">' + esc(e.cook_name) + ' · ' +
+        new Date(e.at).toLocaleString() + (e.offline ? ' · offline' : '') + '</div></span><span class="status wait">Waiting</span></div>';
+    });
+    html += '</div><h2 class="meal">Sent</h2><div class="list">';
+    if (!state.log.length) { html += '<div class="note">Nothing sent from this device yet.</div>'; }
+    state.log.slice(0, 40).forEach(function (e) {
+      html += '<div class="row"><span class="grow">' + esc(e.title) + '<div class="sub">' + esc(e.cook) + ' · ' + new Date(e.at).toLocaleString() +
+        (e.ok ? '' : ' · ' + esc(e.message)) + '</div></span><span class="status ' + (e.ok ? 'ok' : 'bad') + '">' + (e.ok ? 'Saved' : 'Refused') + '</span></div>';
+    });
+    html += '</div>';
+    main.innerHTML = html;
+    document.getElementById('syncNow').onclick = function () { sync(true); };
+  }
+
+  // ---------------------------------------------------------------- sheets
+  function findLine(id) {
+    var data = view(); var day = currentDay(data); var found = null;
+    if (!day) { return null; }
+    day.plan.meals.forEach(function (m) { m.lines.forEach(function (l) { if (l.id === id) { found = l; } }); });
+    return found;
+  }
+  function closeSheet() { document.getElementById('sheetRoot').innerHTML = ''; }
+  function openSheet(html, onMount) {
+    var root = document.getElementById('sheetRoot');
+    root.innerHTML = '<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">' + html + '</div></div>';
+    document.getElementById('scrim').addEventListener('click', function (ev) { if (ev.target.id === 'scrim') { closeSheet(); } });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-close]'), function (b) { b.onclick = closeSheet; });
+    if (onMount) { onMount(root); }
+  }
+
+  function bookSheet(line) {
+    var mo = line.mo;
+    var rows = mo.components.map(function (c) {
+      return '<div class="comp"><div><b>' + esc(c.name) + '</b><div class="sub">Plan ' + num(c.to_consume) + ' ' + esc(c.uom) +
+        (c.yield && c.yield !== 100 ? ' (recipe ' + num(c.recipe) + ' at ' + num(c.yield, 1) + '% yield)' : '') + '</div></div>' +
+        '<input type="number" inputmode="decimal" step="any" min="0" data-move="' + c.id + '" value="' + esc(c.to_consume) + '" aria-label="Used ' + esc(c.name) + '"></div>';
+    }).join('');
+    openSheet('<h3>Book ' + esc(line.dish) + '</h3><p class="lead">' + num(mo.qty, 0) + ' ' + esc(mo.uom) +
+      '. Change an amount only if you used a different quantity.</p><div class="list">' + rows + '</div>' +
+      '<div class="sheet-actions"><button class="btn" data-close>Cancel</button><button class="btn-primary" id="doBook">Book ' + num(mo.qty, 0) + ' portions</button></div>',
+      function (root) {
+        document.getElementById('doBook').onclick = function () {
+          var used = {}, changed = 0;
+          Array.prototype.forEach.call(root.querySelectorAll('input[data-move]'), function (inp) {
+            var comp = mo.components.filter(function (c) { return String(c.id) === inp.dataset.move; })[0];
+            var v = inp.value === '' ? null : Number(inp.value);
+            if (v !== null && !isNaN(v) && Math.abs(v - comp.to_consume) > 0.0005) { used[inp.dataset.move] = v; changed++; }
+          });
+          closeSheet();
+          queueEvent('book', 'Booked ' + line.dish + ' (' + num(mo.qty, 0) + ')' + (changed ? ', ' + changed + ' amount(s) changed' : ''),
+            {mo_id: mo.id, consumed: used});
+        };
+      });
+  }
+
+  function wasteSheet(line) {
+    var data = view(); var mo = line.mo;
+    var st = {kind: 'ingredient', product: null, reason: null, photo: null};
+    function body() {
+      var items = st.kind === 'food' ? [{product_id: mo.product_id, name: line.dish, uom: mo.uom}] : mo.components;
+      if (st.kind === 'food') { st.product = mo.product_id; }
+      var foodBlocked = st.kind === 'food' && mo.state !== 'done' && !mo.pending;
+      return '<h3>Wastage · ' + esc(line.dish) + '</h3><p class="lead">What was lost while cooking or holding. Normal trimming is already in the recipe yield.</p>' +
+        '<div class="seg"><button data-kind="ingredient" class="' + (st.kind === 'ingredient' ? 'on' : '') + '">Ingredient</button>' +
+        '<button data-kind="food" class="' + (st.kind === 'food' ? 'on' : '') + '">Cooked food</button></div>' +
+        (foodBlocked ? '<p class="status wait">Book the production first, then write off cooked food.</p>' : '') +
+        '<div class="field"><label>Item</label><div class="chips">' + items.map(function (c) {
+          return '<button class="chip' + (st.product === c.product_id ? ' on' : '') + '" data-prod="' + c.product_id + '">' + esc(c.name) + '</button>';
+        }).join('') + '</div></div>' +
+        '<div class="field"><label for="wQty">Quantity' + (st.product ? ' (' + esc((items.filter(function (c) { return c.product_id === st.product; })[0] || {}).uom || '') + ')' : '') + '</label>' +
+        '<input id="wQty" type="number" inputmode="decimal" step="any" min="0"></div>' +
+        '<div class="field"><label>Reason</label><div class="chips">' + data.reasons.map(function (r) {
+          return '<button class="chip' + (st.reason === r.id ? ' on' : '') + '" data-reason="' + r.id + '">' + esc(r.name) + '</button>';
+        }).join('') + '</div></div>' +
+        '<div class="field"><label for="wNote">Note (optional)</label><input id="wNote" type="text" maxlength="200"></div>' +
+        '<div class="field"><label for="wPhoto">Photo (optional)</label><input id="wPhoto" type="file" accept="image/*" capture="environment">' +
+        (st.photo ? '<img class="photo-prev" src="' + st.photo + '" alt="">' : '') + '</div>' +
+        '<div class="sheet-actions"><button class="btn" data-close>Cancel</button><button class="btn-accent" id="doWaste"' + (foodBlocked ? ' disabled' : '') + '>Record wastage</button></div>';
+    }
+    function mount(root) {
+      var keep = {qty: (root.querySelector('#wQty') || {}).value, note: (root.querySelector('#wNote') || {}).value};
+      root.querySelector('.sheet').innerHTML = body();
+      if (keep.qty) { root.querySelector('#wQty').value = keep.qty; }
+      if (keep.note) { root.querySelector('#wNote').value = keep.note; }
+      Array.prototype.forEach.call(root.querySelectorAll('[data-close]'), function (b) { b.onclick = closeSheet; });
+      Array.prototype.forEach.call(root.querySelectorAll('[data-kind]'), function (b) { b.onclick = function () { st.kind = b.dataset.kind; st.product = null; mount(root); }; });
+      Array.prototype.forEach.call(root.querySelectorAll('[data-prod]'), function (b) { b.onclick = function () { st.product = Number(b.dataset.prod); mount(root); }; });
+      Array.prototype.forEach.call(root.querySelectorAll('[data-reason]'), function (b) { b.onclick = function () { st.reason = Number(b.dataset.reason); mount(root); }; });
+      root.querySelector('#wPhoto').onchange = function (ev) {
+        var file = ev.target.files && ev.target.files[0]; if (!file) { return; }
+        shrink(file, function (url) { st.photo = url; mount(root); });
+      };
+      root.querySelector('#doWaste').onclick = function () {
+        var qty = Number(root.querySelector('#wQty').value);
+        if (!st.product) { toast('Pick the item.'); return; }
+        if (!(qty > 0)) { toast('Enter the quantity.'); return; }
+        if (!st.reason) { toast('Pick a reason.'); return; }
+        var item = st.kind === 'food' ? line.dish : (mo.components.filter(function (c) { return c.product_id === st.product; })[0] || {}).name;
+        var reason = data.reasons.filter(function (r) { return r.id === st.reason; })[0];
+        var note = root.querySelector('#wNote').value || '';
+        closeSheet();
+        queueEvent('waste', 'Wastage ' + num(qty) + ' ' + item + ' (' + (reason ? reason.name : '') + ')',
+          {mo_id: mo.id, kind: st.kind, product_id: st.product, qty: qty, reason_id: st.reason,
+           note: note, photo: st.photo});
+      };
+    }
+    openSheet('', mount);
+  }
+
+  function shrink(file, done) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        done(canvas.toDataURL('image/jpeg', 0.7));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function tempSheet(opts) {
+    var data = view();
+    var st = {type: opts.check_type || 'cook'};
+    function body() {
+      var type = data.check_types.filter(function (t) { return t.id === st.type; })[0] || {limit: 0, name: st.type};
+      return '<h3>Temperature · ' + esc(opts.item) + '</h3><p class="lead">Probe the core of the food.</p>' +
+        (opts.log_id ? '' : '<div class="field"><label>Check</label><div class="chips">' + data.check_types.map(function (t) {
+          return '<button class="chip' + (st.type === t.id ? ' on' : '') + '" data-type="' + esc(t.id) + '">' + esc(t.name) + '</button>';
+        }).join('') + '</div></div>') +
+        '<div class="field"><label for="tRead">Reading °C (limit ' + (type.cold ? '≤ ' : '≥ ') + num(type.limit, 1) + ')</label>' +
+        '<input id="tRead" type="number" inputmode="decimal" step="0.1"></div>' +
+        '<div class="field" id="corrBox" hidden><label for="tCorr">Out of range: what did you do?</label>' +
+        '<input id="tCorr" type="text" maxlength="200" placeholder="e.g. reheated to 75 °C and probed again"></div>' +
+        '<div class="sheet-actions"><button class="btn" data-close>Cancel</button><button class="btn-primary" id="doTemp">Save reading</button></div>';
+    }
+    function mount(root) {
+      root.querySelector('.sheet').innerHTML = body();
+      var type = data.check_types.filter(function (t) { return t.id === st.type; })[0] || {limit: 0};
+      Array.prototype.forEach.call(root.querySelectorAll('[data-close]'), function (b) { b.onclick = closeSheet; });
+      Array.prototype.forEach.call(root.querySelectorAll('[data-type]'), function (b) { b.onclick = function () { st.type = b.dataset.type; mount(root); }; });
+      var input = root.querySelector('#tRead');
+      input.oninput = function () {
+        var v = Number(input.value);
+        var bad = input.value !== '' && (type.cold ? v > type.limit : v < type.limit);
+        root.querySelector('#corrBox').hidden = !bad;
+      };
+      root.querySelector('#doTemp').onclick = function () {
+        if (input.value === '') { toast('Enter the reading.'); return; }
+        var v = Number(input.value);
+        var bad = type.cold ? v > type.limit : v < type.limit;
+        var corr = root.querySelector('#tCorr').value;
+        if (bad && !corr) { toast('Out of range: write what you did.'); return; }
+        closeSheet();
+        queueEvent('temp', 'Temperature ' + opts.item + ' ' + num(v, 1) + ' °C',
+          {log_id: opts.log_id || null, plan_id: opts.plan_id, item: opts.item, check_type: st.type,
+           reading: v, corrective: corr, limit: type.limit});
+      };
+      input.focus();
+    }
+    openSheet('', mount);
+  }
+
+  // ---------------------------------------------------------------- events
+  document.addEventListener('click', function (ev) {
+    state.lastActive = Date.now();
+    var t = ev.target.closest('button'); if (!t) { return; }
+    var data = state.data;
+    if (t.dataset.cook) {
+      state.pinFor = view().cooks.filter(function (c) { return String(c.id) === t.dataset.cook; })[0]; state.pin = ''; render(); return;
+    }
+    if (t.dataset.k) { pinKey(t.dataset.k); return; }
+    if (t.dataset.day) { state.day = t.dataset.day; save(KEYS.day, state.day); render(); return; }
+    if (t.dataset.view) { state.view = t.dataset.view; render(); window.scrollTo(0, 0); return; }
+    if (t.id === 'cookBtn') { signOut(); return; }
+    if (t.dataset.meal !== undefined) { state.meal = t.dataset.meal || null; render(); window.scrollTo(0, 0); return; }
+    if (t.dataset.act) {
+      var line = findLine(Number(t.dataset.line)); if (!line) { return; }
+      if (t.dataset.act === 'start' && line.mo) { cookFlow(line); return; }
+      var day = currentDay(view());
+      if (t.dataset.act === 'book' && line.mo) { bookSheet(line); }
+      if (t.dataset.act === 'waste' && line.mo) { wasteSheet(line); }
+      if (t.dataset.act === 'temp') {
+        var open = day.temps.filter(function (x) { return x.item === line.dish && (x.reading === null || x.reading === undefined) && typeof x.id === 'number'; })[0];
+        tempSheet(open ? {item: line.dish, plan_id: day.plan.id, log_id: open.id, check_type: open.check_type}
+                       : {item: line.dish, plan_id: day.plan.id, check_type: line.hold === 'cold' ? 'cold' : 'cook'});
+      }
+      return;
+    }
+    if (t.dataset.check) {
+      var done = t.dataset.done !== '1';
+      var day2 = currentDay(view());
+      var check = day2.hygiene.filter(function (h) { return String(h.id) === t.dataset.check; })[0];
+      queueEvent('hygiene', (done ? 'Checked: ' : 'Unchecked: ') + check.name, {check_id: check.id, done: done});
+      return;
+    }
+    if (t.dataset.tempLog) {
+      var day3 = currentDay(view());
+      var log = day3.temps.filter(function (x) { return String(x.id) === t.dataset.tempLog; })[0];
+      tempSheet({item: log.item, plan_id: day3.plan.id, log_id: log.id, check_type: log.check_type});
+    }
+  });
+
+  function pinKey(k) {
+    if (k === 'cancel') { state.pinFor = null; state.pin = ''; render(); return; }
+    if (k === 'back') { state.pin = state.pin.slice(0, -1); render(); return; }
+    if (k !== 'ok') { if (state.pin.length < 6) { state.pin += k; } render(); if (state.pin.length < 4) { return; } if (k !== 'ok' && state.pin.length < 6) { tryPin(false); return; } }
+    tryPin(true);
+  }
+
+  var attempts = 0, lockedUntil = 0;
+  function tryPin(explicit) {
+    if (Date.now() < lockedUntil) { setErr('Too many tries. Wait a minute.'); return; }
+    var data = view(); var cook = state.pinFor;
+    sha256(data.device.salt + ':' + cook.id + ':' + state.pin).then(function (proof) {
+      if (proof === cook.proof) {
+        attempts = 0;
+        state.cook = {id: cook.id, name: cook.name, proof: proof};
+        try { sessionStorage.setItem(KEYS.cook, JSON.stringify(state.cook)); } catch (e) { /* ignore */ }
+        state.pinFor = null; state.pin = ''; state.view = 'cook'; state.day = null; render();
+      } else if (explicit || state.pin.length >= 6) {
+        attempts++; state.pin = '';
+        if (attempts >= 5) { lockedUntil = Date.now() + 60000; attempts = 0; }
+        render(); setErr('Wrong PIN');
+      }
+    });
+  }
+  function setErr(text) { var el = document.getElementById('pinErr'); if (el) { el.textContent = text; } }
+
+  function signOut() {
+    state.cook = null; state.pinFor = null; state.pin = '';
+    try { sessionStorage.removeItem(KEYS.cook); } catch (e) { /* ignore */ }
+    closeSheet(); render();
+  }
+
+  // ---------------------------------------------------------------- start
+  function start() {
+    var match = /(?:k|pair)=([A-Za-z0-9_\-]+)/.exec(location.hash || '');
+    if (match) {
+      save(KEYS.token, match[1]);
+      try { localStorage.removeItem(KEYS.data); } catch (e) { /* ignore */ }
+      history.replaceState(null, '', '/kitchen');
+    }
+    state.token = load(KEYS.token, null);
+    state.data = load(KEYS.data, null);
+    state.queue = load(KEYS.queue, []);
+    state.log = load(KEYS.log, []);
+    state.day = load(KEYS.day, null);
+    try { state.cook = JSON.parse(sessionStorage.getItem(KEYS.cook) || 'null'); } catch (e) { state.cook = null; }
+    render();
+    sync(false);
+    window.addEventListener('online', function () { renderNet(); sync(false); });
+    window.addEventListener('offline', renderNet);
+    setInterval(function () { sync(false); }, 60000);
+    setInterval(function () { if (state.cook && Date.now() - state.lastActive > IDLE_MS) { signOut(); } }, 30000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { sync(false); } });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/kitchen/sw.js', {scope: '/kitchen'}).catch(function () { /* the app still works online */ });
+    }
+  }
+  start();
+})();
+</script>
+</body>
+</html>

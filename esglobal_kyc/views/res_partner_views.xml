@@ -1,0 +1,149 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+  <!-- Contact form: KYC page + history smart button. Native identity/header
+         and existing tabs are preserved; nothing replaces the generic
+         approval statusbar/header. -->
+  <record id="esg_kyc_partner_view_form" model="ir.ui.view">
+    <field name="name">res.partner.form.esg.kyc</field>
+    <field name="model">res.partner</field>
+    <field name="inherit_id" ref="base.view_partner_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//div[@name='button_box']" position="inside">
+        <button name="action_esg_kyc_view_requests" type="object" class="oe_stat_button" icon="fa-id-card-o" groups="esglobal_kyc.esg_kyc_user">
+          <field name="esg_kyc_request_count" widget="statinfo" string="KYC"/>
+        </button>
+      </xpath>
+      <xpath expr="//notebook" position="inside">
+        <page string="KYC" name="esg_kyc" groups="esglobal_kyc.esg_kyc_user">
+          <field name="esg_kyc_activation_pending" invisible="1"/>
+          <div class="alert alert-info mb-3" role="status" invisible="not esg_kyc_activation_pending">
+                        This customer was created from a lead and is awaiting its first KYC approval.
+                        It can be used on the lead, but it cannot be used on an opportunity, a quotation
+                        or a sales order until the KYC is approved for this company.
+                    </div>
+          <group>
+            <group string="KYC Summary (current company)">
+              <field name="esg_kyc_type_id" readonly="esg_kyc_status in ('submitted', 'pending_second')"/>
+              <field name="esg_kyc_requested_credit" readonly="esg_kyc_status in ('submitted', 'pending_second')" widget="monetary" options="{'currency_field': 'esg_kyc_currency_id'}"/>
+              <field name="esg_kyc_requested_by_id"/>
+              <field name="esg_kyc_origin_lead_id" readonly="1"/>
+              <field name="esg_kyc_status" readonly="1"/>
+              <field name="esg_kyc_grandfathered" readonly="1"
+                     invisible="not esg_kyc_grandfathered"/>
+              <field name="esg_kyc_grandfathered_on" readonly="1"
+                     invisible="not esg_kyc_grandfathered"/>
+              <button name="action_esg_kyc_clear_grandfather" type="object"
+                      string="Drop go-live exemption" class="btn-link"
+                      groups="esglobal_kyc.esg_kyc_user"
+                      invisible="not esg_kyc_grandfathered"
+                      help="Remove the go-live exemption so this customer needs its own KYC approval."/>
+              <field name="esg_kyc_latest_request_id" readonly="1"/>
+              <field name="esg_kyc_valid_until" readonly="1"/>
+              <field name="esg_kyc_approved_credit" readonly="1" string="Last KYC Approved Credit"/>
+              <field name="esg_kyc_currency_id" invisible="1"/>
+              <field name="use_partner_credit_limit" readonly="1" string="Customer-specific Odoo limit" groups="account.group_account_invoice,account.group_account_readonly"/>
+              <field name="credit_limit" groups="account.group_account_invoice,account.group_account_readonly" readonly="1" string="Current Odoo Credit Limit" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+              <field name="currency_id" invisible="1" groups="account.group_account_invoice,account.group_account_readonly"/>
+            </group>
+            <group string="Licence Details">
+              <field name="company_registry"/>
+              <field name="esg_kyc_licensing_authority"/>
+              <field name="esg_kyc_licence_expiry"/>
+              <field name="esg_kyc_vat_registered"/>
+            </group>
+          </group>
+          <div class="text-muted mb-3" groups="account.group_account_invoice,account.group_account_readonly">Current Odoo Credit Limit is the standard accounting limit for this company. KYC stores the approved amount as an audit record and updates the Odoo limit only after final approval when synchronization is enabled. A native Odoo limit of 0 disables credit-limit checks; it does not enforce cash-only sales.</div>
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+            <button name="action_esg_kyc_prepare" string="Prepare KYC Documents" type="object" groups="esglobal_kyc.esg_kyc_user" invisible="esg_kyc_status in ('submitted', 'pending_second')" class="btn btn-secondary"/>
+            <button name="action_esg_kyc_submit" string="Save &amp; Submit KYC" type="object" class="btn btn-primary" groups="esglobal_kyc.esg_kyc_user" invisible="esg_kyc_status != 'draft'"/>
+            <field name="esg_kyc_can_decide" invisible="1"/><button name="%(esg_kyc_decision_action)d" string="Approve KYC" type="action" groups="esglobal_kyc.esg_kyc_approver" invisible="not esg_kyc_can_decide" context="{'default_request_id': esg_kyc_latest_request_id, 'default_decision': 'approve'}" class="btn btn-secondary"/>
+            <button name="%(esg_kyc_decision_action)d" string="Reject KYC" type="action" groups="esglobal_kyc.esg_kyc_approver" invisible="not esg_kyc_can_decide" context="{'default_request_id': esg_kyc_latest_request_id, 'default_decision': 'reject'}" class="btn btn-secondary"/>
+            <button name="action_esg_kyc_view_requests" string="KYC History / Resubmission" type="object" class="btn btn-secondary"/>
+          </div>
+          <div groups="esglobal_kyc.esg_kyc_user" class="w-100 mb-4">
+            <separator string="KYC Documents"/>
+            <div class="text-muted mb-3">Select the KYC type, prepare the checklist, and upload each applicable document. Save keeps a draft; Save &amp; Submit KYC sends it to Finance.</div>
+            <field name="esg_kyc_document_ids" readonly="esg_kyc_status != 'draft'" nolabel="1" class="w-100">
+              <list editable="bottom" create="0" delete="0">
+                <field name="document_type_id" readonly="1" string="Document"/>
+                <field name="parent_document_id" optional="hide"/>
+                <field name="attachment_ids" widget="many2many_binary" string="Attachments"/>
+                <field name="expiry_date"/>
+                <field name="issuer" optional="hide"/>
+                <field name="reference" optional="hide"/>
+              </list>
+            </field>
+          </div>
+          <separator string="KYC Request History"/>
+          <field name="esg_kyc_request_ids" readonly="1" nolabel="1" class="w-100">
+            <list>
+              <field name="name" string="Request"/>
+              <field name="kyc_type_id"/>
+              <field name="company_id" groups="base.group_multi_company"/>
+              <field name="currency_id" column_invisible="True"/>
+              <field name="requested_credit" optional="show" string="Requested Credit"/>
+              <field name="approved_credit" optional="show"/>
+              <field name="submitted_date" optional="show" string="Submitted On"/>
+              <field name="valid_until"/>
+              <field name="state" widget="badge"/>
+            </list>
+          </field>
+        </page>
+      </xpath>
+    </field>
+  </record>
+
+  <!-- Working the go-live exemption list down as real KYC is collected -->
+  <record id="esg_kyc_partner_view_form_flag" model="ir.ui.view">
+    <field name="name">res.partner.form.esg.kyc.flag</field>
+    <field name="model">res.partner</field>
+    <field name="inherit_id" ref="base.view_partner_form"/>
+    <field name="arch" type="xml">
+      <!-- A ribbon rather than a field: the state of a customer's KYC is not
+           one more detail among their details, it is the first thing anyone
+           opening the record needs to know. -->
+      <!-- Inside the sheet, not before it: a ribbon is positioned against
+           the sheet, and a widget directly under the form is not valid there. -->
+      <xpath expr="//sheet" position="inside">
+        <field name="esg_kyc_flag" invisible="1"/>
+        <widget name="web_ribbon" title="KYC Pending" bg_color="text-bg-danger"
+                invisible="esg_kyc_flag != 'unverified'"/>
+        <widget name="web_ribbon" title="KYC under review" bg_color="text-bg-warning"
+                invisible="esg_kyc_flag != 'pending'"/>
+        <widget name="web_ribbon" title="KYC expired" bg_color="text-bg-danger"
+                invisible="esg_kyc_flag != 'expired'"/>
+        <widget name="web_ribbon" title="KYC rejected" bg_color="text-bg-danger"
+                invisible="esg_kyc_flag != 'rejected'"/>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="esg_kyc_partner_view_list_flag" model="ir.ui.view">
+    <field name="name">res.partner.list.esg.kyc.flag</field>
+    <field name="model">res.partner</field>
+    <field name="inherit_id" ref="base.view_partner_tree"/>
+    <field name="arch" type="xml">
+      <xpath expr="//list" position="inside">
+        <field name="esg_kyc_flag" widget="badge" optional="show"
+               decoration-danger="esg_kyc_flag in ('unverified', 'rejected', 'expired')"
+               decoration-warning="esg_kyc_flag == 'pending'"/>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="esg_kyc_res_partner_view_search" model="ir.ui.view">
+    <field name="name">res.partner.search.esg.kyc.grandfathered</field>
+    <field name="model">res.partner</field>
+    <field name="inherit_id" ref="base.view_res_partner_filter"/>
+    <field name="arch" type="xml">
+      <xpath expr="//search" position="inside">
+        <separator/>
+        <filter name="esg_kyc_grandfathered" string="KYC Grandfathered (go-live exemption)"
+                domain="[('esg_kyc_grandfathered', '=', True)]"/>
+        <filter name="esg_kyc_not_grandfathered" string="Needs own KYC"
+                domain="[('esg_kyc_grandfathered', '=', False), ('is_company', '=', True)]"/>
+      </xpath>
+    </field>
+  </record>
+
+</odoo>

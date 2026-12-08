@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <data noupdate="1">
+    <record id="seq_ecs_kitchen_requisition" model="ir.sequence">
+      <field name="name">ECS Kitchen Requisition</field>
+      <field name="code">ecs.kitchen.requisition</field>
+      <field name="company_id" eval="False"/>
+      <field name="prefix">RQ/%(year)s/</field>
+      <field name="padding">4</field>
+    </record>
+  </data>
+
+  <record id="view_ecs_kitchen_requisition_form" model="ir.ui.view">
+    <field name="name">ecs.kitchen.requisition.form</field>
+    <field name="model">ecs.kitchen.requisition</field>
+    <field name="arch" type="xml">
+      <form string="Kitchen Requisition">
+        <header>
+          <button name="action_load_plan" type="object" string="Load from production plans" icon="fa-refresh"
+                  invisible="state != 'draft'"/>
+          <button name="action_submit" type="object" string="Send to store" class="btn-primary"
+                  invisible="state != 'draft'"/>
+          <button name="action_approve" type="object" string="Approve extra" class="btn-primary"
+                  invisible="state != 'to_approve'" groups="esglobal_ecs_delivery.group_ecs_manager"/>
+          <button name="action_refuse_extra" type="object" string="Refuse extra (issue plan quantity)"
+                  invisible="state != 'to_approve'" groups="esglobal_ecs_delivery.group_ecs_manager"/>
+          <button name="action_issue" type="object" string="Issue to kitchen" class="btn-primary"
+                  invisible="state != 'approved'"/>
+          <button name="action_draft" type="object" string="Back to draft"
+                  invisible="state not in ('to_approve', 'approved', 'cancel')"/>
+          <button name="action_cancel" type="object" string="Cancel" invisible="state in ('issued', 'cancel')"/>
+          <field name="state" widget="statusbar" statusbar_visible="draft,to_approve,approved,issued"/>
+        </header>
+        <sheet>
+          <div class="oe_title">
+            <h1><field name="name" readonly="1"/></h1>
+          </div>
+          <group>
+            <group>
+              <field name="kitchen_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+              <field name="scope" readonly="state != 'draft'" widget="radio" options="{'horizontal': true}"/>
+              <field name="date_from" readonly="state != 'draft'"/>
+              <field name="date_to" readonly="state != 'draft'"/>
+              <field name="company_id" invisible="1"/>
+            </group>
+            <group>
+              <field name="requested_by"/>
+              <field name="tolerance"/>
+              <field name="over_count" decoration-warning="over_count &gt; 0"/>
+              <field name="value"/>
+              <field name="approved_by_id" invisible="not approved_by_id"/>
+              <field name="picking_id" invisible="not picking_id"/>
+            </group>
+          </group>
+          <div class="text-muted small mb-2">Required = recipe × portions ÷ yield, from the manufacturing orders.
+            Anything above the requirement by more than the tolerance needs a reason and the operations
+            manager's approval; the store issues the approved quantity only.</div>
+          <notebook>
+            <page string="Lines" name="lines">
+              <field name="line_ids">
+                <list editable="bottom" create="0" decoration-warning="needs_approval">
+                  <field name="state" column_invisible="1"/>
+                  <field name="product_id" readonly="1"/>
+                  <field name="basis" optional="show"/>
+                  <field name="required_qty"/>
+                  <field name="requested_qty" readonly="state != 'draft'"/>
+                  <field name="over_pct" optional="show"/>
+                  <field name="needs_approval" column_invisible="1"/>
+                  <field name="reason" readonly="state != 'draft'" required="needs_approval and state == 'draft'"/>
+                  <field name="approved_qty" readonly="state not in ('to_approve', 'approved')"/>
+                  <field name="issued_qty"/>
+                  <field name="uom_id"/>
+                </list>
+              </field>
+            </page>
+            <page string="Plans and MOs" name="plans">
+              <field name="plan_ids"/>
+              <field name="production_ids"/>
+            </page>
+          </notebook>
+        </sheet>
+        <chatter/>
+      </form>
+    </field>
+  </record>
+
+  <record id="view_ecs_kitchen_requisition_list" model="ir.ui.view">
+    <field name="name">ecs.kitchen.requisition.list</field>
+    <field name="model">ecs.kitchen.requisition</field>
+    <field name="arch" type="xml">
+      <list decoration-warning="state == 'to_approve'" decoration-muted="state in ('issued', 'cancel')">
+        <field name="name"/>
+        <field name="kitchen_id"/>
+        <field name="scope"/>
+        <field name="date_from"/>
+        <field name="date_to"/>
+        <field name="requested_by"/>
+        <field name="over_count"/>
+        <field name="value" sum="Total"/>
+        <field name="state" widget="badge" decoration-warning="state == 'to_approve'" decoration-success="state == 'issued'"/>
+      </list>
+    </field>
+  </record>
+
+  <record id="action_ecs_kitchen_requisition" model="ir.actions.act_window">
+    <field name="name">Kitchen Requisitions</field>
+    <field name="res_model">ecs.kitchen.requisition</field>
+    <field name="view_mode">list,form</field>
+    <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No requisition yet</p>
+      <p>The chef asks the store for the ingredients of a day's or a week's production; the store issues the
+        approved quantity to the kitchen floor.</p></field>
+  </record>
+
+  <menuitem id="menu_ecs_requisitions" name="Kitchen Requisitions" parent="menu_ecs_production"
+            action="action_ecs_kitchen_requisition" sequence="15"/>
+</odoo>

@@ -1,0 +1,440 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo noupdate="1">
+  <record id="sequence_crm_enquiry" model="ir.sequence">
+    <field name="name">CRM Enquiry</field>
+    <field name="code">esg.crm.enquiry</field>
+    <field name="company_id" eval="False"/>
+    <field name="prefix">ENQ/%(year)s/</field>
+    <field name="padding">5</field>
+  </record>
+  <record id="prequote_plan_manpower" model="mail.activity.plan">
+    <field name="name">Manpower — Pre-quote Checks</field>
+    <field name="res_model">crm.lead</field>
+    <field name="esg_prequote_service_type">manpower</field>
+    <field name="company_id" eval="False"/>
+  </record>
+  <record id="prequote_step_manpower_0" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_manpower"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Visa / trade availability for every position</field>
+    <field name="esg_prequote_role">hr</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="prequote_step_manpower_1" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_manpower"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Accommodation and transport capacity</field>
+    <field name="esg_prequote_role">camp</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">20</field>
+  </record>
+  <record id="prequote_step_manpower_2" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_manpower"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Rate card and minimum hours confirmed</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">30</field>
+  </record>
+  <record id="prequote_plan_facility_management" model="mail.activity.plan">
+    <field name="name">Facility Management — Pre-quote Checks</field>
+    <field name="res_model">crm.lead</field>
+    <field name="esg_prequote_service_type">facility_management</field>
+    <field name="company_id" eval="False"/>
+  </record>
+  <record id="prequote_step_facility_management_0" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_facility_management"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Current contract performance reviewed (SLA reports, complaints)</field>
+    <field name="esg_prequote_role">fm</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="prequote_step_facility_management_1" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_facility_management"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Price revision basis set (cost index, scope change)</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">20</field>
+  </record>
+  <record id="prequote_plan_camp_services" model="mail.activity.plan">
+    <field name="name">Camp Services — Pre-quote Checks</field>
+    <field name="res_model">crm.lead</field>
+    <field name="esg_prequote_service_type">camp_services</field>
+    <field name="company_id" eval="False"/>
+  </record>
+  <record id="prequote_step_camp_services_0" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_camp_services"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Accommodation and transport capacity</field>
+    <field name="esg_prequote_role">camp</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="prequote_step_camp_services_1" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_camp_services"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Scope, service capacity and pricing basis confirmed</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">20</field>
+  </record>
+  <record id="prequote_plan_general_services" model="mail.activity.plan">
+    <field name="name">General Services — Pre-quote Checks</field>
+    <field name="res_model">crm.lead</field>
+    <field name="esg_prequote_service_type">general_services</field>
+    <field name="company_id" eval="False"/>
+  </record>
+  <record id="prequote_step_general_services_0" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_general_services"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Scope and delivery capacity confirmed</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="prequote_step_general_services_1" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_general_services"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Pricing basis confirmed</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">20</field>
+  </record>
+  <record id="prequote_plan_hr_outsourcing" model="mail.activity.plan">
+    <field name="name">Hr Outsourcing — Pre-quote Checks</field>
+    <field name="res_model">crm.lead</field>
+    <field name="esg_prequote_service_type">hr_outsourcing</field>
+    <field name="company_id" eval="False"/>
+  </record>
+  <record id="prequote_step_hr_outsourcing_0" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_hr_outsourcing"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Visa / trade and HR delivery capacity</field>
+    <field name="esg_prequote_role">hr</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="prequote_step_hr_outsourcing_1" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_hr_outsourcing"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Scope and pricing basis confirmed</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">20</field>
+  </record>
+  <record id="prequote_plan_payroll" model="mail.activity.plan">
+    <field name="name">Payroll — Pre-quote Checks</field>
+    <field name="res_model">crm.lead</field>
+    <field name="esg_prequote_service_type">payroll</field>
+    <field name="company_id" eval="False"/>
+  </record>
+  <record id="prequote_step_payroll_0" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_payroll"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Payroll scope, inputs and delivery capacity confirmed</field>
+    <field name="esg_prequote_role">hr</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="prequote_step_payroll_1" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_payroll"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Pricing and processing schedule confirmed</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">20</field>
+  </record>
+  <record id="prequote_plan_recruitment" model="mail.activity.plan">
+    <field name="name">Recruitment — Pre-quote Checks</field>
+    <field name="res_model">crm.lead</field>
+    <field name="esg_prequote_service_type">recruitment</field>
+    <field name="company_id" eval="False"/>
+  </record>
+  <record id="prequote_step_recruitment_0" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_recruitment"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Recruitment scope and candidate availability</field>
+    <field name="esg_prequote_role">hr</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="prequote_step_recruitment_1" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_recruitment"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Fees and delivery terms confirmed</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">20</field>
+  </record>
+  <record id="prequote_plan_interim" model="mail.activity.plan">
+    <field name="name">Interim — Pre-quote Checks</field>
+    <field name="res_model">crm.lead</field>
+    <field name="esg_prequote_service_type">interim</field>
+    <field name="company_id" eval="False"/>
+  </record>
+  <record id="prequote_step_interim_0" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_interim"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Resource availability and engagement scope</field>
+    <field name="esg_prequote_role">hr</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="prequote_step_interim_1" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_interim"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Rate and engagement terms confirmed</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">20</field>
+  </record>
+  <record id="prequote_plan_other" model="mail.activity.plan">
+    <field name="name">Other — Pre-quote Checks</field>
+    <field name="res_model">crm.lead</field>
+    <field name="esg_prequote_service_type">other</field>
+    <field name="company_id" eval="False"/>
+  </record>
+  <record id="prequote_step_other_0" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_other"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Scope and delivery capacity confirmed</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="prequote_step_other_1" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_other"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Pricing basis confirmed</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">20</field>
+  </record>
+  <record id="prequote_plan_cargo_handling" model="mail.activity.plan">
+    <field name="name">Cargo Handling — Pre-quote Checks</field>
+    <field name="res_model">crm.lead</field>
+    <field name="company_id" eval="False"/>
+  </record>
+  <record id="prequote_step_cargo_handling_0" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_cargo_handling"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Vessel, voyage and port call confirmed (name, IMO, ETA/ETD, berth)</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="prequote_step_cargo_handling_1" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_cargo_handling"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Cargo confirmed: commodity, tonnage/units, packing, stowage and any IMDG class</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">20</field>
+  </record>
+  <record id="prequote_step_cargo_handling_2" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_cargo_handling"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Discharge/loading method and gear agreed (ship gear, shore crane, grabs, hoppers)</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">30</field>
+  </record>
+  <record id="prequote_step_cargo_handling_3" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_cargo_handling"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Gang size, shifts and night/holiday working confirmed against available manpower</field>
+    <field name="esg_prequote_role">camp</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">40</field>
+  </record>
+  <record id="prequote_step_cargo_handling_4" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_cargo_handling"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Equipment and machinery availability confirmed for the port call window</field>
+    <field name="esg_prequote_role">camp</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">50</field>
+  </record>
+  <record id="prequote_step_cargo_handling_5" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_cargo_handling"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Port, terminal and customs approvals, permits and gate passes identified</field>
+    <field name="esg_prequote_role">hr</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">60</field>
+  </record>
+  <record id="prequote_step_cargo_handling_6" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_cargo_handling"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Free time, detention and standby terms agreed with the customer</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">70</field>
+  </record>
+  <record id="prequote_step_cargo_handling_7" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_cargo_handling"/>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Subcontracted stevedoring/transport rates confirmed and still valid</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">80</field>
+  </record>
+  <record id="prequote_plan_catering" model="mail.activity.plan">
+    <field name="name">Catering — Pre-quote Checks</field>
+    <field name="esg_prequote_sequential" eval="True"/>
+    <field name="res_model">crm.lead</field>
+    <field name="company_id" eval="False"/>
+  </record>
+  <record id="prequote_step_catering_0" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_catering"/>
+    <field name="esg_prequote_stage_event">requirements</field>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Site visit and requirement sheet completed (headcount, meals per day, menu type, delivered or on-site kitchen, contract period)</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="prequote_step_catering_1" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_catering"/>
+    <field name="esg_prequote_stage_event">sampling</field>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Food sampling completed and signed off by the customer (sample menu presented at the client site, feedback recorded, menu cycle adjusted)</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">20</field>
+  </record>
+  <!-- Event Catering, per the ECS process: event brief, venue check and menu
+       proposal, then the tasting session; the quotation only after all three. -->
+  <record id="prequote_plan_event_catering" model="mail.activity.plan">
+    <field name="name">Event Catering — Pre-quote Checks</field>
+    <field name="esg_prequote_sequential" eval="True"/>
+    <field name="res_model">crm.lead</field>
+    <field name="company_id" eval="False"/>
+  </record>
+  <record id="prequote_step_event_catering_0" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_event_catering"/>
+    <field name="esg_prequote_stage_event">requirements</field>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Event brief recorded (date, venue, guest count, service style, menu preference, dietary and cultural requirements, staffing and equipment)</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="prequote_step_event_catering_1" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_event_catering"/>
+    <field name="esg_prequote_stage_event">proposal</field>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Venue checked and menu proposal shared with the client</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">20</field>
+  </record>
+  <record id="prequote_step_event_catering_2" model="mail.activity.plan.template">
+    <field name="plan_id" ref="prequote_plan_event_catering"/>
+    <field name="esg_prequote_stage_event">sampling</field>
+    <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+    <field name="summary">Tasting session held for the client and menu finalised from the feedback</field>
+    <field name="esg_prequote_role">sales</field>
+    <field name="responsible_type">on_demand</field>
+    <field name="delay_count">0</field>
+    <field name="delay_unit">days</field>
+    <field name="delay_from">after_plan_date</field>
+    <field name="sequence">30</field>
+  </record>
+</odoo>

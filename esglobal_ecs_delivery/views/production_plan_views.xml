@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecs_production_plan_list" model="ir.ui.view">
+        <field name="name">ecs.production.plan.list</field>
+        <field name="model">ecs.production.plan</field>
+        <field name="arch" type="xml">
+            <list string="Production Plans" default_order="date desc">
+                <field name="date"/>
+                <field name="kitchen_id" optional="show"/>
+                <field name="order_summary" string="Orders (meals)"/>
+                <field name="total_meals" sum="Meals"/>
+                <field name="day_stage" string="Stage"/>
+                <field name="next_step" decoration-warning="next_step"/>
+                <field name="shortfall_count" string="Short" optional="show"/>
+                <field name="mo_count" string="MOs" optional="show"/>
+                <field name="po_count" string="POs" optional="show"/>
+                <field name="held_orders" string="Advance Pending" optional="show"/>
+                <field name="name" optional="show"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" optional="hide"
+                       decoration-warning="state == 'released'" decoration-success="state == 'done'"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecs_production_plan_form" model="ir.ui.view">
+        <field name="name">ecs.production.plan.form</field>
+        <field name="model">ecs.production.plan</field>
+        <field name="arch" type="xml">
+            <form string="Production Plan">
+                <header>
+                    <button name="action_compute" type="object" string="Compute from Mandates" class="btn-primary"
+                            invisible="state != 'draft' or line_ids"/>
+                    <button name="action_compute" type="object" string="Recompute"
+                            invisible="state != 'draft' or not line_ids"/>
+                    <button name="action_release" type="object" string="Release to Kitchen" class="btn-primary"
+                            invisible="state != 'draft' or not line_ids"
+                            groups="esglobal_ecs_delivery.group_ecs_manager"/>
+                    <button name="action_create_manufacturing_orders" type="object" string="Create Manufacturing Orders"
+                            invisible="state == 'cancel' or not line_ids"
+                            groups="esglobal_ecs_delivery.group_ecs_manager"/>
+                    <button name="action_create_purchase_requests" type="object" string="Create Purchase Requests"
+                            invisible="state == 'cancel' or shortfall_count == 0"
+                            groups="esglobal_ecs_delivery.group_ecs_manager"/>
+                    <button name="action_create_delivery_notes" type="object" string="Create Delivery Notes"
+                            invisible="state != 'released'"/>
+                    <button name="action_done" type="object" string="Mark Done" invisible="state != 'released'"/>
+                    <button name="action_reset_draft" type="object" string="Back to Draft"
+                            invisible="state not in ('released', 'cancel')"
+                            groups="esglobal_ecs_delivery.group_ecs_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,released,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_mandates" type="object" class="oe_stat_button" icon="fa-calendar">
+                            <field name="total_meals" widget="statinfo" string="Meals"/>
+                        </button>
+                        <button name="action_view_preps" type="object" class="oe_stat_button" icon="fa-flask"
+                                invisible="prep_count == 0">
+                            <field name="prep_count" widget="statinfo" string="Sub-recipes"/>
+                        </button>
+                        <button name="action_view_productions" type="object" class="oe_stat_button" icon="fa-cutlery"
+                                invisible="mo_count == 0">
+                            <field name="mo_count" widget="statinfo" string="Manufacturing"/>
+                        </button>
+                        <button name="action_view_purchases" type="object" class="oe_stat_button" icon="fa-shopping-cart"
+                                invisible="po_count == 0">
+                            <field name="po_count" widget="statinfo" string="Purchases"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="forecast_count == 0">
+                        <field name="forecast_count" class="fw-bold"/> mandate(s) for this day are not confirmed by the
+                        client yet; they are planned at the contract baseline until the cut-off.
+                    </div>
+                    <div class="alert alert-primary d-flex align-items-center gap-2" role="status" invisible="not next_step">
+                        <i class="fa fa-arrow-right"/> <b>Next step:</b> <field name="next_step" readonly="1" class="oe_inline"/>
+                        <span class="text-muted ms-2">Stage: <field name="day_stage" readonly="1" class="oe_inline"/></span>
+                    </div>
+                    <div class="mb-3" invisible="not orders_html">
+                        <div class="fw-bold mb-1">Orders in this plan</div>
+                        <field name="orders_html" nolabel="1" readonly="1"/>
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="staff_gap == 0 or not line_ids">
+                        Kitchen team is <field name="staff_gap" class="fw-bold"/> person(s) short for this day.
+                        See the Kitchen Team tab.
+                    </div>
+                    <div class="alert alert-warning" role="status" invisible="not held_orders">
+                        <i class="fa fa-exclamation-triangle"/> Advance pending (Finance is following up):
+                        <field name="held_orders" class="fw-bold"/>. Planned and bought for as normal; releasing
+                        asks for a reason.
+                    </div>
+                    <div class="alert alert-info" role="status" invisible="not awaiting_planning">
+                        <i class="fa fa-hourglass-half"/> Left out until planning marks them Planned:
+                        <field name="awaiting_planning" class="fw-bold oe_inline"/>
+                    </div>
+                    <div class="alert alert-secondary" role="status" invisible="not release_note">
+                        Released without the advance: <field name="release_note" class="oe_inline"/>
+                    </div>
+                    <div class="text-muted small" invisible="not auto_prepared">
+                        <i class="fa fa-magic"/> Prepared automatically within the kitchen's production lead time.
+                        <field name="auto_prepared" invisible="1"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="variance_pct" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="1"/>
+                            <field name="shortfall_count" string="Materials to Buy"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Production" name="production">
+                            <field name="line_ids" readonly="state not in ('draft',)">
+                                <list editable="bottom" create="0" delete="0">
+                                    <field name="meal" readonly="1"/>
+                                    <field name="name" readonly="1"/>
+                                    <field name="mandate_qty" sum="Mandate"/>
+                                    <field name="plan_qty" sum="To Cook"/>
+                                    <field name="portions_per_pan"/>
+                                    <field name="pan_size"/>
+                                    <field name="pans" sum="Pans"/>
+                                    <field name="hold_type"/>
+                                    <field name="sites"/>
+                                    <field name="product_id" optional="hide"/>
+                                    <field name="production_id" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Kitchen Team" name="staff">
+                            <div class="d-flex flex-wrap gap-3 align-items-start mb-2">
+                                <field name="staff_need" readonly="1" style="white-space: pre-line;" class="flex-grow-1"/>
+                                <button name="action_load_kitchen_team" type="object" string="Load kitchen team"
+                                        class="btn-secondary" invisible="state not in ('draft', 'released')"/>
+                            </div>
+                            <field name="staff_ids">
+                                <list editable="bottom" decoration-danger="availability in ('leave', 'absent')"
+                                      decoration-muted="availability == 'off'">
+                                    <field name="employee_id" options="{'no_create': True}"/>
+                                    <field name="role"/>
+                                    <field name="shift"/>
+                                    <field name="availability" widget="badge" decoration-success="availability == 'available'"
+                                           decoration-danger="availability in ('leave', 'absent')"/>
+                                    <field name="absence_note"/>
+                                </list>
+                            </field>
+                            <div class="text-muted small">Needed staff follows the day's meals and the ratios on the
+                                company (Delivery Planning tab). Availability reads each person's working schedule and
+                                time off; mark someone absent if they did not turn up.</div>
+                        </page>
+                        <page string="Raw Materials" name="materials">
+                            <field name="material_ids" readonly="1">
+                                <list decoration-danger="to_buy &gt; 0">
+                                    <field name="product_id"/>
+                                    <field name="required_qty"/>
+                                    <field name="on_hand_qty"/>
+                                    <field name="incoming_qty"/>
+                                    <field name="to_buy"/>
+                                    <field name="uom_id"/>
+                                    <field name="vendor_id"/>
+                                    <field name="last_price"/>
+                                    <field name="purchase_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Production QC" name="qc">
+                            <field name="temperature_ids">
+                                <list editable="bottom" decoration-danger="status == 'fail'" decoration-success="status == 'ok'">
+                                    <field name="item"/>
+                                    <field name="check_type"/>
+                                    <field name="limit"/>
+                                    <field name="reading"/>
+                                    <field name="has_reading" column_invisible="1"/>
+                                    <field name="status" widget="badge" decoration-success="status == 'ok'"
+                                           decoration-danger="status == 'fail'"/>
+                                    <field name="recorded_at"/>
+                                    <field name="recorded_by_id" optional="hide"/>
+                                    <field name="corrective_action"/>
+                                </list>
+                            </field>
+                            <separator string="Hygiene Checklist"/>
+                            <field name="hygiene_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="done" widget="boolean_toggle"/>
+                                    <field name="done_by_id"/>
+                                    <field name="done_at"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ecs_production_plan_search" model="ir.ui.view">
+        <field name="name">ecs.production.plan.search</field>
+        <field name="model">ecs.production.plan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="date"/>
+                <filter name="open" string="Open" domain="[('state', 'in', ('draft', 'released'))]"/>
+                <group>
+                    <filter name="by_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ecs_production_plan" model="ir.actions.act_window">
+        <field name="name">Production Plans</field>
+        <field name="res_model">ecs.production.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Plan tomorrow's bulk production</p>
+            <p>Create a plan for a day: it adds up every site's confirmed meals, applies the
+               allowance, works out pans from the dish standards and explodes the recipes into
+               raw materials against stock.</p>
+        </field>
+    </record>
+
+    <record id="view_ecs_production_material_list" model="ir.ui.view">
+        <field name="name">ecs.production.material.list</field>
+        <field name="model">ecs.production.material</field>
+        <field name="arch" type="xml">
+            <list string="Material Requirements" create="0" decoration-danger="to_buy &gt; 0">
+                <field name="date"/>
+                <field name="plan_id"/>
+                <field name="product_id"/>
+                <field name="required_qty" sum="Needed"/>
+                <field name="on_hand_qty"/>
+                <field name="incoming_qty"/>
+                <field name="to_buy" sum="To Buy"/>
+                <field name="uom_id"/>
+                <field name="vendor_id"/>
+                <field name="purchase_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_ecs_production_material_pivot" model="ir.ui.view">
+        <field name="name">ecs.production.material.pivot</field>
+        <field name="model">ecs.production.material</field>
+        <field name="arch" type="xml">
+            <pivot string="Material Roll-up">
+                <field name="product_id" type="row"/>
+                <field name="date" interval="day" type="col"/>
+                <field name="required_qty" type="measure"/>
+                <field name="to_buy" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_ecs_production_material_search" model="ir.ui.view">
+        <field name="name">ecs.production.material.search</field>
+        <field name="model">ecs.production.material</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <field name="vendor_id"/>
+                <filter name="upcoming" string="Today and Later"
+                        domain="[('date', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="short" string="To Buy" domain="[('to_buy', '&gt;', 0)]"/>
+                <group>
+                    <filter name="by_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="by_vendor" string="Vendor" context="{'group_by': 'vendor_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_ecs_production_material" model="ir.actions.act_window">
+        <field name="name">Material Roll-up</field>
+        <field name="res_model">ecs.production.material</field>
+        <field name="view_mode">pivot,list</field>
+        <field name="context">{'search_default_upcoming': 1}</field>
+    </record>
+
+    <record id="view_ecs_plan_release_advance_form" model="ir.ui.view">
+        <field name="name">ecs.plan.release.advance.form</field>
+        <field name="model">ecs.plan.release.advance</field>
+        <field name="arch" type="xml">
+            <form string="Release Without Advance">
+                <field name="plan_ids" invisible="1"/>
+                <div class="alert alert-warning" role="alert">
+                    The advance is not paid yet on <field name="orders" readonly="1" class="oe_inline fw-bold"/>.
+                    Releasing starts cooking for these orders; the reason is logged on each order.
+                </div>
+                <group><field name="reason" placeholder="e.g. Client's transfer confirmed by Finance by phone; receipt to follow"/></group>
+                <footer>
+                    <button name="action_release" type="object" string="Release to Kitchen" class="btn-primary"/>
+                    <button string="Not now" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

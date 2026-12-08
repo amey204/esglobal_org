@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <data noupdate="1">
+    <record id="meal_type_breakfast" model="esg.catering.meal.type"><field name="name">Breakfast</field><field name="code">breakfast</field><field name="short_code">B</field><field name="sequence">10</field><field name="default_window">05:30-06:30</field></record>
+    <record id="meal_type_lunch" model="esg.catering.meal.type"><field name="name">Lunch</field><field name="code">lunch</field><field name="short_code">L</field><field name="sequence">20</field><field name="default_window">11:30-12:30</field></record>
+    <record id="meal_type_snack" model="esg.catering.meal.type"><field name="name">Snack / tea</field><field name="code">snack</field><field name="short_code">S</field><field name="sequence">30</field><field name="default_window">16:00-16:30</field></record>
+    <record id="meal_type_dinner" model="esg.catering.meal.type"><field name="name">Dinner</field><field name="code">dinner</field><field name="short_code">D</field><field name="sequence">40</field><field name="default_window">18:30-19:30</field></record>
+    <record id="meal_type_midnight" model="esg.catering.meal.type"><field name="name">Midnight meal</field><field name="code">midnight</field><field name="short_code">M</field><field name="sequence">50</field><field name="default_window">23:30-00:30</field></record>
+    <record id="meal_type_iftar" model="esg.catering.meal.type"><field name="name">Iftar</field><field name="code">iftar</field><field name="short_code">I</field><field name="sequence">60</field><field name="ramadan_only" eval="True"/><field name="active" eval="False"/></record>
+    <record id="meal_type_suhoor" model="esg.catering.meal.type"><field name="name">Suhoor</field><field name="code">suhoor</field><field name="short_code">H</field><field name="sequence">70</field><field name="ramadan_only" eval="True"/><field name="active" eval="False"/></record>
+
+    <record id="menu_cycle_daily" model="esg.catering.menu.cycle"><field name="name">Day-by-day cycle</field><field name="mode">days</field><field name="length">7</field><field name="sequence">10</field><field name="description">Menu days repeat after the cycle length</field></record>
+    <record id="menu_cycle_weekly" model="esg.catering.menu.cycle"><field name="name">Same menu every week</field><field name="mode">weeks</field><field name="length">1</field><field name="sequence">20</field><field name="description">Week 1 every week</field></record>
+    <record id="menu_cycle_2week" model="esg.catering.menu.cycle"><field name="name">2-week alternating</field><field name="mode">weeks</field><field name="length">2</field><field name="sequence">30</field><field name="description">Week 1 in the 1st and 3rd week of each month, week 2 in the 2nd and 4th; a 5th week serves menu week 5</field></record>
+    <record id="menu_cycle_3week" model="esg.catering.menu.cycle"><field name="name">3-week cycle</field><field name="mode">weeks</field><field name="length">3</field><field name="sequence">40</field><field name="description">Weeks 1, 2, 3 in the first three weeks of each month, week 1 again in the 4th; a 5th week serves menu week 5</field></record>
+    <record id="menu_cycle_4week" model="esg.catering.menu.cycle"><field name="name">4-week cycle</field><field name="mode">weeks</field><field name="length">4</field><field name="sequence">50</field><field name="description">One menu per week of the month; a 5th week serves menu week 5</field></record>
+  </data>
+</odoo>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_fleet_vehicle_form_ecs" model="ir.ui.view">
+        <field name="name">fleet.vehicle.form.ecs</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Tracking" name="ecs_tracking">
+                    <group>
+                        <group>
+                            <field name="ecs_last_seen"/>
+                            <field name="ecs_last_map_url" widget="url" text="Open in map" invisible="not ecs_last_map_url"/>
+                        </group>
+                        <group groups="esglobal_ecs_delivery.group_ecs_manager">
+                            <field name="ecs_tracking_token" readonly="1" widget="CopyClipboardChar"/>
+                            <button name="action_ecs_new_tracking_key" type="object" string="Generate tracking key"
+                                    class="btn-secondary" colspan="2"/>
+                            <div class="text-muted small" colspan="2">The tracker app posts JSON
+                                {"latitude": .., "longitude": .., "speed": .., "timestamp": ..} to
+                                /ecs/tracking/&lt;key&gt; on this database.</div>
+                        </group>
+                    </group>
+                    <field name="ecs_position_ids" readonly="1">
+                        <list limit="50">
+                            <field name="recorded_at"/>
+                            <field name="latitude"/>
+                            <field name="longitude"/>
+                            <field name="speed"/>
+                            <field name="note_id"/>
+                            <field name="map_url" widget="url" text="Map"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <menuitem id="menu_ecs_vehicles" name="Vehicles" parent="menu_ecs_config"
+              action="fleet.fleet_vehicle_action" sequence="40"/>
+</odoo>

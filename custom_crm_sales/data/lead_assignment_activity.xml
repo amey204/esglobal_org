@@ -1,0 +1,1 @@
+<odoo noupdate="1"><record id="activity_lead_assignment" model="mail.activity.type"><field name="name">CRM Assignment Review</field><field name="res_model">crm.lead</field><field name="icon">fa-user</field></record></odoo>

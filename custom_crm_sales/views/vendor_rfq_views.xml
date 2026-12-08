@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="esg_crm_vendor_rfq_form" model="ir.ui.view">
+        <field name="name">esg.crm.vendor.rfq.form</field>
+        <field name="model">esg.crm.vendor.rfq</field>
+        <field name="arch" type="xml">
+            <form string="Vendor Quote">
+                <header>
+                    <button name="action_esg_open_lead" type="object" class="btn-link"
+                            string="Back to opportunity" title="Return to the opportunity this quote was split from"/>
+                    <button name="action_request_quote" type="object" string="Request Quote (Email Vendors)" class="btn-primary" invisible="state == 'applied'"/>
+                    <button name="action_apply_selected_rate" type="object" string="Apply Selected Rate to BOQ" invisible="not selected_line_id or state == 'applied'"/>
+                    <button name="action_create_purchase_order" type="object" string="Create Purchase Order" invisible="not selected_line_id or state == 'draft'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="text-muted mb-3" role="note">
+                        Quotes requested from vendors for this opportunity. Vendors with an active price list entry
+                        are filled in directly; others are emailed and recorded here once they reply, so any rate
+                        applied to the BOQ can be traced back to the vendor communication.
+                    </div>
+                    <group col="4">
+                        <field name="lead_id" readonly="1"/>
+                        <field name="name" readonly="1"/>
+                        <field name="component_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                        <field name="quantity"/>
+                        <field name="product_uom_id" options="{'no_create': True}"/>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="request_date" readonly="1"/>
+                        <field name="reply_count" readonly="1" string="Replied"/>
+                        <field name="line_count" readonly="1" string="Vendors"/>
+                    </group>
+                    <separator string="Vendor Quotes"/>
+                    <field name="line_ids" nolabel="1" context="{'default_rfq_id': id}">
+                        <list editable="bottom" decoration-success="is_best_price" decoration-muted="status == 'awaiting_reply'" decoration-danger="is_expired">
+                            <field name="vendor_id" options="{'no_create': True}"/>
+                            <field name="source_type" readonly="1"/>
+                            <field name="status" widget="badge"/>
+                            <field name="unit_price"/>
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="total" readonly="1"/>
+                            <field name="valid_until"/>
+                            <field name="is_expired" column_invisible="True"/>
+                            <field name="is_best_price" column_invisible="True"/>
+                            <field name="attachment_ids" widget="many2many_binary" string="Quote Document"/>
+                            <field name="purchase_order_id" readonly="1" optional="show"/>
+                            <button name="action_record_reply" type="object" string="Record Reply" icon="fa-check" invisible="status != 'awaiting_reply'"/>
+                        </list>
+                    </field>
+                    <group>
+                        <field name="selected_line_id" options="{'no_create': True}" domain="[('rfq_id', '=', id), ('status', 'in', ['price_list', 'replied'])]"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="esg_crm_vendor_rfq_list" model="ir.ui.view">
+        <field name="name">esg.crm.vendor.rfq.list</field>
+        <field name="model">esg.crm.vendor.rfq</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="component_id"/>
+                <field name="quantity"/>
+                <field name="request_date"/>
+                <field name="reply_count"/>
+                <field name="line_count"/>
+                <field name="state" widget="badge" decoration-success="state == 'applied'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="crm_lead_vendor_rfq_form" model="ir.ui.view">
+        <field name="name">crm.lead.vendor.rfq</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">165</field>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='esg_manpower']" position="after">
+                <page name="esg_vendor_rfq" string="Vendor Quotes" invisible="type != 'opportunity'">
+                    <div class="text-muted mb-3" role="note">
+                        Request a quote from vendors for any BOM component - any one in the catalog, not only those
+                        already on this opportunity's BOQ. Vendors with an active price list are filled in
+                        immediately; others are emailed - record their reply here once it arrives, then apply the
+                        selected rate onto the BOQ, or create a Purchase Order for it. You can also start a request
+                        directly from a component's "Request Vendor Quote" button on the BOQ tab.
+                    </div>
+                    <button name="action_esg_new_vendor_rfq" type="object" string="Request Vendor Quote" class="btn-primary mb-3" icon="fa-envelope-o"/>
+                    <field name="esg_vendor_rfq_ids" nolabel="1" context="{'default_lead_id': id}">
+                        <list editable="bottom" decoration-success="state == 'applied'">
+                            <field name="name" readonly="1"/>
+                            <field name="component_id" options="{'no_create': True}"/>
+                            <field name="quantity"/>
+                            <field name="product_uom_id" options="{'no_create': True}"/>
+                            <field name="request_date" readonly="1"/>
+                            <field name="reply_count" readonly="1" string="Replied"/>
+                            <field name="line_count" readonly="1" string="Vendors"/>
+                            <field name="state" widget="badge"/>
+                        </list>
+                        <form string="Vendor Quote">
+                            <sheet>
+                                <group col="4">
+                                    <field name="component_id" options="{'no_create': True}"/>
+                                    <field name="quantity"/>
+                                    <field name="product_uom_id" options="{'no_create': True}"/>
+                                </group>
+                            </sheet>
+                        </form>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

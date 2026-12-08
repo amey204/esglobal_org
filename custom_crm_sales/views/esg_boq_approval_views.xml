@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Below-margin approval. A wizard rather than a field on the product,
+         because the reason is the whole point of the step: a required field in
+         a dialog cannot be skipped, whereas a readonly field on a form can sit
+         empty forever. -->
+    <record id="esg_boq_margin_approval_form" model="ir.ui.view">
+        <field name="name">esg.boq.margin.approval.form</field>
+        <field name="model">esg.boq.margin.approval</field>
+        <field name="arch" type="xml">
+            <form string="Approve Below-Margin Price">
+                <field name="product_tmpl_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <div class="alert alert-warning" role="alert">
+                    This price sits below the margin band for its Service Type. Approving it is a
+                    commercial decision and is recorded on the service with your name against it.
+                </div>
+                <group>
+                    <group>
+                        <field name="esg_client_rate"/>
+                        <field name="margin_percent" string="Margin %"/>
+                    </group>
+                    <group>
+                        <field name="margin_min_percent" string="Minimum %"/>
+                        <field name="shortfall"/>
+                    </group>
+                </group>
+                <group>
+                    <field name="reason" nolabel="1" colspan="2"
+                           placeholder="Why is this price acceptable? e.g. strategic account, entry into a larger scope, one-off volume commitment."/>
+                </group>
+                <footer>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="esg_boq_revise_form" model="ir.ui.view">
+        <field name="name">esg.boq.revise.form</field>
+        <field name="model">esg.boq.revise</field>
+        <field name="arch" type="xml">
+            <form string="Revise BOQ">
+                <field name="product_tmpl_id" invisible="1"/>
+                <div class="text-muted mb-2">
+                    Sending the BOQ back for revision makes this service unusable on new
+                    opportunities until it is fixed again. Quotations already issued are untouched.
+                </div>
+                <group>
+                    <field name="reason" nolabel="1" colspan="2"
+                           placeholder="What no longer holds? e.g. the vendor rate expired, the wage was revised, the scope changed."/>
+                    <field name="clear_approval"/>
+                </group>
+                <footer>
+                    <button name="action_revise" type="object" string="Send for Revision" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- The same decision taken on a deal. A deal is priced from its own BOQ,
+         so it can land outside the band without any one service being outside
+         it, and the reason is still what the step is for. -->
+    <record id="esg_lead_margin_approval_form" model="ir.ui.view">
+        <field name="name">esg.lead.margin.approval.form</field>
+        <field name="model">esg.lead.margin.approval</field>
+        <field name="arch" type="xml">
+            <form string="Approve the Deal Rate">
+                <field name="lead_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <div class="alert alert-warning" role="alert">
+                    This rate sits outside the margin band for the Service Type. Approving it is a
+                    commercial decision and is recorded on the opportunity with your name against it.
+                </div>
+                <group>
+                    <group>
+                        <field name="client_rate"/>
+                        <field name="margin_percent" string="Margin %"/>
+                    </group>
+                    <group>
+                        <field name="policy_verdict"/>
+                    </group>
+                </group>
+                <group>
+                    <field name="reason" nolabel="1" colspan="2"
+                           placeholder="Why is this rate acceptable? e.g. strategic account, entry into a larger scope, one-off volume commitment."/>
+                </group>
+                <footer>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

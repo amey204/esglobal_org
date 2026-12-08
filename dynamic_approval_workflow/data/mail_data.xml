@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <record id="mail_activity_data_dyn_approval"
+                model="mail.activity.type">
+            <field name="name">Dynamic Approval Required</field>
+            <field name="icon">fa-check-circle</field>
+            <field name="res_model">dynamic.approval.request</field>
+            <field name="summary">Approval required for a record</field>
+            <field name="delay_count">1</field>
+            <field name="delay_unit">days</field>
+        </record>
+
+    </data>
+</odoo>

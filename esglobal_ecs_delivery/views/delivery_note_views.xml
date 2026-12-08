@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecs_delivery_note_list" model="ir.ui.view">
+        <field name="name">ecs.delivery.note.list</field>
+        <field name="model">ecs.delivery.note</field>
+        <field name="arch" type="xml">
+            <list string="Delivery Notes" decoration-danger="temp_status == 'fail' or client_state == 'disputed'"
+                  decoration-muted="state == 'cancelled'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="partner_id" optional="show"/>
+                <field name="site_name"/>
+                <field name="meal"/>
+                <field name="window" optional="show"/>
+                <field name="planned_qty" sum="Mandate" optional="show"/>
+                <field name="delivered_qty" sum="Delivered"/>
+                <field name="rejected_qty" sum="Rejected"/>
+                <field name="accepted_qty" sum="Accepted"/>
+                <field name="vehicle_id" optional="show"/>
+                <field name="driver_id" optional="show"/>
+                <field name="temp_status" widget="badge" decoration-success="temp_status == 'ok'"
+                       decoration-danger="temp_status == 'fail'" optional="show"/>
+                <field name="client_state" widget="badge" decoration-success="client_state == 'confirmed'"
+                       decoration-warning="client_state == 'awaiting'" decoration-danger="client_state == 'disputed'"
+                       optional="show"/>
+                <field name="state" widget="badge" decoration-info="state in ('packed', 'dispatched', 'arrived')"
+                       decoration-success="state == 'signed'"/>
+                <field name="company_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecs_delivery_note_kanban" model="ir.ui.view">
+        <field name="name">ecs.delivery.note.kanban</field>
+        <field name="model">ecs.delivery.note</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_kanban_mobile" quick_create="0">
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold"/>
+                            <field name="window"/>
+                        </div>
+                        <div><field name="partner_id"/> · <field name="site_name"/></div>
+                        <div class="d-flex justify-content-between">
+                            <span><field name="meal"/> · <field name="date"/></span>
+                            <span class="fw-bold"><field name="delivered_qty"/> meals</span>
+                        </div>
+                        <div><field name="temp_status" widget="badge" decoration-danger="temp_status == 'fail'"
+                                    decoration-success="temp_status == 'ok'"/></div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_ecs_delivery_note_form" model="ir.ui.view">
+        <field name="name">ecs.delivery.note.form</field>
+        <field name="model">ecs.delivery.note</field>
+        <field name="arch" type="xml">
+            <form string="Delivery Note">
+                <header>
+                    <button name="action_pack" type="object" string="Packed" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_dispatch" type="object" string="Dispatch" class="btn-primary"
+                            invisible="state not in ('draft', 'packed')"/>
+                    <button name="action_arrive" type="object" string="Arrived at Site" class="btn-primary"
+                            invisible="state != 'dispatched'"/>
+                    <button name="action_sign" type="object" string="Confirm Signature" class="btn-primary"
+                            invisible="state not in ('dispatched', 'arrived') or sign_channel == 'link'"/>
+                    <button name="action_send_sign_link" type="object" string="Send E-sign Link"
+                            invisible="state not in ('dispatched', 'arrived')"/>
+                    <button name="action_print" type="object" string="Print for Signature" icon="fa-print"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state in ('signed', 'cancelled')"/>
+                    <button name="action_reset_draft" type="object" string="Reset to Draft"
+                            invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,packed,dispatched,arrived,signed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_order" type="object" class="oe_stat_button" icon="fa-file-text-o">
+                            <div class="o_stat_info"><span class="o_stat_text">Sales Order</span>
+                                <field name="order_id" readonly="1" class="o_stat_value" options="{'no_open': True}"/></div>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Disputed" bg_color="text-bg-danger"
+                            invisible="client_state != 'disputed'"/>
+                    <widget name="web_ribbon" title="Awaiting Client" bg_color="text-bg-warning"
+                            invisible="client_state != 'awaiting'"/>
+                    <widget name="web_ribbon" title="Signed" bg_color="text-bg-success"
+                            invisible="state != 'signed' or client_state != 'confirmed'"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <div class="fs-5 text-muted" invisible="not order_id">
+                            <field name="partner_id" readonly="1" options="{'no_open': True}"/>
+                        </div>
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="temp_status != 'fail'">
+                        A temperature reading is out of range. The operations manager has been alerted.
+                    </div>
+                    <group>
+                        <group string="Delivery">
+                            <field name="order_id" readonly="state != 'draft' or mandate_id"
+                                   options="{'no_create': True}" placeholder="Pick the sales / service order"/>
+                            <field name="mandate_id" readonly="state != 'draft'" options="{'no_create': True}"
+                                   placeholder="Pick the day's mandate (fills the rest)"/>
+                            <field name="site_name" readonly="state != 'draft'"/>
+                            <field name="meal" readonly="state != 'draft'"/>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="window"/>
+                            <field name="vehicle_id" options="{'no_quick_create': True}"/>
+                            <field name="vehicle_third_party" invisible="not vehicle_id"/>
+                            <field name="vehicle_vendor_id" invisible="not vehicle_third_party"/>
+                            <field name="driver_id" invisible="vehicle_third_party"/>
+                            <field name="third_party_driver" invisible="not vehicle_third_party"/>
+                            <field name="vehicle" invisible="1"/>
+                        </group>
+                        <group string="Time-stamps">
+                            <field name="packed_at"/>
+                            <field name="dispatched_at"/>
+                            <field name="arrived_at"/>
+                            <field name="signed_at"/>
+                        </group>
+                    </group>
+                    <group string="Quantities">
+                        <group>
+                            <field name="planned_qty" force_save="1"/>
+                            <field name="delivered_qty" readonly="state == 'signed'"/>
+                            <field name="rejected_qty" readonly="state == 'signed'"/>
+                            <field name="accepted_qty" class="fw-bold"/>
+                        </group>
+                        <group invisible="rejected_qty == 0">
+                            <field name="rejection_reason_id" required="rejected_qty &gt; 0" readonly="state == 'signed'"
+                                   options="{'no_create': True}"/>
+                            <field name="rejection_note" readonly="state == 'signed'"/>
+                            <field name="rejection_billable" readonly="state == 'signed'"/>
+                            <field name="rejection_action" readonly="state == 'signed'"/>
+                            <field name="replacement_ids" widget="many2many_tags" invisible="not replacement_ids"/>
+                            <button name="action_ecs_create_replacement" type="object" string="Raise Replacement Now"
+                                    class="btn-link" invisible="state != 'signed' or replacement_ids"/>
+                        </group>
+                        <group invisible="not replacement_of_id">
+                            <field name="replacement_of_id"/>
+                        </group>
+                    </group>
+                    <group string="Client Acceptance" name="acceptance">
+                        <group>
+                            <field name="sign_channel" widget="radio" readonly="state == 'signed'"/>
+                            <field name="signed_by" readonly="state == 'signed'" invisible="sign_channel == 'link' and state != 'signed'"
+                                   placeholder="Name of the person signing"/>
+                            <field name="signed_by_role" readonly="state == 'signed'" invisible="sign_channel == 'link' and state != 'signed'"
+                                   placeholder="E.g. Camp Administrator"/>
+                            <field name="portal_link" widget="CopyClipboardChar"
+                                   invisible="sign_channel != 'link' and client_state not in ('awaiting', 'disputed')"/>
+                        </group>
+                        <group>
+                            <field name="signature" widget="signature" options="{'full_name': 'signed_by'}"
+                                   readonly="state == 'signed'" invisible="sign_channel in ('paper', 'link') and not signature"/>
+                            <field name="signed_copy" filename="signed_copy_name" invisible="sign_channel != 'paper'"
+                                   readonly="state == 'signed'"/>
+                            <field name="signed_copy_name" invisible="1"/>
+                            <div colspan="2" class="text-muted small" invisible="sign_channel != 'paper' or state == 'signed'">
+                                Print for Signature, get it signed and stamped, then upload the scan or a photo here.</div>
+                            <div colspan="2" class="text-muted small" invisible="sign_channel != 'link' or state == 'signed'">
+                                Send E-sign Link: the client opens it on their phone, checks the quantities and signs.</div>
+                        </group>
+                    </group>
+                    <group string="Client Confirmation" invisible="client_state in ('na', 'confirmed') and not client_signed_by">
+                        <group>
+                            <field name="client_state"/>
+                            <field name="client_signed_by"/>
+                            <field name="client_signed_at"/>
+                            <field name="client_comment"/>
+                        </group>
+                        <group>
+                            <field name="client_signature" widget="image" readonly="1" invisible="not client_signature"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Temperatures" name="temperatures">
+                            <field name="temperature_ids" readonly="state == 'signed'">
+                                <list editable="bottom" decoration-danger="status == 'fail'"
+                                      decoration-success="status == 'ok'">
+                                    <field name="item"/>
+                                    <field name="check_type"/>
+                                    <field name="limit"/>
+                                    <field name="reading" string="At Dispatch (°C)"/>
+                                    <field name="arrival_reading"/>
+                                    <field name="has_reading" column_invisible="1"/>
+                                    <field name="has_arrival" column_invisible="1"/>
+                                    <field name="status" widget="badge" decoration-success="status == 'ok'"
+                                           decoration-danger="status == 'fail'"/>
+                                    <field name="corrective_action" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Vehicle Tracking" name="tracking" invisible="not vehicle_id">
+                            <group>
+                                <group>
+                                    <field name="last_seen"/>
+                                    <field name="last_map_url" widget="url" string="Vehicle location" text="Open in map"
+                                           invisible="not last_map_url"/>
+                                    <field name="route_url" widget="url" text="Show route" invisible="not route_url"/>
+                                </group>
+                                <group>
+                                    <div class="text-muted small" colspan="2">Positions come from the vehicle's GPS or
+                                        tracker app (Fleet › vehicle › Tracking Key) while this delivery is on the road.</div>
+                                </group>
+                            </group>
+                            <field name="position_ids" readonly="1">
+                                <list limit="50">
+                                    <field name="recorded_at"/>
+                                    <field name="latitude"/>
+                                    <field name="longitude"/>
+                                    <field name="speed"/>
+                                    <field name="source" optional="hide"/>
+                                    <field name="map_url" widget="url" text="Map"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Photos" name="photos">
+                            <field name="photo_ids" widget="many2many_binary"/>
+                        </page>
+                        <page string="Adjustments" name="adjustments" invisible="not adjustment_ids">
+                            <field name="adjustment_ids" readonly="1">
+                                <list>
+                                    <field name="adj_type"/>
+                                    <field name="qty"/>
+                                    <field name="reason"/>
+                                    <field name="state" widget="badge"/>
+                                    <field name="decided_by"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                    <field name="temp_status" invisible="1"/>
+                    <field name="client_state" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ecs_delivery_note_search" model="ir.ui.view">
+        <field name="name">ecs.delivery.note.search</field>
+        <field name="model">ecs.delivery.note</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="site_name"/>
+                <field name="driver_id"/>
+                <filter name="today" string="Today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="open" string="Not Signed" domain="[('state', 'not in', ('signed', 'cancelled'))]"/>
+                <filter name="temp_fail" string="Temperature Alert" domain="[('temp_status', '=', 'fail')]"/>
+                <filter name="rejections" string="With Rejections" domain="[('rejected_qty', '&gt;', 0)]"/>
+                <filter name="awaiting" string="Awaiting Client" domain="[('client_state', '=', 'awaiting')]"/>
+                <filter name="disputed" string="Disputed" domain="[('client_state', '=', 'disputed')]"/>
+                <group>
+                    <filter name="by_date" string="Day" context="{'group_by': 'date:day'}"/>
+                    <filter name="by_client" string="Client" context="{'group_by': 'partner_id'}"/>
+                    <filter name="by_driver" string="Driver" context="{'group_by': 'driver_id'}"/>
+                    <filter name="by_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ecs_delivery_note" model="ir.actions.act_window">
+        <field name="name">Delivery Notes</field>
+        <field name="res_model">ecs.delivery.note</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No delivery notes yet</p>
+            <p>Create them from a released production plan or from confirmed mandates. The driver
+               time-stamps each step, records probe temperatures and collects the client's signature.</p>
+        </field>
+    </record>
+
+    <record id="action_ecs_delivery_note_today" model="ir.actions.act_window">
+        <field name="name">Today's Deliveries</field>
+        <field name="res_model">ecs.delivery.note</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="context">{'search_default_today': 1}</field>
+    </record>
+</odoo>

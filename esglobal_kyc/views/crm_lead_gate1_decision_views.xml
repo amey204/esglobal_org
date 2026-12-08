@@ -1,0 +1,100 @@
+<odoo>
+  <!-- The Gate 1 decision on the lead itself: the unit head approves, bypasses KYC
+       with a reason, or rejects, and that decision is what unlocks conversion. -->
+  <record id="crm_lead_gate1_decision_form" model="ir.ui.view">
+    <field name="name">crm.lead.form.esg.gate1.decision</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="esglobal_kyc.esg_kyc_crm_lead_view_form"/>
+    <field name="priority">40</field>
+    <field name="arch" type="xml">
+      <xpath expr="//button[@name='action_esg_kyc_verify_customer']" position="after">
+        <button name="action_esg_gate1_confirm" type="object" string="Confirm Gate 1 Decision"
+                class="btn-primary" data-hotkey="g"
+                groups="sales_team.group_sale_manager"
+                invisible="type != 'lead' or esg_gate1_decided_on or esg_gate1_decision == 'pending'"/>
+        <button name="action_esg_gate1_reopen" type="object" string="Reopen Gate 1"
+                groups="sales_team.group_sale_manager"
+                invisible="type != 'lead' or not esg_gate1_decided_on"/>
+      </xpath>
+      <xpath expr="//field[@name='partner_id']" position="after">
+        <field name="esg_gate1_decided_on" invisible="1"/>
+        <field name="esg_gate1_blocked_reason" invisible="1"/>
+      </xpath>
+      <xpath expr="//notebook" position="inside">
+        <page name="esg_gate1" string="Gate 1 - Qualification" invisible="type != 'lead'">
+          <group>
+            <group string="Decision">
+              <field name="esg_gate1_decision"
+                     readonly="esg_gate1_decided_on != False"/>
+              <field name="esg_gate1_reason"
+                     placeholder="Required when rejecting, and when bypassing KYC."
+                     readonly="esg_gate1_decided_on != False"
+                     required="esg_gate1_decision in ('reject', 'bypass')"/>
+            </group>
+            <group string="Recorded">
+              <field name="esg_gate1_decided_by_id" readonly="1"
+                     invisible="not esg_gate1_decided_on"/>
+              <field name="esg_gate1_decided_on" readonly="1"
+                     invisible="not esg_gate1_decided_on"/>
+              <field name="esg_kyc_verified" readonly="1"/>
+              <field name="capacity_available"/>
+            </group>
+          </group>
+          <div class="alert alert-warning" role="alert"
+               invisible="esg_gate1_decided_on or not esg_gate1_blocked_reason">
+            <field name="esg_gate1_blocked_reason" nolabel="1" readonly="1"/>
+          </div>
+          <div class="alert alert-danger" role="alert"
+               invisible="esg_gate1_decision != 'bypass' or not esg_gate1_decided_on">
+            KYC was bypassed for this lead. It may be converted, but the customer is still
+            not verified: no sales order for this customer can be confirmed until KYC is
+            approved.
+          </div>
+          <div class="text-muted">
+            The unit head's decision is what unlocks Convert to Opportunity. A rejected
+            lead cannot be converted; the customer and the lead are kept.
+          </div>
+        </page>
+      </xpath>
+    </field>
+  </record>
+
+  <!-- Same decision on the qualification board -->
+  <record id="crm_lead_gate1_board_decision" model="ir.ui.view">
+    <field name="name">crm.lead.list.esg.gate1.decision</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="esglobal_kyc.crm_lead_gate1_list"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='esg_gate1_stage']" position="before">
+        <field name="esg_gate1_decision" widget="badge"
+               decoration-danger="esg_gate1_decision == 'reject'"
+               decoration-warning="esg_gate1_decision == 'bypass'"
+               decoration-success="esg_gate1_decision == 'approve'"/>
+        <field name="esg_gate1_decided_by_id" optional="hide"/>
+        <field name="esg_gate1_decided_on" optional="hide"/>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="res_config_settings_esg_gate1" model="ir.ui.view">
+    <field name="name">res.config.settings.esg.gate1</field>
+    <field name="model">res.config.settings</field>
+    <field name="inherit_id" ref="esglobal_kyc.esg_kyc_res_config_settings_view_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//setting[@id='esg_kyc_intercompany']" position="after">
+        <setting string="Require a Gate 1 decision before converting"
+                 id="esg_gate1_decision"
+                 help="The unit head records Approve, Approve - bypass KYC, or Reject with a reason, and that decision unlocks Convert to Opportunity."
+                 class="col-lg-12">
+          <field name="esg_gate1_decision_required"/>
+        </setting>
+        <setting string="Existing clients skip the Gate 1 KYC check"
+                 id="esg_kyc_existing_client"
+                 help="Matches the process flow's 'New client?' branch: a customer with a confirmed order in this company goes straight to Qualified lead. It does not exempt them from KYC before a sales order is confirmed."
+                 class="col-lg-12">
+          <field name="esg_kyc_existing_client_exempt"/>
+        </setting>
+      </xpath>
+    </field>
+  </record>
+</odoo>

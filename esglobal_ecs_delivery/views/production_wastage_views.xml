@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <!-- MO: kitchen, locations, recipe / yield / actual, wastage -->
+  <record id="view_mrp_production_form_ecs_kitchen" model="ir.ui.view">
+    <field name="name">mrp.production.form.ecs.kitchen</field>
+    <field name="model">mrp.production</field>
+    <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+    <field name="priority">90</field>
+    <field name="arch" type="xml">
+      <xpath expr="//header" position="inside">
+        <button name="action_ecs_apply_latest_yield" type="object" string="Apply Latest Yield"
+                invisible="state not in ('draft', 'confirmed')" groups="esglobal_ecs_delivery.group_ecs_user"
+                help="Recalculate quantities to consume from the recipe and the latest receipt yield tests."/>
+        <button name="action_ecs_add_wastage" type="object" string="Log Wastage" icon="fa-trash-o"
+                invisible="state == 'cancel'" groups="esglobal_ecs_delivery.group_ecs_user"/>
+        <button name="action_ecs_cover" type="object" string="Cover from another kitchen" icon="fa-exchange"
+                invisible="state == 'cancel' or ecs_cover_of_id" groups="esglobal_ecs_delivery.group_ecs_user"
+                help="Have another kitchen cook portions this kitchen could not produce."/>
+      </xpath>
+      <xpath expr="//field[@name='user_id']" position="after">
+        <field name="ecs_kitchen_id" invisible="not ecs_kitchen_id"/>
+        <field name="location_src_id" string="Ingredients From" readonly="1" invisible="not ecs_kitchen_id"/>
+        <field name="location_dest_id" string="Cooked Food To" readonly="1" invisible="not ecs_kitchen_id"/>
+        <field name="ecs_planned_qty" invisible="not ecs_planned_qty"/>
+        <field name="ecs_produced_qty" invisible="state != 'done'"/>
+        <field name="ecs_shortfall_qty" invisible="not ecs_shortfall_qty" decoration-danger="ecs_shortfall_qty &gt; 0"/>
+        <field name="ecs_shortfall_reason" invisible="not ecs_shortfall_qty"/>
+        <field name="ecs_cover_of_id" invisible="not ecs_cover_of_id"/>
+        <field name="ecs_cover_qty" invisible="not ecs_cover_ids"/>
+        <field name="ecs_cover_cost" invisible="not ecs_cover_ids"/>
+        <field name="ecs_cover_ids" invisible="1"/>
+      </xpath>
+      <xpath expr="//field[@name='move_raw_ids']/list/field[@name='location_id']" position="attributes">
+        <attribute name="optional">show</attribute>
+      </xpath>
+      <xpath expr="//field[@name='move_raw_ids']/list/field[@name='location_id']" position="after">
+        <field name="ecs_available_qty" optional="show"/>
+        <field name="ecs_recipe_qty" optional="show"/>
+        <field name="ecs_yield_pct" optional="show"/>
+      </xpath>
+      <xpath expr="//field[@name='move_raw_ids']/list/field[@name='quantity']" position="after">
+        <field name="ecs_variance_qty" optional="show" decoration-danger="ecs_variance_pct &gt; 1.5" decoration-success="ecs_variance_pct &lt; -1.5"/>
+        <field name="ecs_variance_pct" optional="show" decoration-danger="ecs_variance_pct &gt; 1.5" decoration-success="ecs_variance_pct &lt; -1.5"/>
+      </xpath>
+      <xpath expr="//page[@name='components']" position="after">
+        <page string="Wastage" name="ecs_wastage">
+          <group>
+            <group>
+              <field name="ecs_wastage_cost"/>
+              <field name="ecs_wastage_pct"/>
+            </group>
+            <group>
+              <div class="text-muted small" colspan="2">
+                Food lost while cooking, with the reason. Recording it takes the quantity out of the kitchen's
+                stock (scrap) at cost. Normal trimming is already in the ingredient's usable yield.
+              </div>
+            </group>
+          </group>
+          <field name="ecs_wastage_ids" context="{'default_production_id': id}">
+            <list editable="bottom" decoration-muted="state == 'done'">
+              <field name="date"/>
+              <field name="kind"/>
+              <field name="allowed_product_ids" column_invisible="1"/>
+              <field name="product_id" domain="[('id', 'in', allowed_product_ids)]" readonly="state == 'done'"/>
+              <field name="quantity" readonly="state == 'done'"/>
+              <field name="uom_id"/>
+              <field name="reason_id" readonly="state == 'done'"/>
+              <field name="stage" optional="show"/>
+              <field name="location_id" readonly="state == 'done'" optional="show"/>
+              <field name="cost" sum="Total"/>
+              <field name="note" optional="show"/>
+              <field name="reported_by" optional="hide"/>
+              <field name="state"/>
+              <button name="action_record" type="object" string="Record" icon="fa-check" invisible="state == 'done'"/>
+            </list>
+          </field>
+        </page>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="view_mrp_production_list_ecs_kitchen" model="ir.ui.view">
+    <field name="name">mrp.production.list.ecs.kitchen</field>
+    <field name="model">mrp.production</field>
+    <field name="inherit_id" ref="mrp.mrp_production_tree_view"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='product_id']" position="after">
+        <field name="ecs_kitchen_id" optional="show"/>
+        <field name="ecs_wastage_cost" optional="hide"/>
+      </xpath>
+    </field>
+  </record>
+
+  <!-- Wastage -->
+  <record id="view_ecs_production_wastage_form" model="ir.ui.view">
+    <field name="name">ecs.production.wastage.form</field>
+    <field name="model">ecs.production.wastage</field>
+    <field name="arch" type="xml">
+      <form>
+        <sheet>
+          <group>
+            <group>
+              <field name="production_id" readonly="1"/>
+              <field name="kitchen_id"/>
+              <field name="kind" widget="radio" options="{'horizontal': true}" readonly="state == 'done'"/>
+              <field name="allowed_product_ids" invisible="1"/>
+              <field name="product_id" domain="[('id', 'in', allowed_product_ids)]" readonly="state == 'done'"/>
+              <label for="quantity"/>
+              <div class="o_row"><field name="quantity" readonly="state == 'done'"/><field name="uom_id"/></div>
+              <field name="reason_id" readonly="state == 'done'"/>
+            </group>
+            <group>
+              <field name="date"/>
+              <field name="location_id" readonly="state == 'done'"/>
+              <field name="cost"/>
+              <field name="note"/>
+              <field name="state"/>
+              <field name="scrap_id" invisible="not scrap_id"/>
+            </group>
+          </group>
+          <field name="photo" widget="image" class="oe_avatar"/>
+        </sheet>
+        <footer invisible="state == 'done'">
+          <button name="action_record" type="object" string="Record Wastage" class="btn-primary"/>
+          <button string="Cancel" special="cancel"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+  <record id="view_ecs_production_wastage_list" model="ir.ui.view">
+    <field name="name">ecs.production.wastage.list</field>
+    <field name="model">ecs.production.wastage</field>
+    <field name="arch" type="xml">
+      <list create="0">
+        <field name="date"/>
+        <field name="kitchen_id"/>
+        <field name="production_id"/>
+        <field name="kind"/>
+        <field name="product_id"/>
+        <field name="quantity"/>
+        <field name="uom_id"/>
+        <field name="reason_id"/>
+        <field name="stage"/>
+        <field name="cost" sum="Total"/>
+        <field name="state"/>
+      </list>
+    </field>
+  </record>
+  <record id="view_ecs_production_wastage_search" model="ir.ui.view">
+    <field name="name">ecs.production.wastage.search</field>
+    <field name="model">ecs.production.wastage</field>
+    <field name="arch" type="xml">
+      <search>
+        <field name="product_id"/>
+        <field name="production_id"/>
+        <field name="kitchen_id"/>
+        <filter name="recorded" string="Recorded" domain="[('state', '=', 'done')]"/>
+        <group>
+          <filter name="by_kitchen" string="Kitchen" context="{'group_by': 'kitchen_id'}"/>
+          <filter name="by_reason" string="Reason" context="{'group_by': 'reason_id'}"/>
+          <filter name="by_product" string="Item" context="{'group_by': 'product_id'}"/>
+          <filter name="by_day" string="Day" context="{'group_by': 'date:day'}"/>
+        </group>
+      </search>
+    </field>
+  </record>
+  <record id="action_ecs_production_wastage" model="ir.actions.act_window">
+    <field name="name">Production Wastage</field>
+    <field name="res_model">ecs.production.wastage</field>
+    <field name="view_mode">list,form,pivot</field>
+    <field name="context">{'search_default_recorded': 1}</field>
+  </record>
+  <menuitem id="menu_ecs_production_wastage" name="Production Wastage" parent="menu_ecs_production"
+            action="action_ecs_production_wastage" sequence="40"/>
+
+  <record id="view_ecs_wastage_reason_list" model="ir.ui.view">
+    <field name="name">ecs.wastage.reason.list</field>
+    <field name="model">ecs.wastage.reason</field>
+    <field name="arch" type="xml">
+      <list editable="bottom">
+        <field name="sequence" widget="handle"/>
+        <field name="name"/>
+        <field name="stage"/>
+        <field name="active" widget="boolean_toggle"/>
+      </list>
+    </field>
+  </record>
+  <record id="action_ecs_wastage_reason" model="ir.actions.act_window">
+    <field name="name">Wastage Reasons</field>
+    <field name="res_model">ecs.wastage.reason</field>
+    <field name="view_mode">list</field>
+  </record>
+  <menuitem id="menu_ecs_wastage_reason" name="Wastage Reasons" parent="menu_ecs_production"
+            action="action_ecs_wastage_reason" sequence="45" groups="esglobal_ecs_delivery.group_ecs_manager"/>
+
+  <!-- Yield history -->
+  <record id="product_template_form_ecs_yield_tests" model="ir.ui.view">
+    <field name="name">product.template.form.ecs.yield.tests</field>
+    <field name="model">product.template</field>
+    <field name="inherit_id" ref="esglobal_ecs_delivery.product_template_form_ecs_yield"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='ecs_yield_pct']" position="after">
+        <button name="action_ecs_view_yield_tests" type="object" class="btn-link p-0" icon="fa-flask"
+                string="Yield tests (receipts)" groups="esglobal_ecs_delivery.group_ecs_user" colspan="2"/>
+      </xpath>
+    </field>
+  </record>
+  <record id="view_ecs_receipt_check_list_history" model="ir.ui.view">
+    <field name="name">ecs.receipt.check.list.history</field>
+    <field name="model">ecs.receipt.check</field>
+    <field name="inherit_id" ref="esglobal_ecs_delivery.view_ecs_receipt_check_list"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='product_id']" position="after">
+        <field name="vendor_id" optional="show"/>
+        <field name="test_date" optional="show"/>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="res_company_form_ecs_yield_tests" model="ir.ui.view">
+    <field name="name">res.company.form.ecs.yield.tests</field>
+    <field name="model">res.company</field>
+    <field name="inherit_id" ref="base.view_company_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//notebook" position="inside">
+        <page string="Kitchen Yield" name="ecs_kitchen_yield" invisible="not ecs_delivery_enabled">
+          <group><field name="ecs_yield_test_count"/></group>
+        </page>
+      </xpath>
+    </field>
+  </record>
+  <record id="view_ecs_production_cover_form" model="ir.ui.view">
+    <field name="name">ecs.production.cover.form</field>
+    <field name="model">ecs.production.cover</field>
+    <field name="arch" type="xml">
+      <form string="Cover from another kitchen">
+        <div class="text-muted mb-2">The other kitchen gets a line on its production plan for the same day and
+          cooks the portions; its ingredient cost is charged to this MO.</div>
+        <group>
+          <field name="production_id" readonly="1"/>
+          <field name="company_id" invisible="1"/>
+          <field name="from_kitchen_id"/>
+          <field name="kitchen_id" options="{'no_create': True}"/>
+          <field name="qty"/>
+          <field name="note"/>
+        </group>
+        <footer>
+          <button name="action_confirm" type="object" string="Send to that kitchen" class="btn-primary"/>
+          <button string="Cancel" special="cancel"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+</odoo>

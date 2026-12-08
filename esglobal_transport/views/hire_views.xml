@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============ Hired vehicles / equipment / manpower ============ -->
+    <record id="view_ecs_hire_list" model="ir.ui.view">
+        <field name="name">ecs.hire.list</field>
+        <field name="model">ecs.hire</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="hire_type"/>
+                <field name="name"/>
+                <field name="vendor_id"/>
+                <field name="order_id" optional="show"/>
+                <field name="trip_id" optional="hide"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="unit"/>
+                <field name="qty"/>
+                <field name="rate"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="purchase_id" optional="hide"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecs_hire_pivot" model="ir.ui.view">
+        <field name="name">ecs.hire.pivot</field>
+        <field name="model">ecs.hire</field>
+        <field name="arch" type="xml">
+            <pivot string="Hiring Analysis">
+                <field name="hire_type" type="row"/>
+                <field name="vendor_id" type="row"/>
+                <field name="date_from" interval="month" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_ecs_hire_graph" model="ir.ui.view">
+        <field name="name">ecs.hire.graph</field>
+        <field name="model">ecs.hire</field>
+        <field name="arch" type="xml">
+            <graph string="Hiring Cost" type="bar" stacked="1">
+                <field name="date_from" interval="month"/>
+                <field name="hire_type"/>
+                <field name="amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_ecs_hire" model="ir.actions.act_window">
+        <field name="name">Hiring (Vehicle / Equipment / Manpower)</field>
+        <field name="res_model">ecs.hire</field>
+        <field name="view_mode">list,pivot,graph</field>
+    </record>
+
+</odoo>

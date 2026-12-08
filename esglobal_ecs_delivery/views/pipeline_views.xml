@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Procurement pipeline: needed / on hand / PR / PO / GRN / QC / remaining -->
+    <record id="view_ecs_procurement_plan_form_pipeline" model="ir.ui.view">
+        <field name="name">ecs.procurement.plan.form.pipeline</field>
+        <field name="model">ecs.procurement.plan</field>
+        <field name="inherit_id" ref="view_ecs_procurement_plan_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='purchases']" position="before">
+                <page string="Pipeline (PR → PO → GRN → QC)" name="pipeline" invisible="not line_ids">
+                    <field name="line_ids" readonly="1" nolabel="1">
+                        <list decoration-success="stage == 'stock'" decoration-warning="stage in ('qc', 'grn')"
+                              decoration-muted="stage == 'plan' and to_buy == 0">
+                            <field name="product_id"/>
+                            <field name="kitchen_split" optional="show"/>
+                            <field name="required_qty" string="Needed"/>
+                            <field name="on_hand_qty" string="On Hand"/>
+                            <field name="incoming_qty" string="Open POs (before)" optional="hide"/>
+                            <field name="to_buy" string="To Buy"/>
+                            <field name="pr_qty"/>
+                            <field name="po_qty"/>
+                            <field name="received_qty"/>
+                            <field name="accepted_qty"/>
+                            <field name="remaining_qty"/>
+                            <field name="uom_id"/>
+                            <field name="stage" widget="badge" decoration-success="stage == 'stock'"
+                                   decoration-info="stage in ('pr', 'rfq', 'po')"
+                                   decoration-warning="stage in ('grn', 'qc')"/>
+                            <field name="status" column_invisible="1"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_ecs_procurement_need_list_kitchen" model="ir.ui.view">
+        <field name="name">ecs.procurement.need.list.kitchen</field>
+        <field name="model">ecs.procurement.need</field>
+        <field name="inherit_id" ref="view_ecs_procurement_need_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='date']" position="after">
+                <field name="kitchen_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Receipt QC & yield test -->
+    <record id="view_ecs_receipt_check_list" model="ir.ui.view">
+        <field name="name">ecs.receipt.check.list</field>
+        <field name="model">ecs.receipt.check</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0" decoration-muted="state == 'done'"
+                  decoration-danger="rejected_qty &gt; 0">
+                <field name="picking_id" optional="hide"/>
+                <field name="product_id" readonly="1"/>
+                <field name="received_qty" readonly="1"/>
+                <field name="accepted_qty" readonly="state == 'done'"/>
+                <field name="rejected_qty"/>
+                <field name="uom_id"/>
+                <field name="reject_reason" readonly="state == 'done'" invisible="rejected_qty == 0"/>
+                <field name="temperature" readonly="state == 'done'" optional="show"/>
+                <field name="appearance_ok" readonly="state == 'done'" optional="show"/>
+                <field name="packaging_ok" readonly="state == 'done'" optional="show"/>
+                <field name="test_gross" readonly="state == 'done'"/>
+                <field name="test_net" readonly="state == 'done'"/>
+                <field name="test_yield" decoration-bf="1"/>
+                <field name="current_yield" optional="show"/>
+                <field name="update_yield" readonly="state == 'done'" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"/>
+                <button name="action_done" type="object" string="Pass QC" icon="fa-check"
+                        invisible="state == 'done'" class="btn-link"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_ecs_receipt_check" model="ir.actions.act_window">
+        <field name="name">Receipt QC &amp; Yield Tests</field>
+        <field name="res_model">ecs.receipt.check</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'create': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No receipt checks yet</p>
+            <p>Open a goods receipt (GRN) and press <b>Receipt QC &amp; Yield</b>. A yield test
+                (gross vs usable weight) updates the yield used to convert recipe quantities into purchase quantities.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_ecs_receipt_check" name="Receipt QC &amp; Yield Tests" parent="menu_ecs_procurement"
+              action="action_ecs_receipt_check" sequence="30"/>
+
+    <record id="view_picking_form_ecs_qc" model="ir.ui.view">
+        <field name="name">stock.picking.form.ecs.qc</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="ecs_qc_needed" invisible="1"/>
+                <button name="action_ecs_receipt_qc" type="object" string="Receipt QC &amp; Yield"
+                        invisible="not ecs_qc_needed or state == 'cancel'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Record production (consume stock) -->
+    <record id="view_ecs_production_plan_form_record" model="ir.ui.view">
+        <field name="name">ecs.production.plan.form.record</field>
+        <field name="model">ecs.production.plan</field>
+        <field name="inherit_id" ref="view_ecs_production_plan_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_create_manufacturing_orders']" position="after">
+                <button name="action_ecs_record_production" type="object" string="Record Production"
+                        class="btn-primary" invisible="mo_count == 0 or state == 'cancel'"
+                        groups="esglobal_ecs_delivery.group_ecs_manager"
+                        confirm="Mark all of this plan's manufacturing orders as cooked? Ingredients are consumed from stock."/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_mrp_production_form_ecs_record" model="ir.ui.view">
+        <field name="name">mrp.production.form.ecs.record</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_ecs_record_production" type="object" string="Record Production (consume)"
+                        invisible="state in ('done', 'cancel')" groups="esglobal_ecs_delivery.group_ecs_user"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

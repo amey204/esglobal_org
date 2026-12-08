@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <function model="esg.catering.menu.slot.owner" name="_esg_sync_all_slots"/>
+</odoo>

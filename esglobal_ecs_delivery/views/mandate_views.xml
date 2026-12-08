@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecs_mandate_list" model="ir.ui.view">
+        <field name="name">ecs.mandate.list</field>
+        <field name="model">ecs.mandate</field>
+        <field name="arch" type="xml">
+            <list string="Daily Mandates" editable="top" create="0" multi_edit="1"
+                  decoration-muted="state in ('forecast', 'cancelled')"
+                  decoration-warning="is_changed and state not in ('cancelled',)"
+                  decoration-success="state == 'signed'">
+                <field name="date"/>
+                <field name="partner_id" readonly="1" optional="show"/>
+                <field name="order_id" readonly="1" optional="hide"/>
+                <field name="site_name" readonly="1"/>
+                <field name="meal" readonly="1"/>
+                <field name="window" optional="show"/>
+                <field name="baseline_qty" optional="show"/>
+                <field name="qty" readonly="state in ('delivered', 'signed', 'cancelled')" sum="Total"/>
+                <field name="change_qty" optional="show" sum="Change"/>
+                <field name="is_changed" column_invisible="1"/>
+                <field name="source" optional="show"/>
+                <field name="cutoff_at" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'confirmed'" decoration-warning="state == 'planned'"
+                       decoration-success="state in ('delivered', 'signed')"/>
+                <field name="delivery_note_id" optional="show" readonly="1"/>
+                <field name="company_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecs_mandate_form" model="ir.ui.view">
+        <field name="name">ecs.mandate.form</field>
+        <field name="model">ecs.mandate</field>
+        <field name="arch" type="xml">
+            <form string="Daily Mandate" create="0">
+                <header>
+                    <button name="action_confirm_mandate" type="object" string="Confirm" class="btn-primary"
+                            invisible="state != 'forecast'"/>
+                    <button name="action_create_delivery_notes" type="object" string="Create Delivery Note"
+                            invisible="state not in ('confirmed', 'planned') or delivery_note_id"/>
+                    <button name="action_cancel_mandate" type="object" string="Cancel"
+                            invisible="state in ('planned', 'delivered', 'signed', 'cancelled') or delivery_note_id"
+                            groups="esglobal_ecs_delivery.group_ecs_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="forecast,confirmed,planned,delivered,signed"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-danger" role="alert" invisible="state != 'cancelled'">
+                        Cancelled by <field name="cancelled_by" readonly="1" class="oe_inline"/>:
+                        <field name="cancel_reason" readonly="1" class="oe_inline"/>
+                    </div>
+                    <div class="oe_title"><h1><field name="display_name" readonly="1"/></h1></div>
+                    <group>
+                        <group string="What">
+                            <field name="order_id" readonly="1"/>
+                            <field name="partner_id"/>
+                            <field name="site_name" readonly="1"/>
+                            <field name="meal" readonly="1"/>
+                            <field name="date" readonly="1"/>
+                            <field name="window"/>
+                        </group>
+                        <group string="How many">
+                            <field name="baseline_qty"/>
+                            <field name="qty" readonly="state in ('delivered', 'signed', 'cancelled')"/>
+                            <field name="change_qty"/>
+                            <field name="source"/>
+                            <field name="cutoff_at"/>
+                            <field name="confirmed_at"/>
+                            <field name="confirmed_by"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="plan_id"/>
+                        <field name="delivery_note_id"/>
+                        <field name="note"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ecs_mandate_calendar" model="ir.ui.view">
+        <field name="name">ecs.mandate.calendar</field>
+        <field name="model">ecs.mandate</field>
+        <field name="arch" type="xml">
+            <calendar string="Delivery Planning" date_start="date" color="order_id" mode="week"
+                      quick_create="0" create="0" event_open_popup="1" scales="day,week,month">
+                <field name="partner_id" filters="1"/>
+                <field name="site_name"/>
+                <field name="meal" filters="1"/>
+                <field name="qty"/>
+                <field name="state" filters="1"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_ecs_mandate_pivot" model="ir.ui.view">
+        <field name="name">ecs.mandate.pivot</field>
+        <field name="model">ecs.mandate</field>
+        <field name="arch" type="xml">
+            <pivot string="Meal Grid" sample="1">
+                <field name="site_name" type="row"/>
+                <field name="meal" type="row"/>
+                <field name="date" interval="day" type="col"/>
+                <field name="qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_ecs_mandate_graph" model="ir.ui.view">
+        <field name="name">ecs.mandate.graph</field>
+        <field name="model">ecs.mandate</field>
+        <field name="arch" type="xml">
+            <graph string="Meals per Day" type="bar" stacked="1">
+                <field name="date" interval="day"/>
+                <field name="meal"/>
+                <field name="qty" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_ecs_mandate_search" model="ir.ui.view">
+        <field name="name">ecs.mandate.search</field>
+        <field name="model">ecs.mandate</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="order_id"/>
+                <field name="site_name"/>
+                <field name="date"/>
+                <filter name="today" string="Today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="tomorrow" string="Tomorrow"
+                        domain="[('date', '=', (context_today() + relativedelta(days=1)).strftime('%Y-%m-%d'))]"/>
+                <filter name="this_week" string="Next 7 Days"
+                        domain="[('date', '>=', context_today().strftime('%Y-%m-%d')), ('date', '&lt;=', (context_today() + relativedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="forecast" string="Waiting for Client" domain="[('state', '=', 'forecast')]"/>
+                <filter name="confirmed" string="Confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter name="changed" string="Changed vs Contract" domain="[('is_changed', '=', True)]"/>
+                <filter name="no_note" string="No Delivery Note"
+                        domain="[('delivery_note_id', '=', False), ('state', 'in', ('confirmed', 'planned'))]"/>
+                <filter name="active_lines" string="Not Cancelled" domain="[('state', '!=', 'cancelled')]"/>
+                <group>
+                    <filter name="by_date" string="Day" context="{'group_by': 'date:day'}"/>
+                    <filter name="by_client" string="Client" context="{'group_by': 'partner_id'}"/>
+                    <filter name="by_site" string="Delivery Point" context="{'group_by': 'site_name'}"/>
+                    <filter name="by_meal" string="Meal" context="{'group_by': 'meal'}"/>
+                    <filter name="by_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ecs_mandate" model="ir.actions.act_window">
+        <field name="name">Delivery Planning</field>
+        <field name="res_model">ecs.mandate</field>
+        <field name="view_mode">calendar,list,pivot,graph,form</field>
+        <field name="context">{'search_default_active_lines': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No daily mandates yet</p>
+            <p>Confirming a catering order creates its daily mandates from the delivery points
+               and meals on the order. Clients change tomorrow's numbers until the cut-off.</p>
+        </field>
+    </record>
+
+    <record id="action_ecs_mandate_grid" model="ir.actions.act_window">
+        <field name="name">Meal Grid</field>
+        <field name="res_model">ecs.mandate</field>
+        <field name="view_mode">pivot,list,graph</field>
+        <field name="context">{'search_default_this_week': 1, 'search_default_active_lines': 1}</field>
+    </record>
+
+    <record id="action_ecs_mandate_list" model="ir.actions.act_window">
+        <field name="name">Mandates to Confirm</field>
+        <field name="res_model">ecs.mandate</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_tomorrow': 1, 'search_default_by_client': 1, 'search_default_active_lines': 1}</field>
+    </record>
+
+    <record id="action_ecs_mandate_confirm_server" model="ir.actions.server">
+        <field name="name">Confirm Mandates</field>
+        <field name="model_id" ref="model_ecs_mandate"/>
+        <field name="binding_model_id" ref="model_ecs_mandate"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">records.action_confirm_mandate()</field>
+    </record>
+    <record id="action_ecs_mandate_notes_server" model="ir.actions.server">
+        <field name="name">Create Delivery Notes</field>
+        <field name="model_id" ref="model_ecs_mandate"/>
+        <field name="binding_model_id" ref="model_ecs_mandate"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_create_delivery_notes()</field>
+    </record>
+
+    <record id="view_ecs_mandate_cancel_form" model="ir.ui.view">
+        <field name="name">ecs.mandate.cancel.form</field>
+        <field name="model">ecs.mandate.cancel</field>
+        <field name="arch" type="xml">
+            <form string="Cancel Daily Order">
+                <field name="mandate_ids" invisible="1"/>
+                <p class="text-muted">The line stays on the planning board as cancelled, with this reason, and the
+                    cancellation is logged on the order.</p>
+                <group><field name="reason" placeholder="e.g. Client cancelled the event in writing on 16 Nov"/></group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Cancel Daily Order" class="btn-danger"/>
+                    <button string="Keep" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

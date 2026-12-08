@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Planning sheet: contract plan for industrial orders -->
+    <record id="view_ecs_order_planning_form_industrial" model="ir.ui.view">
+        <field name="name">ecs.order.planning.form.industrial</field>
+        <field name="model">ecs.order.planning</field>
+        <field name="inherit_id" ref="view_ecs_order_planning_form_ops"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_hand_over']" position="attributes">
+                <attribute name="invisible">state not in ('new', 'planning') or kind == 'industrial'</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_hand_over']" position="after">
+                <button name="action_hand_over" type="object" string="Approve Contract Plan · open week plans"
+                        class="btn-primary" invisible="state not in ('new', 'planning') or kind != 'industrial'"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_week_plans" type="object" class="oe_stat_button" icon="fa-calendar-check-o"
+                        invisible="kind != 'industrial'">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value"><field name="week_to_confirm"/> / <field name="week_plan_count"/></span>
+                        <span class="o_stat_text">Weeks to confirm</span>
+                    </div>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='service_end']" position="attributes">
+                <attribute name="string">Contract Ends</attribute>
+                <attribute name="decoration-danger">not service_end</attribute>
+            </xpath>
+            <xpath expr="//field[@name='min_headcount']" position="after">
+                <field name="max_headcount"/>
+            </xpath>
+            <xpath expr="//field[@name='cycle_id']" position="after">
+                <field name="contract_start" readonly="1"/>
+                <label for="duration" string="Period"/>
+                <div class="o_row">
+                    <field name="duration" class="oe_inline" readonly="1"/>
+                    <field name="duration_unit" class="oe_inline" readonly="1"/>
+                </div>
+                <field name="service_end" string="Contract Ends" readonly="1"
+                       help="Start + period from the sales order. Change the period on the sales order (revision) if it changes."/>
+            </xpath>
+
+            <!-- Delivery points: per meal, per kitchen, editable and splittable -->
+            <xpath expr="//page[@name='sites']" position="replace">
+                <page string="Delivery Points" name="sites" invisible="kind == 'event'">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <field name="points_check" nolabel="1" readonly="1"/>
+                        <button name="action_split_point" type="object" string="Split a point" icon="fa-code-fork"
+                                class="btn-secondary" invisible="not baseline_ids"/>
+                        <button name="action_points_from_sales" type="object" string="Create from the sold points"
+                                icon="fa-download" class="btn-secondary" invisible="baseline_ids"/>
+                    </div>
+                    <div class="text-muted small mb-2">One line per point and meal: heads, delivery window, service days
+                        and the kitchen that cooks it. Changes apply to every future day the client has not changed.
+                        Untick <b>In Service</b> to stop a line from tomorrow.</div>
+                    <field name="baseline_ids" context="{'active_test': False, 'default_order_id': order_id}">
+                        <list editable="bottom" decoration-muted="not active">
+                            <field name="site_name" string="Point"/>
+                            <field name="address" optional="show"/>
+                            <field name="meal"/>
+                            <field name="qty" string="Heads" sum="Heads"/>
+                            <field name="window" string="Window" placeholder="05:00-06:00"/>
+                            <field name="kitchen_id" options="{'no_create': True}"/>
+                            <field name="mon" optional="show" widget="boolean_toggle"/>
+                            <field name="tue" optional="show" widget="boolean_toggle"/>
+                            <field name="wed" optional="show" widget="boolean_toggle"/>
+                            <field name="thu" optional="show" widget="boolean_toggle"/>
+                            <field name="fri" optional="show" widget="boolean_toggle"/>
+                            <field name="sat" optional="show" widget="boolean_toggle"/>
+                            <field name="sun" optional="show" widget="boolean_toggle"/>
+                            <field name="sale_line_id" optional="hide" options="{'no_create': True}"/>
+                            <field name="active" widget="boolean_toggle" string="In Service"/>
+                            <field name="company_id" column_invisible="1"/>
+                            <field name="order_id" column_invisible="1"/>
+                        </list>
+                    </field>
+                    <div class="mt-3 text-muted small fw-bold">As sold</div>
+                    <field name="sites_html" nolabel="1" readonly="1"/>
+                </page>
+            </xpath>
+
+            <!-- Menu: the cycle as a grid per week for contracts -->
+            <xpath expr="//page[@name='menu']/field[@name='menu_html']" position="attributes">
+                <attribute name="invisible">kind != 'event'</attribute>
+            </xpath>
+            <xpath expr="//page[@name='menu']/field[@name='menu_html']" position="before">
+                <div invisible="kind == 'event'">
+                    <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+                        <span invisible="menu_gaps" class="text-success"><i class="fa fa-check-circle"/> <field name="menu_coverage" class="oe_inline"/></span>
+                        <span invisible="not menu_gaps" class="text-danger"><i class="fa fa-exclamation-circle"/> <field name="menu_coverage" class="oe_inline"/>: the empty slots would cook the Day 1 menu.</span>
+                        <button name="action_edit_menu" type="object" string="Edit menu" icon="fa-pencil" class="btn-secondary"/>
+                        <button name="action_add_menu_week" type="object" string="Add menu week" icon="fa-plus" class="btn-secondary"
+                                confirm="Add one more menu week to the rotation? It starts as a copy of the last week."/>
+                    </div>
+                    <field name="menu_grid_html" nolabel="1" readonly="1"/>
+                </div>
+            </xpath>
+
+            <!-- Recipes (BOM) for both kinds, near the top -->
+            <xpath expr="//page[@name='recipe']" position="attributes">
+                <attribute name="invisible">0</attribute>
+                <attribute name="string">Recipes (BOM)</attribute>
+            </xpath>
+            <xpath expr="//page[@name='recipe']//field[@name='std_qty']" position="after">
+                <field name="basis" string="Per"/>
+            </xpath>
+            <xpath expr="//page[@name='team']" position="before">
+                <xpath expr="//page[@name='recipe']" position="move"/>
+            </xpath>
+            <xpath expr="//page[@name='team']" position="before">
+                <xpath expr="//page[@name='menu']" position="move"/>
+            </xpath>
+            <xpath expr="//page[@name='notes']" position="before">
+                <xpath expr="//page[@name='boq']" position="move"/>
+            </xpath>
+
+            <!-- Week plans -->
+            <xpath expr="//page[@name='team']" position="before">
+                <page string="Week Plans" name="weeks" invisible="kind != 'industrial'">
+                    <div class="text-muted small mb-2">Opened automatically for each coming week once the contract plan is
+                        approved, as early as the lead times require. Only confirmed weeks are bought for and produced.</div>
+                    <field name="week_plan_ids" readonly="1">
+                        <list decoration-warning="state == 'draft'" decoration-success="state == 'confirmed'">
+                            <field name="week_start" string="Week of"/>
+                            <field name="cycle_week"/>
+                            <field name="meals"/>
+                            <field name="food_cost"/>
+                            <field name="cost_per_meal"/>
+                            <field name="margin_pct"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="exception_count" string="Exceptions" decoration-danger="exception_count &gt; 0"/>
+                            <field name="due_date"/>
+                            <field name="state" widget="badge" decoration-warning="state == 'draft'"
+                                   decoration-success="state in ('confirmed', 'done')"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Week plan -->
+    <record id="view_ecs_week_plan_form" model="ir.ui.view">
+        <field name="name">ecs.week.plan.form</field>
+        <field name="model">ecs.week.plan</field>
+        <field name="arch" type="xml">
+            <form string="Week Plan" create="0">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm Week · release to Procurement &amp; Production"
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_reset" type="object" string="Reopen Week" invisible="state != 'confirmed'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_lines" type="object" class="oe_stat_button" icon="fa-list">
+                            <div class="o_stat_info"><span class="o_stat_value"><field name="meals"/></span>
+                                <span class="o_stat_text">Meals</span></div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <div class="text-muted"><field name="partner_id" readonly="1" class="oe_inline"/> ·
+                            menu week <field name="cycle_week" readonly="1" class="oe_inline"/> ·
+                            confirm by <field name="due_date" readonly="1" class="oe_inline fw-bold"/></div>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="planning_id" readonly="1"/>
+                            <field name="week_start" readonly="1"/>
+                            <field name="week_end" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="confirmed_by" invisible="not confirmed_by"/>
+                            <field name="confirmed_at" invisible="not confirmed_at"/>
+                            <field name="company_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <div class="d-flex flex-wrap gap-4 mb-3 p-2 border rounded">
+                        <div><div class="small text-muted">Meals</div><div class="fs-5 fw-bold"><field name="meals" readonly="1"/></div></div>
+                        <div><div class="small text-muted">Food cost (recipes)</div><div class="fs-5 fw-bold"><field name="food_cost" readonly="1"/></div></div>
+                        <div><div class="small text-muted">Cost per meal</div><div class="fs-5 fw-bold"><field name="cost_per_meal" readonly="1"/></div></div>
+                        <div><div class="small text-muted">Meal revenue</div><div class="fs-5 fw-bold"><field name="revenue" readonly="1"/></div></div>
+                        <div><div class="small text-muted">Food margin</div><div class="fs-5 fw-bold"><field name="margin_pct" readonly="1"/> %</div></div>
+                        <field name="currency_id" invisible="1"/>
+                    </div>
+                    <div class="mb-3">
+                        <div class="fw-bold text-uppercase small mb-1">Exceptions to check (<field name="exception_count" class="oe_inline"/>)</div>
+                        <field name="exceptions_html" nolabel="1" readonly="1"/>
+                    </div>
+                    <notebook>
+                        <page string="Heads" name="heads">
+                            <div class="o_ecs_week_heads"><field name="heads_html" nolabel="1" readonly="1"/></div>
+                            <div class="text-muted small">Red: changed against the contract baseline.</div>
+                        </page>
+                        <page string="Menu" name="menu">
+                            <field name="menu_html" nolabel="1" readonly="1"/>
+                        </page>
+                        <page string="Team" name="team">
+                            <field name="team_html" nolabel="1" readonly="1"/>
+                        </page>
+                        <page string="Note" name="note">
+                            <field name="note" placeholder="What changed this week and why"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ecs_week_plan_list" model="ir.ui.view">
+        <field name="name">ecs.week.plan.list</field>
+        <field name="model">ecs.week.plan</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-warning="state == 'draft'" decoration-success="state == 'confirmed'">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="week_start" string="Week of"/>
+                <field name="cycle_week"/>
+                <field name="meals"/>
+                <field name="food_cost" optional="show"/>
+                <field name="cost_per_meal" optional="show"/>
+                <field name="margin_pct" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="exception_count" string="Exceptions"/>
+                <field name="due_date"/>
+                <field name="state" widget="badge" decoration-warning="state == 'draft'"
+                       decoration-success="state in ('confirmed', 'done')"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecs_week_plan_search" model="ir.ui.view">
+        <field name="name">ecs.week.plan.search</field>
+        <field name="model">ecs.week.plan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="order_id"/>
+                <field name="partner_id"/>
+                <filter name="to_confirm" string="To Confirm" domain="[('state', '=', 'draft')]"/>
+                <filter name="confirmed" string="Confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter name="overdue" string="Overdue"
+                        domain="[('state', '=', 'draft'), ('due_date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <group>
+                    <filter name="group_order" string="Contract" context="{'group_by': 'order_id'}"/>
+                    <filter name="group_week" string="Week" context="{'group_by': 'week_start:week'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ecs_week_plan" model="ir.actions.act_window">
+        <field name="name">Week Plans</field>
+        <field name="res_model">ecs.week.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_ecs_week_plan_search"/>
+        <field name="context">{'search_default_to_confirm': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No week plans to confirm</p>
+            <p>Industrial contracts get a week plan for each coming week once their contract plan is approved.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_ecs_week_plan" name="Week Plans" parent="menu_ecs_planning" action="action_ecs_week_plan"
+              sequence="25"/>
+
+    <!-- Split wizard -->
+    <record id="view_ecs_point_split_form" model="ir.ui.view">
+        <field name="name">ecs.point.split.form</field>
+        <field name="model">ecs.point.split</field>
+        <field name="arch" type="xml">
+            <form string="Split Delivery Point">
+                <group>
+                    <group>
+                        <field name="planning_id" invisible="1"/>
+                        <field name="company_id" invisible="1"/>
+                        <field name="source"/>
+                        <field name="new_name" placeholder="e.g. Al Noor Camp — Block B"/>
+                        <field name="address"/>
+                    </group>
+                    <group>
+                        <field name="kitchen_id" options="{'no_create': True}"/>
+                    </group>
+                </group>
+                <field name="line_ids">
+                    <list editable="bottom" create="0" delete="0">
+                        <field name="baseline_id" column_invisible="1"/>
+                        <field name="meal"/>
+                        <field name="current"/>
+                        <field name="move"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_split" type="object" string="Split" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

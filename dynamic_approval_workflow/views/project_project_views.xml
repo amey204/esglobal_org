@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="project_project_form_dyn_approval" model="ir.ui.view">
+        <field name="name">project.project.form.dyn.approval</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="context">{'dyn_from_ui_project_project': True}</attribute>
+            </xpath>
+
+            <xpath expr="//sheet" position="before">
+                <field name="can_submit_dyn_approval" invisible="1"/>
+                <field name="approval_configured" invisible="1"/>
+                <field name="can_dyn_approve_current" invisible="1"/>
+                <field name="dyn_approval_request_id" invisible="1"/>
+                <field name="dyn_approval_level_display" invisible="1"/>
+                <field name="dyn_can_escalate" invisible="1"/>
+                <field name="dyn_is_restrict_edit" invisible="1"/>
+                <field name="dyn_is_creator_in_approvers" invisible="1"/>
+                <field name="is_dyn_approval_required" invisible="1"/>
+
+                <header>
+                    <!-- Approve / Reject -->
+                    <button name="action_dyn_approve"
+                            string="Approve"
+                            type="object"
+                            class="btn-success"
+                            invisible="not approval_configured or (not can_dyn_approve_current)"
+                            confirm="Approve this project?"/>
+                    <button name="action_dyn_escalate"
+                            string="Escalate to Next Level"
+                            type="object"
+                            class="btn-warning"
+                            invisible="not dyn_can_escalate"/>
+                    <button name="action_dyn_reject"
+                            string="Reject"
+                            type="object"
+                            class="btn-danger"
+                            invisible="not approval_configured or (not can_dyn_approve_current)"/>
+
+                    <!-- Reset -->
+                    <button name="action_dyn_reset_to_draft"
+                            string="Reset to Draft"
+                            type="object"
+                            class="btn-secondary"
+                            invisible="not approval_configured or (not dyn_is_restrict_edit or dyn_approval_state == 'draft')"
+                            confirm="This will reset the approval status to Draft and allow editing. You will need to re-submit for approval. Continue?"/>
+                    <field name="dyn_approval_state" widget="statusbar"
+                           statusbar_visible="draft,pending,approved"
+                           invisible="not approval_configured or (not is_dyn_approval_required)"/>
+                </header>
+
+                <!-- Status banners -->
+                <div class="alert alert-warning text-center mb-0"
+                     role="alert"
+                     invisible="dyn_approval_state != 'pending'">
+                    <strong>Pending Approval</strong> —
+                    This project is awaiting approval.
+                    <field name="dyn_approval_level_display"
+                           readonly="1" nolabel="1"
+                           class="d-inline ms-1"/>
+                    <button name="action_view_dyn_approval_request"
+                            string="View Details"
+                            type="object"
+                            class="btn-link p-0 ms-2"
+                            icon="fa-external-link"/>
+                </div>
+                <div class="alert alert-warning text-center mb-0"
+                     role="alert"
+                     invisible="not dyn_is_creator_in_approvers">
+                    You are the creator of this document, hence
+                    not allowed to approve it.
+                </div>
+                <div class="alert alert-success text-center mb-0"
+                     role="alert"
+                     invisible="dyn_approval_state != 'approved'">
+                    <strong>Approved</strong> —
+                    This project has been approved.
+                </div>
+                <div class="alert alert-danger text-center mb-0"
+                     role="alert"
+                     invisible="dyn_approval_state != 'rejected'">
+                    <strong>Approval Rejected</strong> —
+                    Click "Reset to Draft" to edit and re-submit.
+                </div>
+            </xpath>
+
+            <xpath expr="//sheet" position="inside">
+                <notebook>
+                    <page string="Approval" name="dyn_approval_tab"
+                          invisible="not approval_configured or (dyn_approval_state == 'draft')">
+                    <group string="Approval Timeline">
+                        <field name="dyn_timeline_status" readonly="1"/>
+                        <field name="dyn_timeline_deadline" readonly="1"/>
+                    </group>
+                    <field name="dyn_level_timeline_ids" nolabel="1" readonly="1">
+                    <list create="0" edit="0" delete="0" decoration-danger="level_due_status in ('overdue', 'escalated')" decoration-success="level_due_status == 'approved'">
+                        <field name="cycle" optional="hide"/>
+                        <field name="level_name"/>
+                        <field name="level_assigned_user_ids" widget="many2many_tags"/>
+                        <field name="approval_hours"/>
+                        <field name="escalation_delay_hours" optional="hide"/>
+                        <field name="started_at"/>
+                        <field name="deadline"/>
+                        <field name="escalation_at"/>
+                        <field name="level_due_status" widget="badge"/>
+                        <field name="level_pending_user_ids" widget="many2many_tags"/>
+                        <field name="handed_over_at" optional="hide"/>
+                        <field name="level_approved_user_ids" widget="many2many_tags"/>
+                    </list>
+                </field>
+
+                        <group>
+                            <group string="Status">
+                                <field name="dyn_approval_state" readonly="1"/>
+                                <field name="dyn_approval_level_display" readonly="1"/>
+                                <field name="dyn_request_user_id" readonly="1"/>
+                                <field name="dyn_request_date" readonly="1"/>
+                            </group>
+                            <group string="Pending Approvers"
+                                   invisible="dyn_approval_state != 'pending'">
+                                <field name="dyn_pending_approver_ids"
+                                       widget="many2many_tags"
+                                       nolabel="1" readonly="1"/>
+                            </group>
+                        </group>
+                        <group string="Escalation"
+                               invisible="not dyn_is_escalated">
+                            <group>
+                                <field name="dyn_is_escalated" readonly="1"/>
+                                <field name="dyn_escalated_at" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="dyn_escalation_approver_ids"
+                                       widget="many2many_tags"
+                                       readonly="1"/>
+                            </group>
+                            <group colspan="2">
+                                <field name="dyn_escalation_remark"
+                                       readonly="1"
+                                       string="Escalation Remark"/>
+                            </group>
+                        </group>
+                        <group string="Rejection"
+                               invisible="dyn_approval_state != 'rejected'">
+                            <field name="dyn_rejection_remark"
+                                   readonly="1" nolabel="1"
+                                   colspan="2"
+                                   placeholder="No rejection remark"/>
+                        </group>
+                        <field name="dyn_approval_history_ids"
+                               readonly="1"
+                               invisible="not dyn_approval_request_id">
+                            <list decoration-success="state == 'approved'"
+                                  decoration-danger="state == 'rejected'">
+                                <field name="date"/>
+                                <field name="level_name"/>
+                                <field name="level" string="Level #"/>
+                                <field name="approver_id"/>
+                                <field name="state"
+                                       widget="badge"
+                                       decoration-success="state == 'approved'"
+                                       decoration-danger="state == 'rejected'"/>
+                                <field name="note"/>
+                            </list>
+                        </field>
+                    </page>
+                </notebook>
+            </xpath>
+
+        </field>
+    </record>
+
+    <!-- Projects Pending Approval -->
+    <record id="project_project_pending_dyn_approval_action"
+            model="ir.actions.act_window">
+        <field name="name">Projects Pending Approval</field>
+        <field name="res_model">project.project</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[
+            ('dyn_approval_state', 'in', ['pending', 'rejected']),
+        ]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No projects pending approval
+            </p>
+        </field>
+    </record>
+
+</odoo>

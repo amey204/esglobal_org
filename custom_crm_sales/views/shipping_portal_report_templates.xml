@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="shipping_bank_details" name="Shipping bank details">
+        <t t-set="aed_bank" t-value="offer_company.esg_offer_bank_id"/>
+        <t t-set="usd_bank" t-value="offer_company.esg_shipping_usd_bank_id"/>
+        <div t-if="aed_bank or usd_bank or offer_company.esg_offer_bank_name or offer_company.esg_offer_bank_account" class="esg-ship-banks">
+            <div t-if="aed_bank or offer_company.esg_offer_bank_name or offer_company.esg_offer_bank_account" class="esg-ship-bank">
+                <strong>Bank details (AED)</strong>
+                <div t-if="aed_bank.partner_id">Account holder: <span t-field="aed_bank.partner_id.name"/></div>
+                <div t-if="aed_bank.bank_id">Bank: <span t-field="aed_bank.bank_id.name"/></div>
+                <div t-if="aed_bank.acc_number">Account / IBAN: <span t-field="aed_bank.acc_number"/></div>
+                <div t-if="aed_bank.bank_id.bic">SWIFT: <span t-field="aed_bank.bank_id.bic"/></div>
+                <t t-if="not aed_bank">
+                    <div t-if="offer_company.esg_offer_bank_name">Bank: <span t-field="offer_company.esg_offer_bank_name"/></div>
+                    <div t-if="offer_company.esg_offer_bank_account">Account: <span t-field="offer_company.esg_offer_bank_account"/></div>
+                    <div t-if="offer_company.esg_offer_bank_iban">IBAN: <span t-field="offer_company.esg_offer_bank_iban"/></div>
+                </t>
+            </div>
+            <div t-if="usd_bank" class="esg-ship-bank">
+                <strong>Bank details (USD)</strong>
+                <div t-if="usd_bank.partner_id">Account holder: <span t-field="usd_bank.partner_id.name"/></div>
+                <div t-if="usd_bank.bank_id">Bank: <span t-field="usd_bank.bank_id.name"/></div>
+                <div t-if="usd_bank.acc_number">Account / IBAN: <span t-field="usd_bank.acc_number"/></div>
+                <div t-if="usd_bank.bank_id.bic">SWIFT: <span t-field="usd_bank.bank_id.bic"/></div>
+            </div>
+        </div>
+    </template>
+
+    <template id="shipping_pda_body" name="Shipping proforma disbursement account">
+        <t t-set="offer_company" t-value="sale_order.company_id"/>
+        <t t-set="pda" t-value="sale_order._esg_shipping_report_data()"/>
+        <t t-set="show_usd" t-value="bool(pda['usd'] and pda['rate'])"/>
+        <style>
+            .esg-ship-doc { color:#26313e; font-size:11px; line-height:1.35; }
+            .esg-ship-doc h2 { font-size:17px; font-weight:700; text-transform:uppercase; text-align:center; margin:10px 0; }
+            .esg-ship-doc .esg-ship-head { border-bottom:3px solid #b22234; padding:7px 0 10px; }
+            .esg-ship-doc .esg-ship-brand { color:#a51e30; font-size:19px; font-weight:700; }
+            .esg-ship-doc table { width:100%; border-collapse:collapse; table-layout:fixed; }
+            .esg-ship-doc th, .esg-ship-doc td { border:1px solid #aeb5bd; padding:4px 5px; vertical-align:top; }
+            .esg-ship-doc th { background:#eef0f3; }
+            .esg-ship-doc .esg-ship-facts th { width:15%; }
+            .esg-ship-doc .esg-ship-facts td { width:35%; }
+            .esg-ship-doc .esg-ship-lines { margin-top:10px; font-size:9px; }
+            .esg-ship-doc .esg-ship-lines th:first-child { width:54%; }
+            .esg-ship-doc .esg-ship-lines th:not(:first-child) { width:11.5%; }
+            .esg-ship-doc .esg-ship-section td, .esg-ship-doc .esg-ship-total td { background:#e5e8ec; font-weight:700; }
+            .esg-ship-doc .esg-ship-subtotal td { background:#f4f5f7; font-weight:600; }
+            .esg-ship-doc .esg-ship-number { text-align:right; white-space:nowrap; }
+            .esg-ship-doc .esg-ship-bank { display:inline-block; width:48%; margin-right:1%; vertical-align:top; }
+            .esg-ship-doc .esg-ship-banks { margin-top:10px; }
+            .esg-ship-doc .esg-ship-note { white-space:pre-line; margin-top:10px; }
+            .esg-ship-doc .esg-ship-note h4 { font-size:11px; font-weight:700; }
+            .esg-ship-doc tr { page-break-inside:avoid; }
+        </style>
+        <section class="esg-ship-doc">
+            <div class="esg-ship-head">
+                <img t-if="offer_company.logo and not esg_report" t-att-src="image_data_uri(offer_company.logo)" t-att-alt="offer_company.name" style="max-height:50px;max-width:190px;object-fit:contain"/>
+                <div class="esg-ship-brand" t-field="offer_company.name"/>
+                <div t-if="offer_company.phone or offer_company.email"><span t-if="offer_company.phone" t-field="offer_company.phone"/><span t-if="offer_company.phone and offer_company.email"> · </span><span t-if="offer_company.email" t-field="offer_company.email"/></div>
+            </div>
+            <h2>Proforma Disbursement Account</h2>
+            <table class="esg-ship-facts"><tbody>
+                <tr><th>Company</th><td><span t-field="sale_order.partner_id.commercial_partner_id.name"/></td><th>Port / Country</th><td><span t-field="sale_order.esg_shipping_port"/></td></tr>
+                <tr><th>Vessel</th><td><span t-out="pda['vessel']"/></td><th>Attention</th><td><span t-out="sale_order.esg_shipping_attention or sale_order.esg_contact_name or ''"/></td></tr>
+                <tr t-if="sale_order.esg_shipping_gt or sale_order.esg_shipping_nt or sale_order.esg_shipping_loa or sale_order.esg_shipping_duration"><th>GT / NT / LOA</th><td><span t-if="sale_order.esg_shipping_gt" t-field="sale_order.esg_shipping_gt"/><span t-if="sale_order.esg_shipping_nt and sale_order.esg_shipping_gt"> / </span><span t-if="sale_order.esg_shipping_nt" t-field="sale_order.esg_shipping_nt"/><span t-if="sale_order.esg_shipping_loa and (sale_order.esg_shipping_gt or sale_order.esg_shipping_nt)"> / </span><span t-if="sale_order.esg_shipping_loa" t-field="sale_order.esg_shipping_loa"/><span t-if="sale_order.esg_shipping_loa"> m</span></td><th>Days / Hours</th><td><span t-field="sale_order.esg_shipping_duration"/></td></tr>
+                <tr><th>Operation</th><td><span t-field="sale_order.esg_shipping_operation"/></td><th>Prepared by</th><td><span t-field="sale_order.user_id.name"/></td></tr>
+                <tr><th>Quotation</th><td><span t-field="sale_order.name"/></td><th>Date</th><td><span t-field="sale_order.date_order" t-options="{'widget':'datetime','date_only':True}"/></td></tr>
+                <tr t-if="show_usd"><th>Currency</th><td>AED and USD</td><th>Rate of exchange</th><td>1 USD = <span t-out="pda['rate']" t-options="{'widget':'float','precision':4}"/> AED</td></tr>
+            </tbody></table>
+            <table class="esg-ship-lines"><thead><tr><th>Service item and basis of calculation</th><th class="esg-ship-number">Per unit AED</th><th class="esg-ship-number">Quantity</th><th class="esg-ship-number">Amount AED</th><th t-if="show_usd" class="esg-ship-number">Amount USD</th></tr></thead><tbody>
+                <t t-foreach="pda['rows']" t-as="row">
+                    <tr t-if="row['kind'] == 'section'" class="esg-ship-section"><td t-att-colspan="5 if show_usd else 4"><span t-out="row['name']"/></td></tr>
+                    <tr t-elif="row['kind'] == 'note'"><td t-att-colspan="5 if show_usd else 4"><em t-out="row['name']"/></td></tr>
+                    <tr t-elif="row['kind'] == 'subtotal'" class="esg-ship-subtotal"><td colspan="3" class="esg-ship-number">Section subtotal</td><td class="esg-ship-number"><span t-out="row['aed']" t-options="{'widget':'float','precision':2}"/></td><td t-if="show_usd" class="esg-ship-number"><span t-out="row['usd']" t-options="{'widget':'float','precision':2}"/></td></tr>
+                    <tr t-else=""><td style="white-space:pre-line"><span t-out="row['name']"/></td><td class="esg-ship-number"><span t-out="row['unit_aed']" t-options="{'widget':'float','precision':2}"/></td><td class="esg-ship-number"><span t-out="row['quantity']" t-options="{'widget':'float','precision':2}"/></td><td class="esg-ship-number"><span t-out="row['untaxed_aed']" t-options="{'widget':'float','precision':2}"/></td><td t-if="show_usd" class="esg-ship-number"><span t-out="row['untaxed_usd']" t-options="{'widget':'float','precision':2}"/></td></tr>
+                </t>
+                <tr class="esg-ship-total"><td colspan="3" class="esg-ship-number">Total estimated PDA · excluding tax</td><td class="esg-ship-number"><span t-out="pda['untaxed']['aed']" t-options="{'widget':'float','precision':2}"/></td><td t-if="show_usd" class="esg-ship-number"><span t-out="pda['untaxed']['usd']" t-options="{'widget':'float','precision':2}"/></td></tr>
+                <tr t-if="pda['tax']['aed']"><td colspan="3" class="esg-ship-number">Estimated tax</td><td class="esg-ship-number"><span t-out="pda['tax']['aed']" t-options="{'widget':'float','precision':2}"/></td><td t-if="show_usd" class="esg-ship-number"><span t-out="pda['tax']['usd']" t-options="{'widget':'float','precision':2}"/></td></tr>
+                <tr t-if="pda['tax']['aed']" class="esg-ship-total"><td colspan="3" class="esg-ship-number">Estimated total including tax</td><td class="esg-ship-number"><span t-out="pda['total']['aed']" t-options="{'widget':'float','precision':2}"/></td><td t-if="show_usd" class="esg-ship-number"><span t-out="pda['total']['usd']" t-options="{'widget':'float','precision':2}"/></td></tr>
+            </tbody></table>
+            <p t-if="sale_order.payment_term_id" class="mt-2"><strong>Payment term:</strong> <span t-field="sale_order.payment_term_id.name"/></p>
+            <t t-call="custom_crm_sales.shipping_bank_details"/>
+            <div t-if="sale_order.esg_shipping_pda_note" class="esg-ship-note"><h4>Port-call notes</h4><span t-field="sale_order.esg_shipping_pda_note"/></div>
+            <div t-if="offer_company.esg_shipping_pda_terms" class="esg-ship-note"><h4>Remarks and conditions</h4><span t-field="offer_company.esg_shipping_pda_terms"/></div>
+            <p t-if="not esg_report" class="small text-muted mt-2">Acceptance and signature are completed through the quotation controls on this page.</p>
+        </section>
+    </template>
+    <template id="shipping_proforma_document" name="Shipping sale order pro forma invoice">
+        <t t-set="doc" t-value="doc.with_context(lang=doc.partner_id.lang)"/>
+        <t t-set="sale_order" t-value="doc"/>
+        <t t-set="offer_company" t-value="doc.company_id"/>
+        <t t-set="pda" t-value="doc._esg_shipping_report_data()"/>
+        <t t-set="show_usd" t-value="bool(pda['usd'] and pda['rate'])"/>
+        <div class="article" t-att-data-oe-model="doc._name" t-att-data-oe-id="doc.id" t-att-data-oe-lang="doc.env.context.get('lang')">
+            <div class="page esg-ship-proforma" style="font-size:10px;color:#25313c">
+                <style>
+                    .esg-ship-proforma h2 { font-size:17px; text-align:center; text-transform:uppercase; margin:12px 0; }
+                    .esg-ship-proforma table { width:100%; border-collapse:collapse; table-layout:fixed; }
+                    .esg-ship-proforma th,.esg-ship-proforma td { border:1px solid #adb5bc; padding:4px; vertical-align:top; }
+                    .esg-ship-proforma th { background:#edf0f3; font-weight:700; }
+                    .esg-ship-proforma .num { text-align:right; white-space:nowrap; }
+                    .esg-ship-proforma .section td,.esg-ship-proforma .total td { background:#e6e9ed; font-weight:700; }
+                    .esg-ship-proforma .esg-ship-bank { display:inline-block; width:48%; vertical-align:top; }
+                    .esg-ship-proforma .esg-ship-banks { margin-top:14px; }
+                    .esg-ship-proforma tr { page-break-inside:avoid; }
+                </style>
+                <div style="border-bottom:3px solid #b22234;padding-bottom:8px">
+                    <img t-if="offer_company.logo" t-att-src="image_data_uri(offer_company.logo)" t-att-alt="offer_company.name" style="max-height:45px;max-width:170px;object-fit:contain"/>
+                    <strong style="display:block;color:#a51e30;font-size:18px" t-field="offer_company.name"/>
+                    <span t-if="offer_company.phone" t-field="offer_company.phone"/>
+                    <span t-if="offer_company.phone and offer_company.email"> · </span>
+                    <span t-if="offer_company.email" t-field="offer_company.email"/>
+                </div>
+                <h2>Proforma Invoice</h2>
+                <table><tbody>
+                    <tr><th>Customer</th><td><span t-field="doc.partner_id.commercial_partner_id.name"/></td><th>Pro Forma Ref</th><td><span t-field="doc.name"/></td></tr>
+                    <tr><th>Vessel</th><td><span t-out="pda['vessel']"/></td><th>Pro Forma Date</th><td><span t-out="doc.esg_shipping_proforma_date or pda['date']" t-options="{'widget':'date'}"/></td></tr>
+                    <tr><th>Port / Country</th><td><span t-field="doc.esg_shipping_port"/></td><th>Company TRN</th><td><span t-field="offer_company.vat"/></td></tr>
+                    <tr><th>Operation</th><td><span t-field="doc.esg_shipping_operation"/></td><th>Job No.</th><td><span t-out="pda['job']"/></td></tr>
+                    <tr t-if="doc.esg_shipping_gt or doc.esg_shipping_nt or doc.esg_shipping_loa or doc.esg_shipping_arrival_date or doc.esg_shipping_departure_date"><th>GT / NT / LOA</th><td><span t-if="doc.esg_shipping_gt" t-field="doc.esg_shipping_gt"/><span t-if="doc.esg_shipping_nt and doc.esg_shipping_gt"> / </span><span t-if="doc.esg_shipping_nt" t-field="doc.esg_shipping_nt"/><span t-if="doc.esg_shipping_loa and (doc.esg_shipping_gt or doc.esg_shipping_nt)"> / </span><span t-if="doc.esg_shipping_loa" t-field="doc.esg_shipping_loa"/><span t-if="doc.esg_shipping_loa"> m</span></td><th>Arrival / Departure</th><td><span t-if="doc.esg_shipping_arrival_date" t-field="doc.esg_shipping_arrival_date"/><span t-if="doc.esg_shipping_arrival_date and doc.esg_shipping_departure_date"> / </span><span t-if="doc.esg_shipping_departure_date" t-field="doc.esg_shipping_departure_date"/></td></tr>
+                    <tr t-if="show_usd"><th>Rate of Exchange</th><td colspan="3">1 USD = <span t-out="pda['rate']" t-options="{'widget':'float','precision':4}"/> AED</td></tr>
+                </tbody></table>
+                <table style="margin-top:12px;font-size:8px"><thead><tr>
+                    <th style="width:28%">Description</th><th>Unit</th><th class="num">Rate AED</th><th class="num">Qty</th><th class="num">Untaxed AED</th><th>Tax</th><th class="num">Tax AED</th><th class="num">Total AED</th><th t-if="show_usd" class="num">Total USD</th>
+                </tr></thead><tbody>
+                    <t t-foreach="pda['rows']" t-as="row">
+                        <tr t-if="row['kind'] == 'section'" class="section"><td t-att-colspan="9 if show_usd else 8"><span t-out="row['name']"/></td></tr>
+                        <tr t-elif="row['kind'] == 'note'"><td t-att-colspan="9 if show_usd else 8"><em t-out="row['name']"/></td></tr>
+                        <tr t-elif="row['kind'] == 'line'"><td style="white-space:pre-line"><span t-out="row['name']"/></td><td><span t-out="row['line'].product_uom_id.display_name"/></td><td class="num"><span t-out="row['unit_aed']" t-options="{'widget':'float','precision':2}"/></td><td class="num"><span t-out="row['quantity']" t-options="{'widget':'float','precision':2}"/></td><td class="num"><span t-out="row['untaxed_aed']" t-options="{'widget':'float','precision':2}"/></td><td><span t-out="row['tax_label']"/></td><td class="num"><span t-out="row['tax_aed']" t-options="{'widget':'float','precision':2}"/></td><td class="num"><span t-out="row['total_aed']" t-options="{'widget':'float','precision':2}"/></td><td t-if="show_usd" class="num"><span t-out="row['total_usd']" t-options="{'widget':'float','precision':2}"/></td></tr>
+                    </t>
+                    <tr class="total"><td t-att-colspan="7 if show_usd else 6" class="num">Grand Total</td><td class="num"><span t-out="pda['total']['aed']" t-options="{'widget':'float','precision':2}"/></td><td t-if="show_usd" class="num"><span t-out="pda['total']['usd']" t-options="{'widget':'float','precision':2}"/></td></tr>
+                </tbody></table>
+                <p style="text-align:right;margin-top:5px">Untaxed: <span t-out="pda['untaxed']['aed']" t-options="{'widget':'float','precision':2}"/> AED · Tax: <span t-out="pda['tax']['aed']" t-options="{'widget':'float','precision':2}"/> AED</p>
+                <t t-call="custom_crm_sales.shipping_bank_details"/>
+                <p t-if="doc.payment_term_id"><strong>Payment term:</strong> <span t-field="doc.payment_term_id.name"/></p>
+                <p t-if="offer_company.esg_shipping_proforma_note" style="white-space:pre-line"><span t-field="offer_company.esg_shipping_proforma_note"/></p>
+                <p t-if="doc.esg_shipping_pda_note" style="white-space:pre-line"><span t-field="doc.esg_shipping_pda_note"/></p>
+                <p style="margin-top:18px"><strong>Prepared by:</strong> <span t-field="doc.user_id.name"/></p>
+            </div>
+        </div>
+    </template>
+
+    <template id="shipping_proforma_dispatch" inherit_id="sale.report_saleorder_pro_forma" name="Company-specific shipping pro forma">
+        <xpath expr="//t[@t-call='sale.report_saleorder_document']" position="replace">
+            <t t-if="doc.company_id.esg_portal_offer_template == 'shipping_pda'" t-call="custom_crm_sales.shipping_proforma_document" t-lang="doc.partner_id.lang"/>
+            <t t-else="" t-call="sale.report_saleorder_document" t-lang="doc.partner_id.lang"/>
+        </xpath>
+    </template>
+</odoo>

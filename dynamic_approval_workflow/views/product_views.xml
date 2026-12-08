@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ================================================================ -->
+    <!-- Product Template Form                                             -->
+    <!-- ================================================================ -->
+    <record id="product_template_form_dyn_approval" model="ir.ui.view">
+        <field name="name">product.template.form.dyn.approval</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id"
+               ref="product.product_template_form_view"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+<!--            <xpath expr="//form" position="attributes">-->
+<!--                <attribute name="context">{'dyn_from_ui_product_template': True}</attribute>-->
+<!--            </xpath>-->
+
+            <!-- Hidden fields + header + banners before sheet -->
+            <xpath expr="//sheet" position="before">
+                <field name="can_submit_dyn_approval" invisible="1"/>
+                <field name="approval_configured" invisible="1"/>
+                <field name="can_dyn_approve_current" invisible="1"/>
+                <field name="dyn_approval_request_id" invisible="1"/>
+                <field name="dyn_approval_level_display" invisible="1"/>
+                <field name="dyn_can_escalate" invisible="1"/>
+                <field name="dyn_is_restrict_edit" invisible="1"/>
+                <field name="dyn_is_creator_in_approvers" invisible="1"/>
+                <field name="is_dyn_approval_required" invisible="1"/>
+
+                <header>
+                    <!-- Submit for Approval -->
+                    <button name="action_submit_for_dyn_approval"
+                            string="Submit for Approval"
+                            type="object"
+                            class="btn-primary"
+                            invisible="not approval_configured or (not can_submit_dyn_approval)"/>
+                    <button name="action_dyn_approve"
+                            string="Approve"
+                            type="object"
+                            class="btn-success"
+                            invisible="not approval_configured or (not can_dyn_approve_current)"
+                            confirm="Approve this product?"/>
+                    <button name="action_dyn_escalate"
+                            string="Escalate to Next Level"
+                            type="object"
+                            class="btn-warning"
+                            invisible="not dyn_can_escalate"/>
+                    <button name="action_dyn_reject"
+                            string="Reject"
+                            type="object"
+                            class="btn-danger"
+                            invisible="not approval_configured or (not can_dyn_approve_current)"/>
+                                        <button name="action_dyn_reset_to_draft"
+                            string="Reset to Draft"
+                            type="object"
+                            class="btn-secondary"
+                            invisible="not approval_configured or (not dyn_is_restrict_edit or dyn_approval_state == 'draft')"
+                            confirm="This will reset the approval status to Draft and allow editing. You will need to re-submit for approval. Continue?"/>
+                    <field name="dyn_approval_state" widget="statusbar"
+                           statusbar_visible="draft,pending,approved"
+                           invisible="not approval_configured or (not is_dyn_approval_required)"/>
+                </header>
+
+                <div class="alert alert-info text-center mb-0"
+                     role="alert"
+                     invisible="not is_dyn_approval_required or dyn_approval_state != 'draft'">
+                    <strong>Draft</strong> —
+                    This product is archived and inactive.
+                    Click "Submit for Approval" to start the
+                    approval process.
+                </div>
+                <div class="alert alert-warning text-center mb-0"
+                     role="alert"
+                     invisible="dyn_approval_state != 'pending'">
+                    <strong>Pending Approval</strong> —
+                    This product is inactive until approved.
+                    <field name="dyn_approval_level_display"
+                           readonly="1" nolabel="1"
+                           class="d-inline ms-1"/>
+                    <button name="action_view_dyn_approval_request"
+                            string="View Details"
+                            type="object"
+                            class="btn-link p-0 ms-2"
+                            icon="fa-external-link"/>
+                </div>
+                <div class="alert alert-warning text-center mb-0"
+                     role="alert"
+                     invisible="not dyn_is_creator_in_approvers">
+                    You are the creator of this document, hence
+                    not allowed to approve it.
+                </div>
+                <div class="alert alert-danger text-center mb-0"
+                     role="alert"
+                     invisible="dyn_approval_state != 'rejected'">
+                    <strong>Approval Rejected</strong> —
+                    This product remains inactive.
+                </div>
+            </xpath>
+
+            <!-- Approval tab -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Approval" name="dyn_approval_tab"
+                      invisible="not approval_configured or (dyn_approval_state == 'draft')">
+                    <group string="Approval Timeline">
+                        <field name="dyn_timeline_status" readonly="1"/>
+                        <field name="dyn_timeline_deadline" readonly="1"/>
+                    </group>
+                    <field name="dyn_level_timeline_ids" nolabel="1" readonly="1">
+                    <list create="0" edit="0" delete="0" decoration-danger="level_due_status in ('overdue', 'escalated')" decoration-success="level_due_status == 'approved'">
+                        <field name="cycle" optional="hide"/>
+                        <field name="level_name"/>
+                        <field name="level_assigned_user_ids" widget="many2many_tags"/>
+                        <field name="approval_hours"/>
+                        <field name="escalation_delay_hours" optional="hide"/>
+                        <field name="started_at"/>
+                        <field name="deadline"/>
+                        <field name="escalation_at"/>
+                        <field name="level_due_status" widget="badge"/>
+                        <field name="level_pending_user_ids" widget="many2many_tags"/>
+                        <field name="handed_over_at" optional="hide"/>
+                        <field name="level_approved_user_ids" widget="many2many_tags"/>
+                    </list>
+                </field>
+
+                    <group>
+                        <group string="Status">
+                            <field name="dyn_approval_state" readonly="1"/>
+                            <field name="dyn_approval_level_display"
+                                   readonly="1"/>
+                            <field name="dyn_request_user_id"
+                                   readonly="1"/>
+                            <field name="dyn_request_date" readonly="1"/>
+                        </group>
+                        <group string="Pending Approvers"
+                               invisible="dyn_approval_state != 'pending'">
+                            <field name="dyn_pending_approver_ids"
+                                   widget="many2many_tags"
+                                   nolabel="1" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Escalation"
+                           invisible="not dyn_is_escalated">
+                        <group>
+                            <field name="dyn_is_escalated" readonly="1"/>
+                            <field name="dyn_escalated_at" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="dyn_escalation_approver_ids"
+                                   widget="many2many_tags"
+                                   readonly="1"/>
+                        </group>
+                        <group colspan="2">
+                            <field name="dyn_escalation_remark"
+                                   readonly="1"
+                                   string="Escalation Remark"/>
+                        </group>
+                    </group>
+                    <group string="Rejection"
+                           invisible="dyn_approval_state != 'rejected'">
+                        <field name="dyn_rejection_remark"
+                               readonly="1" nolabel="1"
+                               colspan="2"
+                               placeholder="No rejection remark"/>
+                    </group>
+                    <field name="dyn_approval_history_ids"
+                           readonly="1"
+                           invisible="not dyn_approval_request_id">
+                        <list decoration-success="state == 'approved'"
+                              decoration-danger="state == 'rejected'">
+                            <field name="date"/>
+                            <field name="level_name"/>
+                            <field name="level" string="Level #"/>
+                            <field name="approver_id"/>
+                            <field name="state"
+                                   widget="badge"
+                                   decoration-success="state == 'approved'"
+                                   decoration-danger="state == 'rejected'"/>
+                            <field name="note"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+
+        </field>
+    </record>
+
+    <!-- ================================================================ -->
+    <!-- Product Template List View — approval badge                       -->
+    <!-- ================================================================ -->
+    <record id="product_template_list_dyn_approval" model="ir.ui.view">
+        <field name="name">product.template.list.dyn.approval</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id"
+               ref="product.product_template_tree_view"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="dyn_approval_state"
+                       widget="badge"
+                       decoration-info="dyn_approval_state == 'pending'"
+                       decoration-success="dyn_approval_state == 'approved'"
+                       decoration-danger="dyn_approval_state == 'rejected'"
+                       optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ================================================================ -->
+    <!-- Products Pending Approval — action                                -->
+    <!-- ================================================================ -->
+    <record id="product_template_pending_dyn_approval_action"
+            model="ir.actions.act_window">
+        <field name="name">Products Pending Approval</field>
+        <field name="res_model">product.product</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[
+            ('dyn_approval_state', 'in', ['pending', 'rejected']),
+            ('active', '=', False),
+        ]</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No products pending approval
+            </p>
+        </field>
+    </record>
+
+    <!-- ================================================================ -->
+    <!-- Product Variant List View — approval badge (NO form view needed   -->
+    <!-- since variant form inherits from template form)                   -->
+    <!-- ================================================================ -->
+    <record id="product_product_list_dyn_approval" model="ir.ui.view">
+        <field name="name">product.product.list.dyn.approval</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id"
+               ref="product.product_product_tree_view"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="dyn_approval_state"
+                       widget="badge"
+                       decoration-info="dyn_approval_state == 'pending'"
+                       decoration-success="dyn_approval_state == 'approved'"
+                       decoration-danger="dyn_approval_state == 'rejected'"
+                       optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+
+    <record id="stock.stock_product_normal_action" model="ir.actions.act_window">
+            <field name="name">Product Variants</field>
+            <field name="res_model">product.product</field>
+            <field name="view_mode">list,form,kanban</field>
+            <field name="search_view_id" ref="stock.stock_product_search_form_view"/>
+        <field name="context">{'dyn_from_ui_product_product':True}</field>
+        </record>
+    <record id="stock.product_template_action_product" model="ir.actions.act_window">
+            <field name="name">Products</field>
+            <field name="res_model">product.template</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="search_view_id" ref="stock.product_template_search_form_view_stock"/>
+            <field name="context">{"search_default_goods": 1, 'default_is_storable': True,'dyn_from_ui_product_template':True}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No product found. Let's create one!
+                </p><p>
+                    Track your stock quantities by creating storable products.
+                </p>
+            </field>
+        </record>
+</odoo>

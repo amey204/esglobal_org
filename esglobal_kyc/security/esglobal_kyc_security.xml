@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Roles: KYC submitter (Sales), KYC approver (Sales/Finance + second
+         approver eligibility), KYC configuration manager. -->
+    <record id="esg_kyc_category" model="ir.module.category">
+        <field name="name">Esglobal KYC</field>
+        <field name="sequence">50</field>
+    </record>
+
+    <record id="esg_kyc_privilege" model="res.groups.privilege">
+        <field name="name">KYC</field>
+        <field name="sequence">50</field>
+        <field name="category_id" ref="esg_kyc_category"/>
+    </record>
+
+    <record id="esg_kyc_user" model="res.groups">
+        <field name="name">KYC Submitter</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="esg_kyc_privilege"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Create and submit KYC requests for customers.</field>
+    </record>
+
+    <record id="esg_kyc_approver" model="res.groups">
+        <field name="name">Sales / KYC Approver</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="esg_kyc_privilege"/>
+        <field name="implied_ids" eval="[(4, ref('esg_kyc_user'))]"/>
+        <field name="comment">Decide on submitted KYC requests (first/second
+            approval per company routing). Finance approvers belong here.</field>
+    </record>
+
+    <record id="esg_kyc_manager" model="res.groups">
+        <field name="name">KYC Configuration Manager</field>
+        <field name="sequence">30</field>
+        <field name="privilege_id" ref="esg_kyc_privilege"/>
+        <field name="implied_ids" eval="[(4, ref('esg_kyc_approver'))]"/>
+        <field name="comment">Configure KYC types, evidence requirements and
+            act on any KYC request lifecycle action.</field>
+    </record>
+    <record id="base.group_system" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('esg_kyc_manager'))]"/>
+    </record>
+</odoo>

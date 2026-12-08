@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="esg_company_code_res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.esg.company.code</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="crm.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='crm']" position="inside">
+                <block title="Document Numbering — per-company code" name="esg_company_code_settings" groups="base.group_multi_company">
+                    <setting string="Insert each company's own short code into Enquiry/Job numbers" id="esg_company_code" help="Leave a company's code blank to keep the plain ENQ/2026/00001 / JOB/2026/00001 format for it." class="col-lg-12">
+                        <field name="esg_company_code_company_ids" string="Companies" nolabel="1">
+                            <list editable="bottom" create="0" delete="0">
+                                <field name="name" string="Company" readonly="1"/>
+                                <field name="esg_company_code" string="Document Code (e.g. ESGM)"/>
+                            </list>
+                        </field>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

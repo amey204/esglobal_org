@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecs_week_plan_day_form" model="ir.ui.view">
+        <field name="name">ecs.week.plan.day.form</field>
+        <field name="model">ecs.week.plan.day</field>
+        <field name="arch" type="xml">
+            <form string="Day Plan" create="0">
+                <header>
+                    <button name="action_confirm_numbers" type="object" string="Confirm Numbers" class="btn-primary"
+                            invisible="numbers_state != 'forecast'"/>
+                    <button name="action_kitchen_plan" type="object" string="Kitchen Plan" icon="fa-fire"/>
+                    <button name="action_fleet" type="object" string="Fleet" icon="fa-truck"/>
+                    <button name="action_add_hire" type="object" string="Hire Resource" icon="fa-handshake-o"/>
+                    <button name="action_delivery_notes" type="object" string="Delivery Notes" icon="fa-file-text-o"/>
+                    <button name="action_mark_ready" type="object" string="Mark Day Ready" invisible="day_state != 'open'"/>
+                    <field name="day_state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <div class="text-muted"><field name="order_id" readonly="1" class="oe_inline"/> ·
+                            <field name="week_plan_id" readonly="1" class="oe_inline"/></div>
+                        <h1><field name="weekday" readonly="1"/></h1>
+                        <div class="text-muted"><field name="partner_id" readonly="1" class="oe_inline"/> · menu week
+                            <field name="cycle_week" readonly="1" class="oe_inline"/> ·
+                            <field name="meals" readonly="1" class="oe_inline"/> meals</div>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="occasion"/>
+                            <field name="occasion_note" invisible="not occasion" placeholder="e.g. Iftar 18:15, Suhoor 03:30"/>
+                        </group>
+                        <group>
+                            <field name="numbers_state" readonly="1" widget="badge"/>
+                            <field name="production_state" string="Kitchen" readonly="1"/>
+                            <field name="fleet_state" readonly="1"/>
+                            <field name="delivery_state" readonly="1"/>
+                            <field name="date" invisible="1"/>
+                            <field name="company_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Menu of the Day" name="menu">
+                            <field name="menu_html" nolabel="1" readonly="1"/>
+                        </page>
+                        <page string="Heads &amp; Times" name="heads">
+                            <div class="text-muted small mb-2">This day only: heads, delivery time and kitchen per point and meal.</div>
+                            <field name="mandate_ids" nolabel="1">
+                                <list editable="bottom" create="0" delete="0" decoration-warning="is_changed">
+                                    <field name="site_name" readonly="1"/>
+                                    <field name="meal" readonly="1"/>
+                                    <field name="baseline_qty" string="Contract" optional="show"/>
+                                    <field name="qty" string="Heads"/>
+                                    <field name="window" string="Time"/>
+                                    <field name="kitchen_id" options="{'no_create': True}"/>
+                                    <field name="state" widget="badge" readonly="1"/>
+                                    <field name="note"/>
+                                    <field name="is_changed" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Team &amp; Cooks" name="team">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <span class="text-muted small">Who works this day (from the week plan; change cooks or shifts for this day only).</span>
+                                <button name="action_reload_team" type="object" string="Reload from week" class="btn-link btn-sm"/>
+                            </div>
+                            <field name="team_line_ids" nolabel="1">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="role"/>
+                                    <field name="employee_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                                    <field name="shift"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Hired Resources" name="hire">
+                            <field name="hire_ids" nolabel="1" context="{'default_day_plan_id': id, 'default_order_id': order_id, 'default_date_from': date, 'default_date_to': date, 'default_company_id': company_id}">
+                                <list editable="bottom">
+                                    <field name="hire_type"/>
+                                    <field name="name"/>
+                                    <field name="vendor_id" options="{'no_create': True}"/>
+                                    <field name="qty"/>
+                                    <field name="unit"/>
+                                    <field name="rate"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="state" widget="badge"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="company_id" column_invisible="1"/>
+                                    <field name="date_from" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Fleet" name="fleet">
+                            <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                                <button name="action_fleet" type="object" string="Create trips from delivery points" icon="fa-truck"
+                                        class="btn-primary" context="{'ecs_stay': 1}" invisible="trip_ids"/>
+                                <button name="action_fleet_relink" type="object" string="Load delivery notes on trips" icon="fa-refresh"
+                                        class="btn-secondary" invisible="not trip_ids"/>
+                                <span class="text-muted small">One trip per kitchen and meal, a stop per delivery point with its
+                                    delivery notes. Set vehicle, driver and departure here; Transport shows the same trips.</span>
+                            </div>
+                            <field name="trip_ids" nolabel="1">
+                                <list editable="bottom" create="0">
+                                    <field name="name" readonly="1"/>
+                                    <field name="meal" readonly="1"/>
+                                    <field name="start_name" readonly="1"/>
+                                    <field name="vehicle_id" options="{'no_create': True}"/>
+                                    <field name="driver_id" options="{'no_create': True}"/>
+                                    <field name="start_at"/>
+                                    <field name="stop_count" string="Stops"/>
+                                    <field name="state" widget="badge" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Delivery &amp; Signature" name="delivery">
+                            <div class="text-muted small mb-2">When the kitchen marks a meal's dishes done, its delivery
+                                notes are created and flagged Food ready; the driver gets the client's signature on them.</div>
+                            <field name="delivery_note_ids" nolabel="1" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="ecs_food_ready" string="Food ready"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'signed'"/>
+                                    <field name="signed_by" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note" placeholder="Anything special for this day"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ecs_week_plan_day_list_all" model="ir.ui.view">
+        <field name="name">ecs.week.plan.day.list.all</field>
+        <field name="model">ecs.week.plan.day</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-info="is_tomorrow" decoration-bf="is_tomorrow">
+                <field name="is_tomorrow" column_invisible="1"/>
+                <field name="weekday" string="Day"/>
+                <field name="order_id"/>
+                <field name="partner_id" optional="show"/>
+                <field name="meals"/>
+                <field name="occasion" optional="show"/>
+                <field name="numbers_state" widget="badge" decoration-success="numbers_state == 'confirmed'"
+                       decoration-warning="numbers_state == 'forecast'"/>
+                <field name="production_state" string="Kitchen"/>
+                <field name="fleet_state" string="Fleet"/>
+                <field name="day_state" widget="badge" decoration-success="day_state != 'open'"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecs_week_plan_day_search" model="ir.ui.view">
+        <field name="name">ecs.week.plan.day.search</field>
+        <field name="model">ecs.week.plan.day</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="order_id"/>
+                <field name="partner_id"/>
+                <filter name="today" string="Today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="tomorrow" string="Tomorrow"
+                        domain="[('date', '=', (context_today() + relativedelta(days=1)).strftime('%Y-%m-%d'))]"/>
+                <filter name="next_7" string="Next 7 Days"
+                        domain="[('date', '&gt;=', context_today().strftime('%Y-%m-%d')), ('date', '&lt;=', (context_today() + relativedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                <filter name="upcoming" string="Upcoming" domain="[('date', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="occasions" string="Occasions" domain="[('occasion', '!=', False)]"/>
+                <filter name="to_plan" string="To Plan" domain="[('day_state', '=', 'open')]"/>
+                <filter name="day_date" string="Date" date="date"/>
+                <group>
+                    <filter name="by_contract" string="Contract" context="{'group_by': 'order_id'}"/>
+                    <filter name="by_week" string="Week" context="{'group_by': 'week_plan_id'}"/>
+                    <filter name="by_day" string="Day" context="{'group_by': 'date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_ecs_week_plan_day_kanban" model="ir.ui.view">
+        <field name="name">ecs.week.plan.day.kanban</field>
+        <field name="model">ecs.week.plan.day</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="day_state" group_create="false" quick_create="false" records_draggable="false"
+                    default_order="date">
+                <field name="day_state"/>
+                <field name="is_tomorrow"/>
+                <field name="occasion"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="partner_id" class="fw-bold"/>
+                            <field name="activity_ids" widget="kanban_activity"/>
+                        </div>
+                        <div class="text-muted small"><field name="order_id"/> · menu week <field name="cycle_week"/></div>
+                        <div class="fs-6 mt-1" t-att-class="record.is_tomorrow.raw_value ? 'text-danger fw-bold' : ''">
+                            <i class="fa fa-calendar me-1"/><field name="weekday"/></div>
+                        <div class="small"><field name="meals"/> meals · numbers <field name="numbers_state"/></div>
+                        <div class="small text-muted">Kitchen: <field name="production_state"/></div>
+                        <div class="small text-muted">Fleet: <field name="fleet_state"/></div>
+                        <div class="small text-warning" invisible="not occasion"><i class="fa fa-star"/> <field name="occasion"/></div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="action_ecs_day_plan" model="ir.actions.act_window">
+        <field name="name">Day Plans</field>
+        <field name="res_model">ecs.week.plan.day</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'kanban', 'view_id': ref('view_ecs_week_plan_day_kanban')}), (0, 0, {'view_mode': 'list', 'view_id': ref('view_ecs_week_plan_day_list_all')}), (0, 0, {'view_mode': 'form', 'view_id': ref('view_ecs_week_plan_day_form')})]"/>
+        <field name="search_view_id" ref="view_ecs_week_plan_day_search"/>
+        <field name="context">{'search_default_next_7': 1}</field>
+    </record>
+    <menuitem id="menu_ecs_day_plan" name="Day Planning" parent="menu_ecs_planning" action="action_ecs_day_plan" sequence="4"/>
+
+    <!-- open a day from the week plan's Days list -->
+    <record id="view_ecs_week_plan_day_list_open" model="ir.ui.view">
+        <field name="name">ecs.week.plan.day.list.open</field>
+        <field name="model">ecs.week.plan.day</field>
+        <field name="inherit_id" ref="view_ecs_week_plan_day_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='weekday']" position="before">
+                <button name="action_open_day" type="object" icon="fa-external-link" title="Open day plan"/>
+            </xpath>
+            <xpath expr="//field[@name='weekday']" position="after">
+                <field name="occasion" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- contract plan: day plans stat button -->
+    <record id="view_ecs_order_planning_form_day_plans" model="ir.ui.view">
+        <field name="name">ecs.order.planning.form.day.plans</field>
+        <field name="model">ecs.order.planning</field>
+        <field name="inherit_id" ref="view_ecs_order_planning_form_all_weeks"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_view_week_plans']" position="after">
+                <button name="action_view_day_plans" type="object" class="oe_stat_button" icon="fa-calendar-o"
+                        invisible="kind != 'industrial'">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value"><field name="day_plan_count"/></span>
+                        <span class="o_stat_text">Day plans</span>
+                    </div>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_ecs_trip_form_day_plan" model="ir.ui.view">
+        <field name="name">ecs.trip.form.day.plan</field>
+        <field name="model">ecs.trip</field>
+        <field name="inherit_id" ref="esglobal_transport.view_ecs_trip_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='vehicle_id']" position="before">
+                <field name="day_plan_ids" widget="many2many_tags" invisible="not day_plan_ids" string="From Day Plan"/>
+            </xpath>
+        </field>
+    </record>
+
+    <function model="ecs.week.plan.day" name="_ecs_load_all_days"/>
+</odoo>

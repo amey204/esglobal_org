@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="esg_catering_custom_group_list" model="ir.ui.view">
+    <field name="name">esg.catering.custom.group.list</field>
+    <field name="model">esg.catering.custom.group</field>
+    <field name="arch" type="xml">
+      <list>
+        <field name="sequence" widget="handle"/>
+        <field name="name"/>
+        <field name="kind"/>
+        <field name="required"/>
+        <field name="course_ids" widget="many2many_tags"/>
+        <field name="option_ids" widget="many2many_tags" string="Options"/>
+        <field name="company_id" groups="base.group_multi_company"/>
+      </list>
+    </field>
+  </record>
+  <record id="esg_catering_custom_group_form" model="ir.ui.view">
+    <field name="name">esg.catering.custom.group.form</field>
+    <field name="model">esg.catering.custom.group</field>
+    <field name="arch" type="xml">
+      <form>
+        <sheet>
+          <div class="oe_title"><h1><field name="name" placeholder="e.g. Spice level, Protein, Leave out"/></h1></div>
+          <group>
+            <group>
+              <field name="kind"/>
+              <field name="required" invisible="kind != 'one'"/>
+              <field name="company_id" groups="base.group_multi_company"/>
+              <field name="active" invisible="1"/>
+            </group>
+            <group>
+              <field name="course_ids" widget="many2many_tags" options="{'no_create': True}"/>
+              <field name="dish_ids" widget="many2many_tags" options="{'no_create': True}"/>
+            </group>
+          </group>
+          <field name="option_ids">
+            <list editable="bottom" name="options">
+              <field name="sequence" widget="handle"/>
+              <field name="name"/>
+              <field name="currency_id" column_invisible="1"/>
+              <field name="price_per_head"/>
+            </list>
+          </field>
+          <div class="text-muted">The client sees these options under each dish of the courses above (and the dishes listed)
+            once the dish is picked. Extra prices are added per guest to the offer.</div>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="esg_catering_custom_group_action" model="ir.actions.act_window">
+    <field name="name">Dish Customisation</field>
+    <field name="res_model">esg.catering.custom.group</field>
+    <field name="view_mode">list,form</field>
+    <field name="help" type="html">
+      <p class="o_view_nocontent_smiling_face">Let clients customise dishes</p>
+      <p>E.g. Spice level (mild / medium / hot), Protein (chicken / lamb +8 / prawns +15), Leave out (onion, nuts).</p>
+    </field>
+  </record>
+  <menuitem id="esg_catering_custom_group_menu" name="Dish Customisation" parent="crm.crm_menu_config"
+            action="esg_catering_custom_group_action" sequence="45"/>
+
+  <!-- Package course: pick or build-your-own combo -->
+  <record id="esg_menu_package_slot_form" model="ir.ui.view">
+    <field name="name">esg.menu.package.slot.form</field>
+    <field name="model">esg.menu.package.slot</field>
+    <field name="arch" type="xml">
+      <form>
+        <group>
+          <group>
+            <field name="name"/>
+            <field name="kind"/>
+            <field name="course_id" options="{'no_create': True}"/>
+          </group>
+          <group>
+            <field name="fixed" invisible="kind == 'builder'"/>
+            <field name="choose_qty" invisible="fixed or kind == 'builder'"/>
+            <field name="note"/>
+          </group>
+        </group>
+        <field name="dish_ids" invisible="kind == 'builder'" options="{'no_create': True}">
+          <list><field name="name"/><field name="course_id"/><field name="is_veg"/></list>
+        </field>
+        <div invisible="kind != 'builder'" class="text-muted mb-2">The client builds one combo: picks from each part
+          below and names it. Applied to the enquiry it becomes a combo dish.</div>
+        <field name="part_ids" invisible="kind != 'builder'">
+          <list editable="bottom">
+            <field name="sequence" widget="handle"/>
+            <field name="name"/>
+            <field name="choose_qty"/>
+            <field name="dish_ids" widget="many2many_tags" options="{'no_create': True}"/>
+          </list>
+        </field>
+      </form>
+    </field>
+  </record>
+</odoo>

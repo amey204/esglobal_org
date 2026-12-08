@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+  <record id="esg_catering_cuisine_emirati" model="esg.catering.cuisine">
+    <field name="name">Emirati</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="esg_catering_cuisine_arabic" model="esg.catering.cuisine">
+    <field name="name">Arabic</field>
+    <field name="sequence">20</field>
+  </record>
+  <record id="esg_catering_cuisine_indian" model="esg.catering.cuisine">
+    <field name="name">Indian</field>
+    <field name="sequence">30</field>
+  </record>
+  <record id="esg_catering_cuisine_pakistani" model="esg.catering.cuisine">
+    <field name="name">Pakistani</field>
+    <field name="sequence">40</field>
+  </record>
+  <record id="esg_catering_cuisine_bangladeshi" model="esg.catering.cuisine">
+    <field name="name">Bangladeshi</field>
+    <field name="sequence">50</field>
+  </record>
+  <record id="esg_catering_cuisine_nepali" model="esg.catering.cuisine">
+    <field name="name">Nepali</field>
+    <field name="sequence">60</field>
+  </record>
+  <record id="esg_catering_cuisine_sri_lankan" model="esg.catering.cuisine">
+    <field name="name">Sri Lankan</field>
+    <field name="sequence">70</field>
+  </record>
+  <record id="esg_catering_cuisine_filipino" model="esg.catering.cuisine">
+    <field name="name">Filipino</field>
+    <field name="sequence">80</field>
+  </record>
+  <record id="esg_catering_cuisine_continental" model="esg.catering.cuisine">
+    <field name="name">Continental</field>
+    <field name="sequence">90</field>
+  </record>
+  <record id="esg_catering_cuisine_asian" model="esg.catering.cuisine">
+    <field name="name">Asian</field>
+    <field name="sequence">100</field>
+  </record>
+</odoo>

@@ -1,0 +1,373 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============ Site visits ============ -->
+    <record id="view_ecs_site_visit_list" model="ir.ui.view">
+        <field name="name">ecs.site.visit.list</field>
+        <field name="model">ecs.site.visit</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'cancelled'" decoration-success="state == 'done'">
+                <field name="name"/>
+                <field name="start"/>
+                <field name="visit_type_id"/>
+                <field name="direction" optional="show"/>
+                <field name="partner_id"/>
+                <field name="site_name" optional="show"/>
+                <field name="kitchen_id" optional="show"/>
+                <field name="lead_id" optional="show"/>
+                <field name="order_id" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="team" optional="show"/>
+                <field name="done_at" optional="show"/>
+                <field name="rating" optional="show"/>
+                <field name="findings_open" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-info="state == 'planned'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecs_site_visit_form" model="ir.ui.view">
+        <field name="name">ecs.site.visit.form</field>
+        <field name="model">ecs.site.visit</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_done" type="object" string="Mark Completed" class="btn-primary"
+                            invisible="state != 'planned'"/>
+                    <button name="action_mobile_form" type="object" string="Phone Form (offline)" icon="fa-mobile"
+                            invisible="state != 'planned'"/>
+                    <button name="action_register_frontdesk" type="object" string="Register at Front Desk"
+                            invisible="direction != 'inbound' or state != 'planned'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state != 'planned'"/>
+                    <button name="action_reset" type="object" string="Re-plan" invisible="state == 'planned'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="planned,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group string="Visit">
+                            <field name="visit_type_id" options="{'no_create': True}" required="1"/>
+                            <field name="direction"/>
+                            <field name="start"/>
+                            <field name="duration" widget="float_time"/>
+                            <field name="repeat_weeks"/>
+                            <field name="previous_id" invisible="not previous_id"/>
+                            <field name="user_id"/>
+                            <field name="team"/>
+                            <field name="visitor_ids" widget="many2many_tags"/>
+                        </group>
+                        <group string="Where / Who">
+                            <field name="partner_id"/>
+                            <field name="lead_id"/>
+                            <field name="order_id"/>
+                            <field name="kitchen_id" options="{'no_create': True}"/>
+                            <field name="site_name" invisible="direction == 'inbound'"/>
+                            <field name="address" invisible="direction == 'inbound'"/>
+                            <field name="client_attendees"/>
+                            <field name="visitor_names" invisible="direction != 'inbound'"
+                                   placeholder="Names for the front desk, comma separated"/>
+                            <field name="frontdesk_visitor_ref"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group string="Agenda"><field name="agenda" nolabel="1" colspan="2"/></group>
+                    <group string="Front Desk" invisible="direction != 'inbound'">
+                        <field name="frontdesk_visitor_ids" nolabel="1" colspan="2" readonly="1">
+                            <list>
+                                <field name="name"/>
+                                <field name="check_in"/>
+                                <field name="check_out"/>
+                                <field name="state"/>
+                            </list>
+                        </field>
+                    </group>
+                    <group string="Outcome">
+                        <field name="feedback" placeholder="What was found, agreed, or asked for"/>
+                        <field name="rating" widget="priority"/>
+                        <field name="findings_open"/>
+                        <field name="done_at" invisible="not done_at"/>
+                        <field name="attachment_ids" widget="many2many_binary"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ecs_site_visit_calendar" model="ir.ui.view">
+        <field name="name">ecs.site.visit.calendar</field>
+        <field name="model">ecs.site.visit</field>
+        <field name="arch" type="xml">
+            <calendar date_start="start" date_stop="stop" color="kitchen_id" mode="month" event_open_popup="1">
+                <field name="visit_type_id"/>
+                <field name="partner_id"/>
+                <field name="user_id"/>
+                <field name="state"/>
+                <field name="kitchen_id" filters="1"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_ecs_site_visit_search" model="ir.ui.view">
+        <field name="name">ecs.site.visit.search</field>
+        <field name="model">ecs.site.visit</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="kitchen_id"/>
+                <field name="user_id"/>
+                <filter name="planned" string="Pending" domain="[('state', '=', 'planned')]"/>
+                <filter name="done" string="Completed" domain="[('state', '=', 'done')]"/>
+                <filter name="followup" string="Follow-up Needed" domain="[('findings_open', '=', True)]"/>
+                <separator/>
+                <filter name="inbound" string="Client Visits to Our Kitchen" domain="[('direction', '=', 'inbound')]"/>
+                <filter name="outbound" string="Our Visits to Client Sites" domain="[('direction', '=', 'outbound')]"/>
+                <group>
+                    <filter name="by_kitchen" string="Kitchen" context="{'group_by': 'kitchen_id'}"/>
+                    <filter name="by_type" string="Type" context="{'group_by': 'visit_type_id'}"/>
+                    <filter name="by_team" string="Team" context="{'group_by': 'team'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ecs_site_visit" model="ir.actions.act_window">
+        <field name="name">Site Visits</field>
+        <field name="res_model">ecs.site.visit</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Plan a site visit</p>
+            <p>Enquiry visits, onboarding, recurring kitchen audits and client visits, linked to the
+                enquiry or order and shown on the kitchen calendar.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_ecs_site_visits" name="Visits (site &amp; kitchen)" parent="menu_ecs_planning"
+              action="action_ecs_site_visit" sequence="50"/>
+
+    <record id="view_ecs_site_visit_type_list" model="ir.ui.view">
+        <field name="name">ecs.site.visit.type.list</field>
+        <field name="model">ecs.site.visit.type</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="direction"/>
+                <field name="team"/>
+                <field name="duration" widget="float_time"/>
+                <field name="repeat_weeks"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_ecs_site_visit_type" model="ir.actions.act_window">
+        <field name="name">Visit Types</field>
+        <field name="res_model">ecs.site.visit.type</field>
+        <field name="view_mode">list</field>
+    </record>
+    <menuitem id="menu_ecs_site_visit_types" name="Visit Types" parent="menu_ecs_config"
+              action="action_ecs_site_visit_type" sequence="40"/>
+
+    <record id="crm_lead_form_ecs_site_visits" model="ir.ui.view">
+        <field name="name">crm.lead.form.ecs.site.visits</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">210</field>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_ecs_site_visits" type="object" class="oe_stat_button" icon="fa-map-signs"
+                        invisible="not esg_cat_mode">
+                    <field name="ecs_visit_count" widget="statinfo" string="Visits"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sale_order_form_ecs_site_visits" model="ir.ui.view">
+        <field name="name">sale.order.form.ecs.site.visits</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="view_sale_order_form_ecs"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_ecs_site_visits" type="object" class="oe_stat_button" icon="fa-map-signs"
+                        invisible="not esg_cat_mode">
+                    <field name="ecs_visit_count" widget="statinfo" string="Visits"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ============ Vessels / assets ============ -->
+    <record id="view_ecs_vessel_list" model="ir.ui.view">
+        <field name="name">ecs.vessel.list</field>
+        <field name="model">ecs.vessel</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="condition == 'damaged'" decoration-warning="location == 'review'">
+                <field name="tag_no"/>
+                <field name="paper_ref" optional="hide"/>
+                <field name="vessel_type"/>
+                <field name="size" optional="show"/>
+                <field name="kitchen_id" optional="show"/>
+                <field name="location" widget="badge" decoration-info="location == 'client'"
+                       decoration-warning="location in ('review', 'repair')" decoration-success="location == 'kitchen'"/>
+                <field name="partner_id" optional="show"/>
+                <field name="site_name" optional="show"/>
+                <field name="condition"/>
+                <field name="idle_days" optional="show"/>
+                <field name="last_moved" optional="hide"/>
+                <field name="value" optional="hide" sum="Value"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecs_vessel_form" model="ir.ui.view">
+        <field name="name">ecs.vessel.form</field>
+        <field name="model">ecs.vessel</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_to_kitchen" type="object" string="Back in Kitchen"
+                            invisible="location in ('kitchen', 'scrapped')"/>
+                    <button name="action_to_washing" type="object" string="Washing"
+                            invisible="location in ('washing', 'scrapped')"/>
+                    <button name="action_to_repair" type="object" string="Repair"
+                            invisible="location in ('repair', 'scrapped')"/>
+                    <button name="action_to_review" type="object" string="Review for Scrap"
+                            invisible="location in ('review', 'scrapped')"/>
+                    <button name="action_scrap" type="object" string="Scrap" invisible="location != 'review'"
+                            groups="esglobal_ecs_delivery.group_ecs_manager"/>
+                    <field name="location" widget="statusbar" statusbar_visible="kitchen,client,washing"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Scrapped" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="tag_no"/>
+                        <h1><field name="tag_no" placeholder="e.g. HB-0001"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="vessel_type"/>
+                            <field name="description"/>
+                            <field name="size"/>
+                            <field name="paper_ref"/>
+                            <field name="kitchen_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="partner_id" invisible="location != 'client'"/>
+                            <field name="site_name" invisible="location != 'client'"/>
+                            <field name="condition"/>
+                            <field name="scrap_reason" invisible="location not in ('review', 'scrapped')"/>
+                            <field name="last_moved"/>
+                            <field name="idle_days"/>
+                            <field name="purchase_date"/>
+                            <field name="value"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Movements" name="moves">
+                            <field name="move_ids" readonly="1">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="from_location"/>
+                                    <field name="to_location"/>
+                                    <field name="partner_id"/>
+                                    <field name="site_name"/>
+                                    <field name="trip_id"/>
+                                    <field name="user_id"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ecs_vessel_search" model="ir.ui.view">
+        <field name="name">ecs.vessel.search</field>
+        <field name="model">ecs.vessel</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="tag_no"/>
+                <field name="partner_id"/>
+                <field name="kitchen_id"/>
+                <filter name="at_client" string="At Client" domain="[('location', '=', 'client')]"/>
+                <filter name="review" string="To Review" domain="[('location', '=', 'review')]"/>
+                <filter name="damaged" string="Damaged" domain="[('condition', '=', 'damaged')]"/>
+                <filter name="scrapped" string="Scrapped" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="by_location" string="Location" context="{'group_by': 'location'}"/>
+                    <filter name="by_type" string="Type" context="{'group_by': 'vessel_type'}"/>
+                    <filter name="by_client" string="Client" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ecs_vessel" model="ir.actions.act_window">
+        <field name="name">Vessels &amp; Assets</field>
+        <field name="res_model">ecs.vessel</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Register vessels with their physical tag numbers</p>
+            <p>Import the asset list (Tag No., Type, Size, Kitchen). Each item then shows where it is: kitchen,
+                client, washing, repair. Items idle for 90 days are flagged for review and can be scrapped.</p>
+        </field>
+    </record>
+
+    <record id="action_ecs_vessel_bulk_back" model="ir.actions.server">
+        <field name="name">Back in Kitchen</field>
+        <field name="model_id" ref="model_ecs_vessel"/>
+        <field name="binding_model_id" ref="model_ecs_vessel"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">records.action_to_kitchen()</field>
+    </record>
+
+    <record id="action_ecs_vessel_bulk_review" model="ir.actions.server">
+        <field name="name">Review for Scrap</field>
+        <field name="model_id" ref="model_ecs_vessel"/>
+        <field name="binding_model_id" ref="model_ecs_vessel"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">records.action_to_review()</field>
+    </record>
+
+    <menuitem id="menu_ecs_vessels" name="Vessels &amp; Assets" parent="menu_ecs_root"
+              action="action_ecs_vessel" sequence="40"/>
+
+    <record id="view_ecs_delivery_note_form_vessels" model="ir.ui.view">
+        <field name="name">ecs.delivery.note.form.vessels</field>
+        <field name="model">ecs.delivery.note</field>
+        <field name="inherit_id" ref="view_ecs_delivery_note_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='photos']" position="after">
+                <page string="Vessels" name="vessels">
+                    <div class="d-flex gap-2 mb-2">
+                        <button name="action_ecs_vessels_out" type="object" string="Vessels Left at Client"
+                                class="btn-secondary" invisible="not vessel_ids"/>
+                        <button name="action_ecs_vessels_back" type="object" string="Vessels Collected"
+                                class="btn-secondary" invisible="not vessel_ids or vessels_returned"/>
+                    </div>
+                    <field name="vessels_returned" invisible="1"/>
+                    <field name="vessel_ids">
+                        <list>
+                            <field name="tag_no"/>
+                            <field name="vessel_type"/>
+                            <field name="size"/>
+                            <field name="location"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

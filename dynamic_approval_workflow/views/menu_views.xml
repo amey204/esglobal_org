@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <menuitem id="menu_dyn_approval_root"
+              name="Approvals"
+              web_icon="dynamic_approval_workflow,static/description/icon.png"
+              sequence="90"/>
+
+    <menuitem id="menu_dyn_approval_dashboard"
+              name="Dashboard"
+              parent="menu_dyn_approval_root"
+              action="dynamic_approval_dashboard_action"
+              sequence="5"/>
+
+    <!-- Requests -->
+    <menuitem id="menu_dyn_approval_requests"
+              name="Requests"
+              parent="menu_dyn_approval_root"
+              sequence="10"/>
+
+    <menuitem id="menu_dyn_approval_request_my_pending"
+              name="My Pending Approvals"
+              parent="menu_dyn_approval_requests"
+              action="dynamic_approval_request_action_my_pending"
+              sequence="10"/>
+
+    <menuitem id="menu_dyn_approval_request_my_requests"
+              name="My Requests"
+              parent="menu_dyn_approval_requests"
+              action="dynamic_approval_request_action_my_requests"
+              sequence="15"/>
+
+    <menuitem id="menu_dyn_approval_request_pending_signature"
+              name="Pending My Signature"
+              parent="menu_dyn_approval_requests"
+              action="sign_request_action_pending_my_signature"
+              sequence="18"/>
+
+    <menuitem id="menu_dyn_approval_request_all"
+              name="All Requests"
+              parent="menu_dyn_approval_requests"
+              action="dynamic_approval_request_action"
+              sequence="20"/>
+
+    <!-- ================================================================ -->
+    <!-- Per-model "Pending / Waiting for Approval" menus removed.         -->
+    <!-- Records awaiting approval are reached through the central         -->
+    <!-- Requests inbox above and the per-model list filters.             -->
+    <!-- ================================================================ -->
+
+    <!-- Configuration -->
+    <menuitem id="menu_dyn_approval_configuration"
+              name="Configuration"
+              parent="menu_dyn_approval_root"
+              groups="group_approval_manager"
+              sequence="90"/>
+
+    <menuitem id="menu_dyn_approval_config"
+              name="Approval Configurations"
+              parent="menu_dyn_approval_configuration"
+              action="dynamic_approval_config_action"
+              sequence="10"/>
+
+</odoo>

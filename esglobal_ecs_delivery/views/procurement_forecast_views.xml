@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecs_procurement_forecast_list" model="ir.ui.view">
+        <field name="name">ecs.procurement.forecast.line.list</field>
+        <field name="model">ecs.procurement.forecast.line</field>
+        <field name="arch" type="xml">
+            <list string="Procurement Forecast" editable="bottom" create="0" multi_edit="1"
+                  decoration-muted="not ready or to_buy == 0" decoration-danger="ready and stage == 'plan' and to_buy &gt; 0 and order_by &lt; current_date"
+                  decoration-warning="ready and stage == 'plan' and to_buy &gt; 0 and order_by == current_date"
+                  decoration-success="stage in ('po', 'received')">
+                <header>
+                    <button name="action_create_purchase_request" type="object" string="Create Purchase Request"
+                            class="btn-primary"/>
+                    <button name="action_refresh" type="object" string="Refresh Forecast" display="always"/>
+                </header>
+                <field name="date" readonly="1"/>
+                <field name="order_id" readonly="1" widget="many2one" options="{'no_open': False}"/>
+                <field name="partner_id" readonly="1" optional="show"/>
+                <field name="kitchen_id" readonly="1" optional="show"/>
+                <field name="meals" readonly="1" optional="hide"/>
+                <field name="product_id" readonly="1"/>
+                <field name="categ_id" readonly="1" optional="hide"/>
+                <field name="qty" readonly="1"/>
+                <field name="stock_used" readonly="1" optional="show"/>
+                <field name="to_buy" readonly="purchase_line_id"/>
+                <field name="uom_id" readonly="1" string="Unit"/>
+                <field name="vendor_id" readonly="purchase_line_id" context="{'res_partner_search_mode': 'supplier'}"/>
+                <field name="price" readonly="purchase_line_id" optional="show"/>
+                <field name="price_source" optional="hide" readonly="1"/>
+                <field name="amount" sum="Total" optional="show"/>
+                <field name="lead_days" readonly="1" optional="hide"/>
+                <field name="order_by" readonly="1"/>
+                <field name="ready" column_invisible="1"/>
+                <field name="purchase_line_id" column_invisible="1"/>
+                <field name="issue" readonly="1" widget="badge" decoration-danger="issue in ('no_vendor', 'no_recipe')"
+                       decoration-info="issue == 'awaiting'"/>
+                <field name="stage" widget="badge" decoration-info="stage in ('pr', 'rfq')"
+                       decoration-success="stage in ('po', 'grn', 'received')" decoration-danger="stage == 'cancel'"/>
+                <field name="purchase_id" readonly="1" optional="show"/>
+                <button name="action_open_purchase" type="object" icon="fa-external-link" title="Open purchase"
+                        invisible="not purchase_line_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecs_procurement_forecast_pivot" model="ir.ui.view">
+        <field name="name">ecs.procurement.forecast.line.pivot</field>
+        <field name="model">ecs.procurement.forecast.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Procurement Forecast">
+                <field name="product_id" type="row"/>
+                <field name="date" interval="day" type="col"/>
+                <field name="to_buy" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_ecs_procurement_forecast_search" model="ir.ui.view">
+        <field name="name">ecs.procurement.forecast.line.search</field>
+        <field name="model">ecs.procurement.forecast.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <field name="order_id"/>
+                <field name="partner_id"/>
+                <field name="vendor_id"/>
+                <field name="kitchen_id"/>
+                <field name="categ_id"/>
+                <filter name="to_request" string="To request" domain="[('stage', '=', 'plan'), ('to_buy', '&gt;', 0), ('ready', '=', True)]"/>
+                <filter name="order_today" string="Order today or late"
+                        domain="[('stage', '=', 'plan'), ('to_buy', '&gt;', 0), ('ready', '=', True), ('order_by', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="in_purchase" string="In purchase" domain="[('purchase_line_id', '!=', False)]"/>
+                <separator/>
+                <filter name="no_vendor" string="No vendor" domain="[('issue', '=', 'no_vendor')]"/>
+                <filter name="awaiting" string="Awaiting planning" domain="[('issue', '=', 'awaiting')]"/>
+                <filter name="no_recipe" string="No recipe" domain="[('issue', '=', 'no_recipe')]"/>
+                <separator/>
+                <filter name="hide_stock" string="Needs buying" domain="[('to_buy', '&gt;', 0)]"/>
+                <group>
+                    <filter name="group_date" string="Day" context="{'group_by': 'date:day'}"/>
+                    <filter name="group_order" string="Order" context="{'group_by': 'order_id'}"/>
+                    <filter name="group_vendor" string="Vendor" context="{'group_by': 'vendor_id'}"/>
+                    <filter name="group_kitchen" string="Kitchen" context="{'group_by': 'kitchen_id'}"/>
+                    <filter name="group_product" string="Item" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_stage" string="Stage" context="{'group_by': 'stage'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ecs_procurement_forecast" model="ir.actions.act_window">
+        <field name="name">Procurement Forecast</field>
+        <field name="res_model">ecs.procurement.forecast.line</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="search_view_id" ref="view_ecs_procurement_forecast_search"/>
+        <field name="context">{'search_default_group_date': 1, 'search_default_hide_stock': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to buy for the coming days</p>
+            <p>Planned orders' meals for the next days are turned into raw materials here. Tick the lines and
+                create the Purchase Request; the RFQ, PO and receipt follow in Purchase.</p>
+        </field>
+    </record>
+
+    <record id="action_ecs_procurement_forecast_open" model="ir.actions.server">
+        <field name="name">Procurement Forecast</field>
+        <field name="model_id" ref="model_ecs_procurement_forecast_line"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_forecast()</field>
+    </record>
+
+    <record id="action_ecs_procurement_board" model="ir.actions.client">
+        <field name="name">Procurement Forecast</field>
+        <field name="tag">ecs_procurement_board</field>
+    </record>
+
+    <menuitem id="menu_ecs_procurement_forecast" name="Procurement Forecast" parent="menu_ecs_procurement"
+              action="action_ecs_procurement_board" sequence="5"/>
+
+    <record id="view_ecs_order_planning_form_forecast" model="ir.ui.view">
+        <field name="name">ecs.order.planning.form.forecast</field>
+        <field name="model">ecs.order.planning</field>
+        <field name="inherit_id" ref="view_ecs_order_planning_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_ecs_procurement_forecast" type="object" string="What to buy"
+                        invisible="state not in ('handed_over', 'done')"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

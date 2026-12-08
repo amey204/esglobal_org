@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecs_trip_form_load" model="ir.ui.view">
+        <field name="name">ecs.trip.form.load</field>
+        <field name="model">ecs.trip</field>
+        <field name="inherit_id" ref="esglobal_transport.view_ecs_trip_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_driver_link" type="object" string="Driver Page (offline)" icon="fa-mobile"
+                        invisible="state in ('done', 'cancelled')"/>
+            </xpath>
+            <xpath expr="//field[@name='progress']/.." position="before">
+                <div class="d-flex flex-wrap gap-4 mb-2 fs-6">
+                    <span><b><field name="order_count" readonly="1" class="oe_inline"/></b> orders</span>
+                    <span><b><field name="meals_total" readonly="1" class="oe_inline"/></b> meals on board</span>
+                    <span><b><field name="boxes_out_total" readonly="1" class="oe_inline"/></b> boxes out</span>
+                    <span><b><field name="empties_collected" readonly="1" class="oe_inline"/></b> /
+                        <field name="empties_expected" readonly="1" class="oe_inline"/> empties collected</span>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='start_name']" position="before">
+                <field name="kitchen_id" options="{'no_create': True}"/>
+            </xpath>
+            <xpath expr="//field[@name='stop_ids']/list/field[@name='name']" position="before">
+                <field name="delivery_note_id" column_invisible="1"/>
+                <field name="delivery_note_ids" widget="many2many_tags" optional="show"
+                       domain="[('date', '=', parent.date), ('state', 'not in', ('signed', 'cancelled'))]"/>
+                <field name="order_names" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='stop_ids']/list/field[@name='qty_note']" position="after">
+                <field name="meals_qty" optional="show"/>
+                <field name="boxes_out" optional="show"/>
+                <field name="boxes_at_client" optional="show" decoration-warning="boxes_at_client &gt; boxes_collected"/>
+                <field name="collect_vessel_ids" widget="many2many_tags" optional="show"
+                       domain="[('location', '=', 'client')]"/>
+                <field name="boxes_collected" optional="hide"/>
+                <button name="action_ecs_collect_all" type="object" icon="fa-recycle" title="Collect all empties here"
+                        invisible="boxes_at_client == 0 or state in ('done', 'skipped')"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_ecs_trip_list_kitchen" model="ir.ui.view">
+        <field name="name">ecs.trip.list.kitchen</field>
+        <field name="model">ecs.trip</field>
+        <field name="inherit_id" ref="esglobal_transport.view_ecs_trip_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='start_name']" position="before">
+                <field name="kitchen_id" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_ecs_route_template_form_kitchen" model="ir.ui.view">
+        <field name="name">ecs.route.template.form.kitchen</field>
+        <field name="model">ecs.route.template</field>
+        <field name="inherit_id" ref="esglobal_transport.view_ecs_route_template_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='start_name']" position="before">
+                <field name="kitchen_id" options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_ecs_hire_list_kitchen" model="ir.ui.view">
+        <field name="name">ecs.hire.list.kitchen</field>
+        <field name="model">ecs.hire</field>
+        <field name="inherit_id" ref="esglobal_transport.view_ecs_hire_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='vendor_id']" position="after">
+                <field name="kitchen_id" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Delivery notes: plan one trip (several orders, one vehicle) from a selection -->
+    <record id="action_ecs_plan_trip_from_notes" model="ir.actions.server">
+        <field name="name">Plan Trip</field>
+        <field name="model_id" ref="model_ecs_delivery_note"/>
+        <field name="binding_model_id" ref="model_ecs_delivery_note"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_ecs_plan_trip()</field>
+    </record>
+</odoo>

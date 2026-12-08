@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <!-- Portal: where the menu links are opened from (device location if the client allows it) -->
+  <template id="esg_link_tracker" name="Client link tracker">
+    <div class="esg-link-track text-center small text-muted my-3 d-print-none" style="opacity:.75"
+         t-att-data-model="record._name" t-att-data-id="record.id" t-att-data-token="record.sudo().access_token">
+      <i class="fa fa-lock"/> For your security, each opening of this link is recorded with its date, IP address,
+      device and location.
+    </div>
+    <script>
+      (function () {
+        var box = document.querySelector('.esg-link-track');
+        if (!box || box.dataset.bound || !navigator.geolocation) { return; }
+        box.dataset.bound = '1';
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          fetch('/esg/sign/geo', {method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({jsonrpc: '2.0', method: 'call', params: {model: box.dataset.model,
+              res_id: box.dataset.id, access_token: box.dataset.token, lat: pos.coords.latitude,
+              lng: pos.coords.longitude, acc: pos.coords.accuracy}})});
+        }, function () {}, {enableHighAccuracy: true, timeout: 20000, maximumAge: 300000});
+      })();
+    </script>
+  </template>
+  <template id="esg_menu_proposal_portal_tracker" inherit_id="custom_crm_sales.esg_menu_proposal_portal" name="Menu link tracker">
+    <xpath expr="//t[@t-call='portal.frontend_layout']" position="inside">
+      <t t-call="custom_crm_sales.esg_link_tracker"><t t-set="record" t-value="proposal"/></t>
+    </xpath>
+  </template>
+  <template id="esg_menu_cycle_portal_tracker" inherit_id="custom_crm_sales.esg_menu_cycle_portal" name="Planner link tracker">
+    <xpath expr="//t[@t-call='portal.frontend_layout']" position="inside">
+      <t t-call="custom_crm_sales.esg_link_tracker"><t t-set="record" t-value="share"/></t>
+    </xpath>
+  </template>
+
+  <!-- List for the enquiry: one list, the link type tells quotation and menu apart -->
+  <record id="esg_portal_access_list_lead" model="ir.ui.view">
+    <field name="name">esg.portal.access.list.lead</field>
+    <field name="model">esg.portal.access</field>
+    <field name="priority">30</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0" decoration-muted="internal">
+        <field name="at"/>
+        <field name="doc_type" widget="badge" decoration-info="doc_type == 'quotation'"
+               decoration-success="doc_type == 'menu'" decoration-warning="doc_type == 'planner'"/>
+        <field name="document_name"/>
+        <field name="event" widget="badge" decoration-success="event in ('signed', 'submitted')"
+               decoration-danger="event == 'declined'"/>
+        <field name="viewer"/>
+        <field name="internal" optional="hide"/>
+        <field name="ip_address"/>
+        <field name="location"/>
+        <field name="location_source" optional="show"/>
+        <field name="map_url" widget="url" text="Map" optional="show"/>
+        <field name="device"/>
+        <field name="user_agent" optional="hide"/>
+      </list>
+    </field>
+  </record>
+
+  <record id="crm_lead_form_esg_link_activity" model="ir.ui.view">
+    <field name="name">crm.lead.form.esg.link.activity</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+    <field name="priority">200</field>
+    <field name="arch" type="xml">
+      <xpath expr="//div[@name='button_box']" position="inside">
+        <button name="action_esg_link_activity" type="object" class="oe_stat_button" icon="fa-eye">
+          <field name="esg_portal_open_count" widget="statinfo" string="Link Opens"/>
+        </button>
+      </xpath>
+      <xpath expr="//notebook" position="inside">
+        <page string="Link Activity" name="esg_link_activity">
+          <div class="text-muted small mb-2">
+            Every opening of the links sent to the client: quotations, the event menu and the menu planner. Date and
+            time, IP address, location (device when the client allows it, otherwise from the IP) and device.
+          </div>
+          <group><group><field name="esg_portal_open_count"/></group></group>
+          <field name="esg_portal_access_ids" readonly="1"
+                 context="{'list_view_ref': 'custom_crm_sales.esg_portal_access_list_lead'}"/>
+        </page>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="esg_menu_proposal_form_link_activity" model="ir.ui.view">
+    <field name="name">esg.menu.proposal.form.link.activity</field>
+    <field name="model">esg.menu.proposal</field>
+    <field name="inherit_id" ref="custom_crm_sales.esg_menu_proposal_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//notebook" position="inside">
+        <page string="Link Activity" name="esg_link_activity">
+          <group><group><field name="esg_link_open_count"/></group></group>
+          <field name="esg_link_access_ids" readonly="1"
+                 context="{'list_view_ref': 'custom_crm_sales.esg_portal_access_list_lead'}"/>
+        </page>
+      </xpath>
+    </field>
+  </record>
+  <record id="esg_menu_cycle_share_form_link_activity" model="ir.ui.view">
+    <field name="name">esg.menu.cycle.share.form.link.activity</field>
+    <field name="model">esg.menu.cycle.share</field>
+    <field name="inherit_id" ref="custom_crm_sales.esg_menu_cycle_share_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//sheet" position="inside">
+        <separator string="Link Activity"/>
+        <group><group><field name="esg_link_open_count"/></group></group>
+        <field name="esg_link_access_ids" readonly="1"
+               context="{'list_view_ref': 'custom_crm_sales.esg_portal_access_list_lead'}"/>
+      </xpath>
+    </field>
+  </record>
+</odoo>

@@ -1,0 +1,12 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_ecs_trip_user,ecs_trip user,model_ecs_trip,group_transport_user,1,1,1,0
+access_ecs_trip_manager,ecs_trip manager,model_ecs_trip,group_transport_manager,1,1,1,1
+access_ecs_trip_stop_user,ecs_trip_stop user,model_ecs_trip_stop,group_transport_user,1,1,1,1
+access_ecs_trip_substitution_user,ecs_trip_substitution user,model_ecs_trip_substitution,group_transport_user,1,1,1,0
+access_ecs_trip_substitution_manager,ecs_trip_substitution manager,model_ecs_trip_substitution,group_transport_manager,1,1,1,1
+access_ecs_route_template_user,ecs_route_template user,model_ecs_route_template,group_transport_user,1,0,0,0
+access_ecs_route_template_manager,ecs_route_template manager,model_ecs_route_template,group_transport_manager,1,1,1,1
+access_ecs_route_template_stop_user,ecs_route_template_stop user,model_ecs_route_template_stop,group_transport_user,1,0,0,0
+access_ecs_route_template_stop_manager,ecs_route_template_stop manager,model_ecs_route_template_stop,group_transport_manager,1,1,1,1
+access_ecs_hire_user,ecs_hire user,model_ecs_hire,group_transport_user,1,1,1,0
+access_ecs_hire_manager,ecs_hire manager,model_ecs_hire,group_transport_manager,1,1,1,1

@@ -1,0 +1,845 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+    <template id="portal_revision_waiting" name="Quotation awaiting approval">
+        <t t-call="portal.portal_layout">
+            <div class="container py-5">
+                <div t-if="request.params.get('esg_change_error') == '1'" class="alert alert-warning" role="alert">The
+                change request could not be submitted. Enter a reason of up to 4,000 characters, or contact your
+                salesperson if this offer has already been revised, accepted, or expired.
+            </div>
+            <div t-if="request.params.get('esg_change_sent') == '1'" class="alert alert-success" role="status">Your
+                change request has been received. Sales will prepare a new revision and obtain approval before sending
+                it to you.
+            </div>
+            <div class="alert alert-info" role="status">
+                    <h4>Quotation under review</h4>
+                    <p class="mb-0">Your quotation is being reviewed. Your sales contact will send the approved offer
+                        when it is ready.
+                    </p>
+                </div>
+            <button t-if="sale_order.esg_revision_root_id and sale_order._esg_customer_can_request_changes()" type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#esg-request-changes">Request for Change</button>
+        <div t-if="sale_order.esg_revision_root_id and sale_order._esg_customer_can_request_changes()" class="modal fade" id="esg-request-changes" tabindex="-1" aria-labelledby="esg-change-title" aria-hidden="true">
+                <div class="modal-dialog">
+                    <form class="modal-content" method="post" t-attf-action="/my/orders/#{sale_order.id}/request-changes">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="access_token" t-att-value="sale_order.access_token"/>
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="esg-change-title">Request Quotation Changes</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"/>
+                        </div>
+                        <div class="modal-body">
+                            <label class="form-label">What do you need?</label>
+                            <div class="d-flex flex-wrap gap-3 mb-2">
+                                <label class="form-check"><input class="form-check-input" type="radio" name="request_type" value="change" checked="checked"/> <span class="form-check-label">Changes to the offer</span></label>
+                                <label class="form-check"><input class="form-check-input" type="radio" name="request_type" value="discount"/> <span class="form-check-label">A discount</span></label>
+                            </div>
+                            <div class="input-group mb-2" style="max-width: 260px">
+                                <span class="input-group-text">Discount asked</span>
+                                <input type="number" name="discount_pct" min="0" max="100" step="0.5" class="form-control" placeholder="%"/>
+                                <span class="input-group-text">%</span>
+                            </div>
+                            <label for="esg-change-reason" class="form-label">Details</label>
+                            <textarea id="esg-change-reason" name="reason" class="form-control" rows="5" maxlength="4000" required="required" placeholder="Describe the changes you need…"/>
+                            <p class="small text-muted mt-3 mb-0">This creates a new draft revision. The current offer
+                                becomes read-only and the revised offer requires approval before it can be sent or
+                                signed.
+                            </p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Send Change Request</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        </t>
+    </template>
+
+    <template id="portal_revision_details" name="Commercial proposal details">
+        <t t-set="esg_report" t-value="esg_report or False"/>
+        <t t-set="offer_company" t-value="sale_order.company_id"/>
+        <t t-set="offer_lines" t-value="sale_order.order_line.filtered(lambda line: not line.display_type)"/>
+        <t t-set="catering_lines" t-value="sale_order.order_line.filtered(lambda line: not line.display_type or line.display_type == 'line_section')"/>
+        <style t-if="offer_company.esg_portal_offer_template != 'standard'">
+            .esg-commercial-offer { color: #243248; font-size: 0.95rem; }
+            .esg-commercial-offer .esg-offer-header { border-bottom: 2px solid #6f496d; padding-bottom: 1rem; margin-bottom: 1.5rem; }
+            .esg-commercial-offer .esg-offer-section { border: 1px solid #d9dfe7; border-radius: .4rem; padding: 1rem; margin: 1rem 0; }
+            .esg-commercial-offer .esg-offer-section h5 { color: #6f496d; font-weight: 600; margin-bottom: .75rem; }
+            .esg-commercial-offer .esg-offer-terms dt { font-weight: 600; }
+            .esg-commercial-offer .esg-offer-terms dd { margin-bottom: .8rem; white-space: pre-line; }
+            .esg-commercial-offer .esg-offer-lines th { background: #f1eef2; }
+            .esg-commercial-offer .esg-offer-lines td, .esg-commercial-offer .esg-offer-lines th { vertical-align: middle; }
+        </style>
+        <style t-if="esg_report">
+            .esg-commercial-offer { font-size: 11px; line-height: 1.35; }
+            .esg-commercial-offer .esg-offer-header { padding-bottom: 7px; margin-bottom: 9px; }
+            .esg-commercial-offer .esg-offer-header h3 { font-size: 18px; }
+            .esg-commercial-offer .esg-offer-header h4 { font-size: 15px; }
+            .esg-commercial-offer .esg-offer-section { padding: 8px 10px; margin: 8px 0; page-break-inside: auto; }
+            .esg-commercial-offer .esg-offer-section h5 { font-size: 12px; margin-bottom: 5px; page-break-after: avoid; }
+            .esg-commercial-offer .esg-offer-terms dd { margin-bottom: 4px; }
+            .esg-commercial-offer p { margin-bottom: 6px; }
+            .esg-commercial-offer .table { font-size: 10px; }
+        </style>
+        <style t-if="esg_report and offer_company.esg_portal_offer_template == 'manpower'">
+            .esg-manpower-report .row { display: table !important; table-layout: fixed; width: 100%; margin: 0; }
+            .esg-manpower-report .row &gt; .col-md-6 { display: table-cell !important; float: none !important; width: 50% !important; padding: 0 12px 0 0; vertical-align: top; }
+            .esg-manpower-report dl.row { display: block !important; }
+            .esg-manpower-report dl.row dt.col-md-3 { display: inline-block !important; width: 25% !important; vertical-align: top; }
+            .esg-manpower-report dl.row dd.col-md-9 { display: inline-block !important; width: 72% !important; vertical-align: top; }
+            .esg-manpower-report .esg-payment-information,
+            .esg-manpower-report .esg-customer-credentials { page-break-inside: avoid; }
+        </style>
+        <section t-if="offer_company.esg_portal_offer_template == 'manpower'" t-att-class="'esg-commercial-offer esg-manpower-report mb-4' if esg_report else 'esg-commercial-offer mb-4'">
+            <header class="esg-offer-header d-flex justify-content-between align-items-start gap-3">
+                <div>
+                    <img t-if="offer_company.logo and not esg_report" t-att-src="image_data_uri(offer_company.logo)" t-att-alt="offer_company.name" style="max-height:72px; max-width:220px; object-fit:contain" class="mb-2"/>
+                    <h3 class="mb-1" t-field="offer_company.name"/>
+                    <div t-if="offer_company.street or offer_company.city or offer_company.country_id" class="text-muted">
+                        <span t-if="offer_company.street" t-field="offer_company.street"/>
+                        <span t-if="offer_company.street2">, <span t-field="offer_company.street2"/></span>
+                        <span t-if="offer_company.city">, <span t-field="offer_company.city"/></span>
+                        <span t-if="offer_company.country_id">, <span t-field="offer_company.country_id"/></span>
+                    </div>
+                    <div class="text-muted">
+                        <span t-if="offer_company.phone" t-field="offer_company.phone"/>
+                        <span t-if="offer_company.phone and offer_company.email"> · </span>
+                        <span t-if="offer_company.email" t-field="offer_company.email"/>
+                        <span t-if="offer_company.website"> · <span t-field="offer_company.website"/></span>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <h4 class="mb-2">Commercial Proposal</h4>
+                    <div><strong>Quotation:</strong> <span t-field="sale_order.name"/></div>
+                    <div t-if="sale_order.esg_ref_no"><strong>Ref No:</strong> <span t-field="sale_order.esg_ref_no"/></div>
+                    <div t-if="sale_order.esg_signatory_id"><strong>From:</strong> <span t-field="sale_order.esg_signatory_id.name"/></div>
+                    <div><strong>Date:</strong> <span t-field="sale_order.date_order" t-options="{'widget': 'datetime', 'date_only': True}"/></div>
+                </div>
+            </header>
+
+            <p t-if="offer_company.esg_offer_greeting" class="mb-2"><span t-field="offer_company.esg_offer_greeting"/> <span t-field="sale_order.partner_id.name"/>,</p>
+            <p t-if="offer_company.esg_offer_introduction" class="mb-2" style="white-space:pre-line" t-field="offer_company.esg_offer_introduction"/>
+            <div t-if="offer_company.esg_offer_vision" class="mb-3"><strong>Our vision:</strong> <span t-field="offer_company.esg_offer_vision"/></div>
+            <div t-if="offer_company.esg_offer_services" class="esg-offer-section">
+                <h5>Services offered</h5>
+                <div t-if="esg_report" style="white-space:pre-line" t-out="'\n'.join(line.strip() for line in offer_company.esg_offer_services.splitlines() if line.strip())"/>
+                <div t-else="" style="white-space:pre-line" t-field="offer_company.esg_offer_services"/>
+            </div>
+
+            <section class="esg-offer-section">
+                <h5>Offer and requirements</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <dl class="esg-offer-terms mb-0">
+                            <dt>Customer</dt><dd><span t-field="sale_order.partner_id.name"/></dd>
+                            <dt t-if="sale_order.esg_cc_partner_id">Copy to</dt><dd t-if="sale_order.esg_cc_partner_id"><span t-field="sale_order.esg_cc_partner_id.name"/></dd>
+                            <dt t-if="sale_order.esg_region">Region</dt><dd t-if="sale_order.esg_region"><span t-field="sale_order.esg_region"/></dd>
+                            <dt t-if="sale_order.esg_contact_name">Contact person</dt><dd t-if="sale_order.esg_contact_name"><span t-field="sale_order.esg_contact_name"/></dd>
+                            <dt t-if="sale_order.esg_email_from">Contact email</dt><dd t-if="sale_order.esg_email_from"><span t-field="sale_order.esg_email_from"/></dd>
+                            <dt t-if="sale_order.esg_site_location or sale_order.partner_shipping_id">Project location</dt>
+                            <dd t-if="sale_order.esg_site_location or sale_order.partner_shipping_id"><t t-if="sale_order.esg_site_location"><span t-field="sale_order.esg_site_location"/></t><t t-elif="sale_order.partner_shipping_id"><span t-field="sale_order.partner_shipping_id.contact_address"/></t></dd>
+                            <dt t-if="sale_order.esg_contract_period">Contract period</dt><dd t-if="sale_order.esg_contract_period"><span t-field="sale_order.esg_contract_period"/></dd>
+                            <dt t-if="sale_order.esg_duration">Project duration</dt><dd t-if="sale_order.esg_duration"><span t-field="sale_order.esg_duration"/> <span t-field="sale_order.esg_duration_unit"/><t t-if="sale_order.esg_duration_extendable"> · Extendable by mutual agreement</t></dd>
+                            <dt t-if="sale_order.esg_expected_start_date">Expected start</dt><dd t-if="sale_order.esg_expected_start_date"><span t-field="sale_order.esg_expected_start_date"/></dd>
+                            <dt t-if="sale_order.payment_term_id">Payment term</dt><dd t-if="sale_order.payment_term_id"><span t-field="sale_order.payment_term_id"/></dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <dl class="esg-offer-terms mb-0">
+                            <dt>Service</dt><dd><t t-if="sale_order.esg_service_type_id"><span t-field="sale_order.esg_service_type_id"/></t><t t-elif="sale_order.esg_service_type"><span t-field="sale_order.esg_service_type"/></t><t t-else=""><span t-esc="', '.join(offer_lines.mapped('product_id.display_name'))"/></t></dd>
+                            <dt t-if="sale_order.esg_working_hours_shift">Working / billing hours</dt><dd t-if="sale_order.esg_working_hours_shift"><span t-field="sale_order.esg_working_hours_shift"/></dd>
+                            <dt t-if="sale_order.esg_ramadan_worked_hours or sale_order.esg_ramadan_billed_hours">Ramadan hours / day</dt><dd t-if="sale_order.esg_ramadan_worked_hours or sale_order.esg_ramadan_billed_hours"><t t-if="sale_order.esg_ramadan_worked_hours">Worked: <span t-field="sale_order.esg_ramadan_worked_hours"/></t><t t-if="sale_order.esg_ramadan_billed_hours"> · Billed: <span t-field="sale_order.esg_ramadan_billed_hours"/></t></dd>
+                            <dt t-if="offer_company.esg_offer_validity_days">Proposal validity</dt><dd t-if="offer_company.esg_offer_validity_days"><span t-field="offer_company.esg_offer_validity_days"/> <span t-field="offer_company.esg_offer_validity_unit"/> from quotation date</dd>
+                            <dt t-if="sale_order.user_id">Sales contact</dt><dd t-if="sale_order.user_id"><span t-field="sale_order.user_id.name"/><t t-if="sale_order.user_id.email"> · <span t-field="sale_order.user_id.email"/></t><t t-if="sale_order.user_id.phone"> · <span t-field="sale_order.user_id.phone"/></t></dd>
+                        </dl>
+                    </div>
+                </div>
+            </section>
+
+            <section class="esg-offer-section" t-if="offer_lines">
+                <h5>Commercial rates</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered esg-offer-lines mb-0">
+                        <thead><tr><th>No.</th><th>Category / service</th><th class="text-end">Personnel</th><th class="text-end">Rate / unit</th><th class="text-end">Hours / day</th><th class="text-end">Minimum billed hours</th><th class="text-end">Days / month</th><th class="text-end">OT / holiday rate</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="offer_lines" t-as="line">
+                                <td><span t-out="line_index + 1"/></td>
+                                <td><span t-field="line.name" style="white-space:pre-line"/></td>
+                                <td class="text-end"><span t-if="line.esg_is_manpower" t-field="line.esg_personnel_count"/><span t-else="">—</span></td>
+                                <td class="text-end"><span t-field="line.price_unit" t-options="{'widget': 'monetary', 'display_currency': sale_order.currency_id}"/> / <span t-field="line.product_uom_id"/></td>
+                                <td class="text-end"><span t-if="line.esg_is_manpower" t-field="line.esg_hours_per_day"/><span t-else="">—</span></td>
+                                <td class="text-end"><span t-if="line.esg_is_manpower" t-field="line.esg_minimum_billable_hours"/><span t-else="">—</span></td>
+                                <td class="text-end"><span t-if="line.esg_is_manpower" t-field="line.esg_days_per_month"/><span t-else="">—</span></td>
+                                <td class="text-end"><span t-if="line.esg_is_manpower" t-field="line.esg_ot_flat_rate" t-options="{'widget': 'monetary', 'display_currency': sale_order.currency_id}"/><span t-else="">—</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <table class="table table-sm w-auto ms-auto mt-3 mb-0">
+                    <tbody>
+                        <tr><th>Untaxed subtotal</th><td class="text-end ps-4"><span t-field="sale_order.amount_untaxed"/></td></tr>
+                        <tr><th>Taxes</th><td class="text-end ps-4"><span t-field="sale_order.amount_tax"/></td></tr>
+                        <tr><th>Quotation total</th><td class="text-end ps-4"><strong t-field="sale_order.amount_total"/></td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="esg-offer-section" t-att-style="'page-break-before:always' if esg_report else ''">
+                <h5>Terms and conditions</h5>
+                <dl class="esg-offer-terms row mb-0">
+                    <t t-foreach="[('Working and billing hours', offer_company.esg_offer_billing_hours), ('Billing terms', offer_company.esg_offer_billing_terms), ('Price includes', offer_company.esg_offer_price_includes), ('Ramadan timing', offer_company.esg_offer_ramadan_terms), ('Site safety', offer_company.esg_offer_site_safety), ('Mobilization', offer_company.esg_offer_mobilization), ('Training', offer_company.esg_offer_training), ('Supervision', offer_company.esg_offer_supervision), ('Off-hiring / termination', offer_company.esg_offer_termination), ('Tax', offer_company.esg_offer_tax_terms), ('Payment terms', offer_company.esg_offer_payment_terms), ('Demobilization', offer_company.esg_offer_demobilization), ('Gate pass procedure', offer_company.esg_offer_gate_pass)]" t-as="term">
+                        <t t-if="term[1]"><dt class="col-md-3"><span t-out="term[0]"/></dt><dd class="col-md-9" style="white-space:pre-line"><span t-out="term[1]"/></dd></t>
+                    </t>
+                </dl>
+            </section>
+
+            <section class="esg-offer-section esg-payment-information" t-if="offer_company.esg_offer_payment_methods or offer_company.esg_offer_bank_id or offer_company.esg_offer_bank_name or offer_company.esg_offer_bank_account or offer_company.esg_offer_bank_iban">
+                <h5>Payment information</h5>
+                <p t-if="offer_company.esg_offer_payment_methods"><strong>Payment method:</strong> <span t-field="offer_company.esg_offer_payment_methods"/></p>
+                <t t-set="offer_bank" t-value="offer_company.esg_offer_bank_id"/>
+                <div t-if="offer_bank">
+                    <div><strong>Account holder:</strong> <span t-field="offer_bank.partner_id.name"/></div>
+                    <div t-if="offer_bank.bank_id"><strong>Bank:</strong> <span t-field="offer_bank.bank_id.name"/></div>
+                    <div t-if="offer_bank.acc_number"><strong>Account / IBAN:</strong> <span t-field="offer_bank.acc_number"/></div>
+                    <div t-if="offer_bank.bank_id.bic"><strong>SWIFT / BIC:</strong> <span t-field="offer_bank.bank_id.bic"/></div>
+                </div>
+                <div t-else="">
+                    <div t-if="offer_company.esg_offer_bank_name"><strong>Bank:</strong> <span t-field="offer_company.esg_offer_bank_name"/></div>
+                    <div t-if="offer_company.esg_offer_bank_branch"><strong>Branch:</strong> <span t-field="offer_company.esg_offer_bank_branch"/></div>
+                    <div t-if="offer_company.esg_offer_bank_country"><strong>Country:</strong> <span t-field="offer_company.esg_offer_bank_country"/></div>
+                    <div t-if="offer_company.esg_offer_bank_account"><strong>Account number:</strong> <span t-field="offer_company.esg_offer_bank_account"/></div>
+                    <div t-if="offer_company.esg_offer_bank_iban"><strong>IBAN:</strong> <span t-field="offer_company.esg_offer_bank_iban"/></div>
+                </div>
+            </section>
+
+            <section class="esg-offer-section esg-customer-credentials" t-if="offer_company.esg_offer_credentials">
+                <h5>Customer credentials to be submitted</h5>
+                <div t-if="esg_report" style="white-space:pre-line" t-out="'\n'.join(line.strip() for line in offer_company.esg_offer_credentials.splitlines() if line.strip())"/>
+                <div t-else="" style="white-space:pre-line" t-field="offer_company.esg_offer_credentials"/>
+            </section>
+            <p t-if="offer_company.esg_offer_closing" class="mt-3" style="white-space:pre-line" t-field="offer_company.esg_offer_closing"/>
+            <p t-if="offer_company.esg_offer_signatory_name or offer_company.esg_offer_signatory_title" class="mt-3 mb-1">
+                <strong>Best regards,</strong><br/>
+                <span t-if="offer_company.esg_offer_signatory_name" t-field="offer_company.esg_offer_signatory_name"/><br t-if="offer_company.esg_offer_signatory_title"/>
+                <span t-if="offer_company.esg_offer_signatory_title" t-field="offer_company.esg_offer_signatory_title"/>
+            </p>
+            <p t-if="offer_company.esg_offer_acceptance_text" class="esg-offer-section mt-4" style="white-space:pre-line"><strong>Customer acceptance</strong><br/><span t-field="offer_company.esg_offer_acceptance_text"/></p>
+            <p t-if="not esg_report" class="small text-muted">Customer acceptance and signature are completed through the quotation approval controls on this page.</p>
+        </section>
+
+        <section t-elif="offer_company.esg_portal_offer_template == 'catering'" class="esg-commercial-offer mb-4">
+            <t t-set="esg_event" t-value="sale_order.esg_cat_mode == 'event'"/>
+            <t t-set="offer_customer" t-value="sale_order.partner_id.commercial_partner_id"/>
+            <header class="esg-offer-header d-flex justify-content-between align-items-start gap-3">
+                <div>
+                    <img t-if="offer_company.logo and not esg_report" t-att-src="image_data_uri(offer_company.logo)" t-att-alt="offer_company.name" style="max-height:72px; max-width:220px; object-fit:contain" class="mb-2"/>
+                    <h3 class="mb-1" t-field="offer_company.name"/>
+                    <div t-if="offer_company.street or offer_company.city or offer_company.country_id" class="text-muted">
+                        <span t-if="offer_company.street" t-field="offer_company.street"/>
+                        <span t-if="offer_company.street2">, <span t-field="offer_company.street2"/></span>
+                        <span t-if="offer_company.city">, <span t-field="offer_company.city"/></span>
+                        <span t-if="offer_company.country_id">, <span t-field="offer_company.country_id"/></span>
+                    </div>
+                    <div class="text-muted">
+                        <span t-if="offer_company.phone" t-field="offer_company.phone"/>
+                        <span t-if="offer_company.phone and offer_company.email"> · </span>
+                        <span t-if="offer_company.email" t-field="offer_company.email"/>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <h4 class="mb-2"><t t-if="esg_event">Event Catering Proposal</t><t t-else="">Catering Services Proposal</t></h4>
+                    <div><strong>Quotation reference:</strong> <span t-field="sale_order.name"/></div>
+                    <div t-if="sale_order.esg_ref_no"><strong>Ref No:</strong> <span t-field="sale_order.esg_ref_no"/></div>
+                    <div t-if="sale_order.esg_signatory_id"><strong>From:</strong> <span t-field="sale_order.esg_signatory_id.name"/></div>
+                    <div><strong>Proposal date:</strong> <span t-field="sale_order.date_order" t-options="{'widget': 'datetime', 'date_only': True}"/></div>
+                </div>
+            </header>
+            <p t-if="offer_company.esg_offer_greeting" class="mb-2">
+                <span t-field="offer_company.esg_offer_greeting"/>
+                <t t-if="sale_order.esg_contact_name"><span t-field="sale_order.esg_contact_name"/></t>
+                <t t-elif="sale_order.partner_id != offer_customer"><span t-field="sale_order.partner_id.name"/></t>
+                <t t-else=""><span t-field="offer_customer.name"/></t>,
+            </p>
+            <p t-if="offer_company.esg_catering_offer_introduction" class="mb-3" style="white-space:pre-line" t-field="offer_company.esg_catering_offer_introduction"/>
+
+            <section class="esg-offer-section">
+                <h5>Customer and service details</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <dl class="esg-offer-terms mb-0">
+                            <dt>Customer</dt><dd><span t-field="offer_customer.name"/></dd>
+                            <dt t-if="sale_order.esg_cc_partner_id">Copy to</dt><dd t-if="sale_order.esg_cc_partner_id"><span t-field="sale_order.esg_cc_partner_id.name"/></dd>
+                            <dt t-if="sale_order.esg_region">Region</dt><dd t-if="sale_order.esg_region"><span t-field="sale_order.esg_region"/></dd>
+                            <dt t-if="sale_order.esg_contact_name or sale_order.partner_id != offer_customer">Contact person</dt>
+                            <dd t-if="sale_order.esg_contact_name or sale_order.partner_id != offer_customer"><t t-if="sale_order.esg_contact_name"><span t-field="sale_order.esg_contact_name"/></t><t t-else=""><span t-field="sale_order.partner_id.name"/></t></dd>
+                            <dt t-if="sale_order.esg_email_from or sale_order.partner_id.email">Email</dt><dd t-if="sale_order.esg_email_from or sale_order.partner_id.email"><t t-if="sale_order.esg_email_from"><span t-field="sale_order.esg_email_from"/></t><t t-else=""><span t-field="sale_order.partner_id.email"/></t></dd>
+                            <dt t-if="sale_order.partner_shipping_id">Service location</dt><dd t-if="sale_order.partner_shipping_id"><span t-field="sale_order.partner_shipping_id.contact_address"/></dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <dl class="esg-offer-terms mb-0">
+                            <dt>Caterer</dt><dd><span t-field="offer_company.name"/></dd>
+                            <dt t-if="sale_order.payment_term_id">Payment term</dt><dd t-if="sale_order.payment_term_id"><span t-field="sale_order.payment_term_id"/></dd>
+                            <dt t-if="offer_company.esg_offer_validity_days">Proposal validity</dt><dd t-if="offer_company.esg_offer_validity_days"><span t-field="offer_company.esg_offer_validity_days"/> <span t-field="offer_company.esg_offer_validity_unit"/> from proposal date</dd>
+                            <dt t-if="sale_order.esg_expected_start_date">Expected service start</dt><dd t-if="sale_order.esg_expected_start_date"><span t-field="sale_order.esg_expected_start_date"/></dd>
+                            <dt t-if="sale_order.user_id">Sales contact</dt><dd t-if="sale_order.user_id"><span t-field="sale_order.user_id.name"/><t t-if="sale_order.user_id.email"> · <span t-field="sale_order.user_id.email"/></t><t t-if="sale_order.user_id.phone"> · <span t-field="sale_order.user_id.phone"/></t></dd>
+                        </dl>
+                    </div>
+                </div>
+                <div t-if="offer_company.esg_catering_description_of_work" class="mt-3" style="white-space:pre-line">
+                    <strong>Scope of work</strong><br/><span t-field="offer_company.esg_catering_description_of_work"/>
+                </div>
+            </section>
+
+            <section class="esg-offer-section" t-if="esg_event">
+                <h5>Event details</h5>
+                <dl class="esg-offer-terms row mb-0">
+                    <t t-if="sale_order.esg_evt_date"><dt class="col-md-3">Date and time</dt><dd class="col-md-9"><span t-field="sale_order.esg_evt_date"/></dd></t>
+                    <t t-if="sale_order.esg_evt_venue"><dt class="col-md-3">Venue</dt><dd class="col-md-9"><span t-field="sale_order.esg_evt_venue"/></dd></t>
+                    <t t-if="sale_order.esg_evt_guests"><dt class="col-md-3">Guests</dt><dd class="col-md-9"><span t-out="sale_order.esg_evt_guests"/></dd></t>
+                    <t t-if="sale_order.esg_evt_style"><dt class="col-md-3">Service style</dt><dd class="col-md-9"><span t-field="sale_order.esg_evt_style"/></dd></t>
+                    <t t-if="sale_order.esg_evt_menu_preference"><dt class="col-md-3">Menu preference</dt><dd class="col-md-9" style="white-space:pre-line"><span t-field="sale_order.esg_evt_menu_preference"/></dd></t>
+                    <t t-if="sale_order.esg_cat_dietary_notes"><dt class="col-md-3">Dietary and cultural</dt><dd class="col-md-9" style="white-space:pre-line"><span t-field="sale_order.esg_cat_dietary_notes"/></dd></t>
+                    <t t-if="sale_order.esg_evt_staffing"><dt class="col-md-3">Staffing</dt><dd class="col-md-9" style="white-space:pre-line"><span t-field="sale_order.esg_evt_staffing"/></dd></t>
+                    <t t-if="sale_order.esg_evt_equipment"><dt class="col-md-3">Equipment</dt><dd class="col-md-9" style="white-space:pre-line"><span t-field="sale_order.esg_evt_equipment"/></dd></t>
+                    <t t-if="sale_order.esg_evt_transport"><dt class="col-md-3">Transport and set-up</dt><dd class="col-md-9" style="white-space:pre-line"><span t-field="sale_order.esg_evt_transport"/></dd></t>
+                </dl>
+            </section>
+
+            <section class="esg-offer-section" t-if="offer_lines">
+                <h5><t t-if="esg_event">Event pricing<t t-if="sale_order.esg_evt_pricing"> (<span t-field="sale_order.esg_evt_pricing"/>)</t></t><t t-else="">Meal schedule and pricing</t></h5>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered esg-offer-lines mb-0">
+                        <thead><tr><th>No.</th><th>Meal / service item</th><th class="text-end">Quantity</th><th>Unit</th><th class="text-end"><t t-if="not esg_event">Rate per head per meal</t><t t-elif="sale_order.esg_evt_pricing == 'lump_sum'">Amount</t><t t-else="">Rate per head</t></th><th class="text-end">Line total</th></tr></thead>
+                        <tbody>
+                            <t t-foreach="catering_lines" t-as="line">
+                                <tr t-if="line.display_type == 'line_section'" class="table-light"><th colspan="6"><span t-field="line.name"/></th></tr>
+                                <tr t-else="">
+                                    <td><span t-out="line_index + 1"/></td>
+                                    <td><span t-field="line.name" style="white-space:pre-line"/></td>
+                                    <td class="text-end"><span t-field="line.product_uom_qty"/></td>
+                                    <td><span t-field="line.product_uom_id"/></td>
+                                    <td class="text-end"><span t-field="line.price_unit" t-options="{'widget': 'monetary', 'display_currency': sale_order.currency_id}"/></td>
+                                    <td class="text-end"><span t-field="line.price_subtotal" t-options="{'widget': 'monetary', 'display_currency': sale_order.currency_id}"/></td>
+                                </tr>
+                            </t>
+                        </tbody>
+                        <tfoot>
+                            <tr><th colspan="5" class="text-end">Untaxed subtotal</th><th class="text-end"><span t-field="sale_order.amount_untaxed"/></th></tr>
+                            <tr><th colspan="5" class="text-end">Taxes</th><th class="text-end"><span t-field="sale_order.amount_tax"/></th></tr>
+                            <tr><th colspan="5" class="text-end">Quotation total</th><th class="text-end"><span t-field="sale_order.amount_total"/></th></tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+
+            <section class="esg-offer-section" t-if="not esg_event and (sale_order.esg_cat_headcount or sale_order.esg_cat_kitchen or sale_order.esg_cat_meals_per_day)">
+                <h5>Service arrangement</h5>
+                <dl class="esg-offer-terms row mb-0">
+                    <t t-if="sale_order.esg_cat_headcount">
+                        <dt class="col-md-3">Headcount</dt>
+                        <dd class="col-md-9"><span t-out="sale_order.esg_cat_headcount"/> heads<t t-if="sale_order.esg_cat_min_headcount">, minimum guaranteed <span t-out="sale_order.esg_cat_min_headcount"/> heads per day</t><t t-if="sale_order.esg_cat_max_headcount">, maximum <span t-out="sale_order.esg_cat_max_headcount"/></t></dd>
+                    </t>
+                    <t t-if="sale_order.esg_cat_meals_per_day">
+                        <dt class="col-md-3">Meals per day</dt>
+                        <dd class="col-md-9"><t t-out="sale_order.esg_cat_meals_label"/></dd>
+                    </t>
+                    <t t-if="sale_order.esg_cat_menu_type or sale_order.esg_cat_cuisines">
+                        <dt class="col-md-3">Menu</dt>
+                        <dd class="col-md-9"><span t-if="sale_order.esg_cat_menu_type" t-field="sale_order.esg_cat_menu_type"/><t t-if="sale_order.esg_cat_menu_type and sale_order.esg_cat_cuisines"> · </t><span t-if="sale_order.esg_cat_cuisines" t-field="sale_order.esg_cat_cuisines"/><t t-if="sale_order.esg_cat_cycle_days"> · <span t-out="sale_order.esg_cat_cycle_days"/>-day cycle</t></dd>
+                    </t>
+                    <t t-if="sale_order.esg_cat_kitchen">
+                        <dt class="col-md-3">Kitchen</dt>
+                        <dd class="col-md-9"><span t-field="sale_order.esg_cat_kitchen"/><t t-if="sale_order.esg_cat_kitchen == 'central' and sale_order.esg_cat_drops_per_day">, <span t-out="sale_order.esg_cat_drops_per_day"/> deliveries per day</t></dd>
+                    </t>
+                    <t t-if="sale_order.esg_expected_start_date or sale_order.esg_duration">
+                        <dt class="col-md-3">Contract period</dt>
+                        <dd class="col-md-9"><t t-if="sale_order.esg_duration"><span t-out="'%g' % sale_order.esg_duration"/> <span t-field="sale_order.esg_duration_unit"/></t><t t-if="sale_order.esg_expected_start_date"> from <span t-field="sale_order.esg_expected_start_date"/></t></dd>
+                    </t>
+                    <t t-if="sale_order.esg_cat_service_notes">
+                        <dt class="col-md-3">Arrangement</dt><dd class="col-md-9" style="white-space:pre-line"><span t-field="sale_order.esg_cat_service_notes"/></dd>
+                    </t>
+                    <t t-if="sale_order.esg_cat_dietary_notes">
+                        <dt class="col-md-3">Dietary</dt><dd class="col-md-9" style="white-space:pre-line"><span t-field="sale_order.esg_cat_dietary_notes"/></dd>
+                    </t>
+                </dl>
+            </section>
+
+            <section class="esg-offer-section" t-if="sale_order.esg_cat_offered_line_ids">
+                <h5><t t-if="esg_event">Event menu</t><t t-else="">Menu cycle<t t-if="sale_order.esg_cat_cycle_days"> (<span t-out="sale_order.esg_cat_cycle_days"/> days)</t></t></h5>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead><tr><th style="width:12%">Day</th><th style="width:18%">Meal</th><th>Dishes</th></tr></thead>
+                        <tbody>
+                            <t t-foreach="sale_order._esg_cat_menu_days()" t-as="menu_day">
+                                <t t-foreach="menu_day[1]" t-as="menu_meal">
+                                    <tr>
+                                        <td t-if="menu_meal_first" t-att-rowspan="len(menu_day[1])"><strong>Day <t t-out="menu_day[0]"/></strong></td>
+                                        <td><t t-out="menu_meal[0]"/></td>
+                                        <td><t t-out="', '.join(menu_meal[1])"/></td>
+                                    </tr>
+                                </t>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted small mt-1 mb-0">(V) vegetarian.<t t-if="not esg_event"> The menu repeats at the end of the cycle and is reviewed with the customer.</t><t t-else=""> Final menu as agreed at the tasting.</t></p>
+            </section>
+
+            <section class="esg-offer-section" t-if="sale_order.esg_cat_mix_ids">
+                <h5>Menu planned for</h5>
+                <table class="table table-sm table-bordered mb-0">
+                    <thead><tr><th>Workforce</th><th class="text-end">Share</th><th class="text-end">Heads</th><th>Cuisine</th><th>Spice</th></tr></thead>
+                    <tbody><tr t-foreach="sale_order.esg_cat_mix_ids" t-as="mix">
+                        <td><span t-field="mix.group"/></td><td class="text-end"><t t-out="'%g' % mix.share"/>%</td><td class="text-end"><t t-out="mix.heads"/></td><td><span t-field="mix.cuisine"/></td><td><span t-field="mix.spice"/></td>
+                    </tr></tbody>
+                </table>
+            </section>
+
+            <section class="esg-offer-section" t-if="sale_order.esg_cat_site_ids or sale_order.esg_cat_ramp_ids">
+                <h5>Delivery and headcount</h5>
+                <table t-if="sale_order.esg_cat_site_ids" class="table table-sm table-bordered mb-2">
+                    <thead><tr><th>Delivery point</th><th class="text-end">Heads</th><th>Meals</th><th>Drop times</th></tr></thead>
+                    <tbody><tr t-foreach="sale_order.esg_cat_site_ids" t-as="site">
+                        <td><span t-field="site.name"/><t t-if="site.address"><br/><small class="text-muted" t-field="site.address"/></t></td>
+                        <td class="text-end"><t t-out="site.headcount"/></td>
+                        <td><t t-out="', '.join(site.meal_type_ids.mapped('name'))"/></td>
+                        <td><span t-field="site.drop_times"/></td>
+                    </tr></tbody>
+                </table>
+                <table t-if="sale_order.esg_cat_ramp_ids" class="table table-sm table-bordered mb-0">
+                    <thead><tr><th>From</th><th class="text-end">Headcount</th><th class="text-end">Minimum guaranteed</th><th>Note</th></tr></thead>
+                    <tbody><tr t-foreach="sale_order.esg_cat_ramp_ids" t-as="ramp">
+                        <td><span t-field="ramp.date_from"/></td><td class="text-end"><t t-out="ramp.headcount"/></td><td class="text-end"><t t-out="ramp.min_headcount"/></td><td><span t-field="ramp.notes"/></td>
+                    </tr></tbody>
+                </table>
+            </section>
+
+            <section class="esg-offer-section" t-if="not esg_event and (sale_order.esg_cat_mandate_cutoff or sale_order.esg_cat_billing_rule or sale_order.esg_cat_ramadan or sale_order.esg_cat_mobilisation_amount)">
+                <h5>Mandate, billing and mobilisation</h5>
+                <dl class="esg-offer-terms row mb-0">
+                    <t t-if="sale_order.esg_cat_mandate_cutoff"><dt class="col-md-3">Daily headcount (mandate)</dt><dd class="col-md-9">Confirmed by <span t-field="sale_order.esg_cat_mandate_cutoff"/><t t-if="sale_order.esg_cat_mandate_tolerance">; variations within <t t-out="'%g' % sale_order.esg_cat_mandate_tolerance"/>% are accepted on the day</t></dd></t>
+                    <t t-if="sale_order.esg_cat_billing_rule"><dt class="col-md-3">Billing</dt><dd class="col-md-9"><span t-field="sale_order.esg_cat_billing_rule"/>, invoiced monthly</dd></t>
+                    <t t-if="sale_order.esg_cat_ramadan and sale_order.esg_cat_ramadan != 'none'"><dt class="col-md-3">Ramadan</dt><dd class="col-md-9"><span t-field="sale_order.esg_cat_ramadan"/><t t-if="sale_order.esg_cat_ramadan_notes">. <span t-field="sale_order.esg_cat_ramadan_notes"/></t></dd></t>
+                    <t t-if="sale_order.esg_cat_mobilisation_amount"><dt class="col-md-3">Mobilisation (one-off)</dt><dd class="col-md-9"><span t-field="sale_order.esg_cat_mobilisation_amount" t-options="{'widget': 'monetary', 'display_currency': sale_order.currency_id}"/><t t-if="sale_order.esg_cat_mobilisation_scope">: <span t-field="sale_order.esg_cat_mobilisation_scope"/></t><t t-if="sale_order.esg_cat_equipment_owner">. Equipment: <span t-field="sale_order.esg_cat_equipment_owner"/></t></dd></t>
+                </dl>
+            </section>
+
+            <section class="esg-offer-section" t-if="sale_order.esg_cat_extra_ids">
+                <h5>Additional services on request</h5>
+                <table class="table table-sm table-bordered mb-0">
+                    <thead><tr><th>Service</th><th>Unit</th><th class="text-end">Rate</th><th>Note</th></tr></thead>
+                    <tbody><tr t-foreach="sale_order.esg_cat_extra_ids" t-as="extra">
+                        <td><span t-field="extra.name"/></td><td><span t-field="extra.unit"/></td>
+                        <td class="text-end"><span t-field="extra.rate" t-options="{'widget': 'monetary', 'display_currency': sale_order.currency_id}"/></td><td><span t-field="extra.notes"/></td>
+                    </tr></tbody>
+                </table>
+            </section>
+
+            <section class="esg-offer-section" t-if="sale_order.esg_cat_sla_ids">
+                <h5>Service levels</h5>
+                <table class="table table-sm table-bordered mb-0">
+                    <thead><tr><th>Measure</th><th>Target</th><th>Remedy</th></tr></thead>
+                    <tbody><tr t-foreach="sale_order.esg_cat_sla_ids" t-as="sla">
+                        <td><span t-field="sla.name"/></td><td><span t-field="sla.target"/></td><td><span t-field="sla.penalty"/></td>
+                    </tr></tbody>
+                </table>
+            </section>
+
+            <section class="esg-offer-section" t-if="sale_order.esg_cat_certificate_ids">
+                <h5>Certifications</h5>
+                <ul class="mb-0"><li t-foreach="sale_order.esg_cat_certificate_ids" t-as="cert"><span t-field="cert.name"/><t t-if="cert.authority">, <span t-field="cert.authority"/></t><t t-if="cert.valid_until"> (valid until <span t-field="cert.valid_until"/>)</t></li></ul>
+            </section>
+
+            <section class="esg-offer-section" t-if="esg_event">
+                <h5>Booking terms</h5>
+                <dl class="esg-offer-terms row mb-0">
+                    <t t-if="sale_order.esg_advance_required"><dt class="col-md-3">Advance</dt><dd class="col-md-9"><t t-out="'%g' % sale_order.esg_advance_percent"/>% of the quotation total on confirmation secures the date<t t-if="sale_order.esg_advance_due"> (<span t-field="sale_order.esg_advance_due" t-options="{'widget': 'monetary', 'display_currency': sale_order.currency_id}"/>)</t>; the balance is invoiced after the event.</dd></t>
+                    <t t-if="sale_order.esg_evt_headcount_lock_hours"><dt class="col-md-3">Final headcount</dt><dd class="col-md-9">Confirmed <t t-out="sale_order.esg_evt_headcount_lock_hours"/> hours before the event; the confirmed count is billed even if fewer guests attend.</dd></t>
+                    <t t-if="sale_order.esg_evt_cancellation_terms"><dt class="col-md-3">Cancellation</dt><dd class="col-md-9" style="white-space:pre-line"><span t-field="sale_order.esg_evt_cancellation_terms"/></dd></t>
+                </dl>
+            </section>
+
+            <section class="esg-offer-section">
+                <h5>Caterer and customer responsibilities</h5>
+                <dl class="esg-offer-terms row mb-0">
+                    <t t-if="offer_company.esg_catering_caterer_obligations"><dt class="col-md-3">Caterer obligations</dt><dd class="col-md-9" style="white-space:pre-line"><span t-field="offer_company.esg_catering_caterer_obligations"/></dd></t>
+                    <t t-if="offer_company.esg_catering_client_obligations"><dt class="col-md-3">Customer obligations</dt><dd class="col-md-9" style="white-space:pre-line"><span t-field="offer_company.esg_catering_client_obligations"/></dd></t>
+                </dl>
+            </section>
+
+            <section class="esg-offer-section">
+                <h5>Commercial terms</h5>
+                <dl class="esg-offer-terms row mb-0">
+                    <t t-foreach="[('Billing basis', not esg_event and offer_company.esg_catering_billing_terms), ('Packaging and extra charges', offer_company.esg_catering_packing_terms), ('Price review', not esg_event and offer_company.esg_catering_price_revision_terms), ('Special events', offer_company.esg_catering_special_events_terms), ('Payment', offer_company.esg_catering_payment_terms), ('Tax', offer_company.esg_catering_tax_terms), ('Jurisdiction / applicable law', offer_company.esg_catering_jurisdiction_terms), ('Service timeline', offer_company.esg_catering_timeline_terms)]" t-as="term">
+                        <t t-if="term[1]"><dt class="col-md-3"><span t-out="term[0]"/></dt><dd class="col-md-9" style="white-space:pre-line"><span t-out="term[1]"/></dd></t>
+                    </t>
+                </dl>
+            </section>
+
+            <section class="esg-offer-section" t-if="offer_company.esg_offer_payment_methods or offer_company.esg_offer_bank_id or offer_company.esg_offer_bank_name or offer_company.esg_offer_bank_account or offer_company.esg_offer_bank_iban">
+                <h5>Payment information</h5>
+                <p t-if="offer_company.esg_offer_payment_methods"><strong>Payment method:</strong> <span t-field="offer_company.esg_offer_payment_methods"/></p>
+                <t t-set="offer_bank" t-value="offer_company.esg_offer_bank_id"/>
+                <div t-if="offer_bank"><div><strong>Account holder:</strong> <span t-field="offer_bank.partner_id.name"/></div><div t-if="offer_bank.bank_id"><strong>Bank:</strong> <span t-field="offer_bank.bank_id.name"/></div><div t-if="offer_bank.acc_number"><strong>Account / IBAN:</strong> <span t-field="offer_bank.acc_number"/></div></div>
+                <div t-else=""><div t-if="offer_company.esg_offer_bank_name"><strong>Bank:</strong> <span t-field="offer_company.esg_offer_bank_name"/></div><div t-if="offer_company.esg_offer_bank_branch"><strong>Branch:</strong> <span t-field="offer_company.esg_offer_bank_branch"/></div><div t-if="offer_company.esg_offer_bank_country"><strong>Country:</strong> <span t-field="offer_company.esg_offer_bank_country"/></div><div t-if="offer_company.esg_offer_bank_account"><strong>Account number:</strong> <span t-field="offer_company.esg_offer_bank_account"/></div><div t-if="offer_company.esg_offer_bank_iban"><strong>IBAN:</strong> <span t-field="offer_company.esg_offer_bank_iban"/></div></div>
+            </section>
+            <p t-if="offer_company.esg_offer_closing" class="mt-3" style="white-space:pre-line" t-field="offer_company.esg_offer_closing"/>
+            <p t-if="offer_company.esg_offer_signatory_name or offer_company.esg_offer_signatory_title" class="mt-3 mb-1"><strong>Best regards,</strong><br/><span t-if="offer_company.esg_offer_signatory_name" t-field="offer_company.esg_offer_signatory_name"/><br t-if="offer_company.esg_offer_signatory_title"/><span t-if="offer_company.esg_offer_signatory_title" t-field="offer_company.esg_offer_signatory_title"/></p>
+            <p t-if="offer_company.esg_offer_acceptance_text" class="esg-offer-section mt-4" style="white-space:pre-line"><strong>Customer acceptance</strong><br/><span t-field="offer_company.esg_offer_acceptance_text"/></p>
+            <p class="small text-muted">Customer acceptance and signature are completed through the quotation approval controls on this page.</p>
+        </section>
+
+        <section t-elif="offer_company.esg_portal_offer_template == 'air_import'" class="esg-commercial-offer mb-4">
+            <t t-set="offer_customer" t-value="sale_order.partner_id.commercial_partner_id"/>
+            <header class="esg-offer-header d-flex justify-content-between align-items-start gap-3">
+                <div>
+                    <img t-if="offer_company.logo and not esg_report" t-att-src="image_data_uri(offer_company.logo)" t-att-alt="offer_company.name" style="max-height:72px; max-width:220px; object-fit:contain" class="mb-2"/>
+                    <h3 class="mb-1" t-field="offer_company.name"/>
+                    <div t-if="offer_company.street or offer_company.city or offer_company.country_id" class="text-muted">
+                        <span t-if="offer_company.street" t-field="offer_company.street"/>
+                        <span t-if="offer_company.street2">, <span t-field="offer_company.street2"/></span>
+                        <span t-if="offer_company.city">, <span t-field="offer_company.city"/></span>
+                        <span t-if="offer_company.country_id">, <span t-field="offer_company.country_id"/></span>
+                    </div>
+                    <div class="text-muted">
+                        <span t-if="offer_company.phone" t-field="offer_company.phone"/>
+                        <span t-if="offer_company.phone and offer_company.email"> · </span>
+                        <span t-if="offer_company.email" t-field="offer_company.email"/>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <h4 class="mb-2">Quotation</h4>
+                    <div><strong>Quotation:</strong> <span t-field="sale_order.name"/></div>
+                    <div t-if="sale_order.esg_ref_no"><strong>Ref No:</strong> <span t-field="sale_order.esg_ref_no"/></div>
+                    <div t-if="sale_order.esg_signatory_id"><strong>From:</strong> <span t-field="sale_order.esg_signatory_id.name"/></div>
+                    <div t-if="sale_order.date_order"><strong>Date:</strong> <span t-field="sale_order.date_order" t-options="{'widget': 'datetime', 'date_only': True}"/></div>
+                    <div t-if="sale_order.esg_enquiry_reference"><strong>Enquiry No:</strong> <span t-field="sale_order.esg_enquiry_reference"/></div>
+                </div>
+            </header>
+            <p t-if="offer_company.esg_offer_greeting" class="mb-2">
+                <span t-field="offer_company.esg_offer_greeting"/>
+                <t t-if="sale_order.esg_contact_name"><span t-field="sale_order.esg_contact_name"/></t>
+                <t t-elif="sale_order.partner_id != offer_customer"><span t-field="sale_order.partner_id.name"/></t>
+                <t t-else=""><span t-field="offer_customer.name"/></t>,
+            </p>
+            <p t-if="offer_company.esg_logistics_offer_introduction" class="mb-3" style="white-space:pre-line" t-field="offer_company.esg_logistics_offer_introduction"/>
+
+            <section class="esg-offer-section">
+                <h5>Customer and contact</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <dl class="esg-offer-terms mb-0">
+                            <dt>Customer</dt><dd><span t-field="offer_customer.name"/></dd>
+                            <dt t-if="sale_order.esg_cc_partner_id">Copy to</dt><dd t-if="sale_order.esg_cc_partner_id"><span t-field="sale_order.esg_cc_partner_id.name"/></dd>
+                            <dt t-if="sale_order.esg_region">Region</dt><dd t-if="sale_order.esg_region"><span t-field="sale_order.esg_region"/></dd>
+                            <dt t-if="sale_order.esg_contact_name or sale_order.partner_id != offer_customer">Kind attention</dt>
+                            <dd t-if="sale_order.esg_contact_name or sale_order.partner_id != offer_customer"><t t-if="sale_order.esg_contact_name"><span t-field="sale_order.esg_contact_name"/></t><t t-else=""><span t-field="sale_order.partner_id.name"/></t></dd>
+                            <dt t-if="sale_order.esg_phone or sale_order.partner_id.phone">Mobile</dt><dd t-if="sale_order.esg_phone or sale_order.partner_id.phone"><t t-if="sale_order.esg_phone"><span t-field="sale_order.esg_phone"/></t><t t-else=""><span t-field="sale_order.partner_id.phone"/></t></dd>
+                            <dt t-if="sale_order.esg_email_from or sale_order.partner_id.email">Email</dt><dd t-if="sale_order.esg_email_from or sale_order.partner_id.email"><t t-if="sale_order.esg_email_from"><span t-field="sale_order.esg_email_from"/></t><t t-else=""><span t-field="sale_order.partner_id.email"/></t></dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <dl class="esg-offer-terms mb-0">
+                            <dt t-if="sale_order.user_id">Sales contact</dt><dd t-if="sale_order.user_id"><span t-field="sale_order.user_id.name"/><t t-if="sale_order.user_id.phone"> · <span t-field="sale_order.user_id.phone"/></t><t t-if="sale_order.user_id.email"> · <span t-field="sale_order.user_id.email"/></t></dd>
+                            <dt t-if="sale_order.payment_term_id">Payment term</dt><dd t-if="sale_order.payment_term_id"><span t-field="sale_order.payment_term_id"/></dd>
+                            <dt t-if="sale_order.validity_date">Validity date</dt><dd t-if="sale_order.validity_date"><span t-field="sale_order.validity_date"/></dd>
+                        </dl>
+                    </div>
+                </div>
+            </section>
+
+            <section class="esg-offer-section" t-if="offer_lines">
+                <h5>Quotation services and charges</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered esg-offer-lines mb-0">
+                        <thead><tr><th>No.</th><th>Description</th><th class="text-end">Unit price</th><th class="text-end">Quantity / calculation</th><th class="text-end">Total (<span t-field="sale_order.currency_id"/>)</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="offer_lines" t-as="line">
+                                <td><span t-out="line_index + 1"/></td>
+                                <td><span t-field="line.name" style="white-space:pre-line"/></td>
+                                <td class="text-end"><span t-field="line.price_unit" t-options="{'widget': 'monetary', 'display_currency': sale_order.currency_id}"/></td>
+                                <td class="text-end"><span t-field="line.product_uom_qty"/> <span t-field="line.product_uom_id"/></td>
+                                <td class="text-end"><span t-field="line.price_subtotal" t-options="{'widget': 'monetary', 'display_currency': sale_order.currency_id}"/></td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr><th colspan="4" class="text-end">Untaxed subtotal</th><th class="text-end"><span t-field="sale_order.amount_untaxed"/></th></tr>
+                            <tr><th colspan="4" class="text-end">Taxes</th><th class="text-end"><span t-field="sale_order.amount_tax"/></th></tr>
+                            <tr><th colspan="4" class="text-end">Net total</th><th class="text-end"><span t-field="sale_order.amount_total"/></th></tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+
+            <section class="esg-offer-section">
+                <h5>Shipment information</h5>
+                <table class="table table-sm table-bordered mb-0">
+                    <tbody>
+                        <tr t-if="sale_order.esg_logistics_carrier_line"><th>Freight forwarder / carrier line</th><td><span t-field="sale_order.esg_logistics_carrier_line"/></td></tr>
+                        <tr t-if="sale_order.esg_logistics_service"><th>Service</th><td><span t-field="sale_order.esg_logistics_service"/></td></tr>
+                        <tr t-if="sale_order.esg_logistics_commodity"><th>Commodity</th><td><span t-field="sale_order.esg_logistics_commodity"/></td></tr>
+                        <tr t-if="sale_order.esg_logistics_transport_mode"><th>Transport</th><td><span t-field="sale_order.esg_logistics_transport_mode"/></td></tr>
+                        <tr t-if="sale_order.esg_logistics_shipment_type"><th>Shipment</th><td><span t-field="sale_order.esg_logistics_shipment_type"/></td></tr>
+                        <tr t-if="sale_order.esg_logistics_volume"><th>Estimated volume</th><td><span t-field="sale_order.esg_logistics_volume"/> <span t-field="sale_order.esg_logistics_volume_uom"/></td></tr>
+                        <tr t-if="sale_order.esg_logistics_gross_weight"><th>Shipment weight</th><td><span t-field="sale_order.esg_logistics_gross_weight"/> <span t-field="sale_order.esg_logistics_weight_uom"/></td></tr>
+                        <tr t-if="sale_order.esg_logistics_chargeable_weight"><th>Chargeable weight</th><td><span t-field="sale_order.esg_logistics_chargeable_weight"/> <span t-field="sale_order.esg_logistics_chargeable_weight_uom"/></td></tr>
+                        <tr t-if="sale_order.esg_logistics_package_count"><th>Number of packages</th><td><span t-field="sale_order.esg_logistics_package_count"/></td></tr>
+                        <tr t-if="sale_order.esg_logistics_origin_address"><th>Origin address</th><td style="white-space:pre-line"><span t-field="sale_order.esg_logistics_origin_address"/></td></tr>
+                        <tr t-if="sale_order.esg_logistics_destination_address"><th>Destination address</th><td style="white-space:pre-line"><span t-field="sale_order.esg_logistics_destination_address"/></td></tr>
+                        <tr t-if="sale_order.esg_logistics_port_of_exit"><th>Port of exit</th><td><span t-field="sale_order.esg_logistics_port_of_exit"/></td></tr>
+                        <tr t-if="sale_order.esg_logistics_port_of_entry"><th>Port of entry</th><td><span t-field="sale_order.esg_logistics_port_of_entry"/></td></tr>
+                        <tr t-if="sale_order.esg_logistics_transit_time"><th>Estimated transit time</th><td><span t-field="sale_order.esg_logistics_transit_time"/></td></tr>
+                        <tr t-if="sale_order.esg_logistics_collection_from"><th>Collection from</th><td style="white-space:pre-line"><span t-field="sale_order.esg_logistics_collection_from"/></td></tr>
+                        <tr t-if="sale_order.esg_logistics_delivery_to"><th>Delivery to</th><td style="white-space:pre-line"><span t-field="sale_order.esg_logistics_delivery_to"/></td></tr>
+                        <tr t-if="sale_order.esg_logistics_incoterms"><th>Incoterms</th><td><span t-field="sale_order.esg_logistics_incoterms"/></td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="esg-offer-section" t-if="offer_company.esg_logistics_terms">
+                <h5>Terms and conditions</h5>
+                <ul class="mb-0">
+                    <li t-foreach="offer_company.esg_logistics_terms.splitlines()" t-as="term" t-if="term.strip()" t-out="term.strip()"/>
+                </ul>
+            </section>
+            <p t-if="offer_company.esg_offer_closing" class="mt-3" style="white-space:pre-line" t-field="offer_company.esg_offer_closing"/>
+            <p t-if="offer_company.esg_offer_signatory_name or offer_company.esg_offer_signatory_title" class="mt-3 mb-1">
+                <strong>Best regards,</strong><br/><span t-if="offer_company.esg_offer_signatory_name" t-field="offer_company.esg_offer_signatory_name"/><br t-if="offer_company.esg_offer_signatory_title"/><span t-if="offer_company.esg_offer_signatory_title" t-field="offer_company.esg_offer_signatory_title"/>
+            </p>
+            <p t-if="offer_company.esg_offer_acceptance_text" class="esg-offer-section mt-4" style="white-space:pre-line"><strong>Customer acceptance</strong><br/><span t-field="offer_company.esg_offer_acceptance_text"/></p>
+            <p class="small text-muted">Customer acceptance and signature are completed through the quotation approval controls on this page.</p>
+        </section>
+
+        <t t-elif="offer_company.esg_portal_offer_template == 'shipping_pda'" t-call="custom_crm_sales.shipping_pda_body"/>
+
+        <section t-else="" class="mb-4" t-if="offer_lines or sale_order.esg_contract_period or sale_order.esg_site_location">
+            <h4>Commercial Proposal</h4>
+            <div class="row mb-3">
+                <div class="col-md-6" t-if="sale_order.esg_contact_name"><strong>To:</strong> <span t-field="sale_order.esg_contact_name"/></div>
+                <div class="col-md-6" t-if="sale_order.esg_site_location"><strong>Site / Location:</strong> <span t-field="sale_order.esg_site_location"/></div>
+                <div class="col-md-6" t-if="sale_order.esg_contract_period"><strong>Contract Period:</strong> <span t-field="sale_order.esg_contract_period"/></div>
+                <div class="col-md-6" t-if="sale_order.esg_duration"><strong>Project Duration:</strong> <span t-field="sale_order.esg_duration"/> <span t-field="sale_order.esg_duration_unit"/><t t-if="sale_order.esg_duration_extendable">, extendable by mutual agreement</t></div>
+            </div>
+        </section>
+    </template>
+
+    <template id="portal_revision_history" name="Customer quotation revision history">
+        <t t-set="esg_report" t-value="esg_report or False"/>
+        <t t-set="visible_revisions" t-value="sale_order._esg_portal_visible_revisions().filtered(lambda revision: not esg_report or revision.esg_revision_number &lt;= sale_order.esg_revision_number)"/>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th>Revision</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Summary</th>
+                        <th class="text-end">Untaxed Amount</th>
+                        <th t-if="not esg_report"/>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="visible_revisions" t-as="revision">
+                        <td>
+                            <span t-field="revision.esg_revision_label"/>
+                        </td>
+                        <td>
+                            <span t-out="revision.esg_revision_created_on or revision.create_date" t-options="{'widget': 'datetime', 'date_only': True}"/>
+                        </td>
+                        <td>
+                            <t t-if="revision.esg_revision_superseded">Superseded</t>
+                            <t t-elif="revision.state == 'sale'">Accepted</t>
+                            <t t-else="">Live</t>
+                        </td>
+                        <td>
+                            <span t-out="revision.esg_revision_reason or 'Original offer'" style="white-space:pre-line"/>
+                        </td>
+                        <td class="text-end">
+                            <span t-field="revision.amount_untaxed"/>
+                        </td>
+                        <td t-if="not esg_report">
+                            <a t-att-href="revision.get_portal_url(query_string='&amp;esg_history=1')" class="btn btn-sm btn-outline-secondary">Preview
+                            </a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </template>
+
+    <template id="sale_order_portal_revision" inherit_id="sale.sale_order_portal_template" name="Quotation revisions and customer change requests">
+        <xpath expr="//div[@id='portal_sale_content']" position="before">
+            <div t-if="request.params.get('esg_change_sent') == '1'" class="alert alert-success" role="status">Your
+                change request has been received. Sales will prepare a new revision and obtain approval before sending
+                it to you.
+            </div>
+            <div t-if="request.params.get('esg_change_error') == '1'" class="alert alert-warning" role="alert">The
+                change request could not be submitted. Enter a reason of up to 4,000 characters, or contact your
+                salesperson if this offer has already been revised, accepted, or expired.
+            </div>
+            <div t-if="sale_order.esg_revision_superseded" class="alert alert-warning" role="alert">
+                <t t-set="esg_hold" t-value="sale_order.sudo()"/>
+                <h5 class="mb-1">This quotation is on hold</h5>
+                <p class="mb-1">
+                    Changes were requested<t t-if="esg_hold.esg_hold_since"> on <span t-esc="esg_hold.esg_hold_since" t-options="{'widget': 'date'}"/></t><t t-if="esg_hold.esg_hold_reason">: <em t-esc="esg_hold.esg_hold_reason"/></t>.
+                </p>
+                <p class="mb-0">It can no longer be accepted, signed or paid. A revised quotation is being prepared and
+                    will be sent to you once it is approved.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2 align-items-center mb-3 d-print-none">
+                <span class="badge text-bg-secondary" t-field="sale_order.esg_revision_label"/>
+                <a t-foreach="sale_order._esg_portal_visible_revisions()" t-as="revision" t-att-href="revision.get_portal_url(query_string='&amp;esg_history=1')" t-attf-class="btn btn-sm #{'btn-primary' if revision == sale_order else 'btn-outline-secondary'}">
+                    <span t-field="revision.esg_revision_label"/>
+                    <t t-if="not revision.esg_revision_superseded">· live</t>
+                </a>
+            </div>
+            <ul class="nav nav-tabs mb-3 d-print-none" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="esg-proposal-tab" data-bs-toggle="tab" data-bs-target="#esg-proposal" type="button" role="tab" aria-controls="esg-proposal" aria-selected="true">Quotation
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="esg-history-tab" data-bs-toggle="tab" data-bs-target="#esg-history" type="button" role="tab" aria-controls="esg-history" aria-selected="false">Revision History
+                    </button>
+                </li>
+            </ul>
+        </xpath>
+        <xpath expr="//div[@id='portal_sale_content']" position="replace">
+            <div class="tab-content" id="portal_sale_content">
+                <div class="tab-pane fade show active" id="esg-proposal" role="tabpanel" aria-labelledby="esg-proposal-tab">
+                    <t t-call="custom_crm_sales.portal_revision_details"/>
+                    <!-- sale_management's portal interaction reads this table's dataset on setup. -->
+                    <table t-if="sale_order.company_id.esg_portal_offer_template in ('manpower', 'catering', 'air_import', 'shipping_pda')"
+                           id="sales_order_table" class="d-none" hidden="hidden" aria-hidden="true"
+                           t-att-data-order-id="sale_order.id" t-att-data-token="sale_order.access_token"/>
+                    <div t-if="sale_order.esg_revision_number" class="alert alert-light border" role="status">
+                        <strong>Changes in this revision</strong>
+                        <p class="mb-1" t-field="sale_order.esg_revision_reason"/>
+                        <ul class="mb-0">
+                            <li t-foreach="sale_order._esg_revision_changes()" t-as="change" t-out="change"/>
+                        </ul>
+                    </div>
+                    <div t-if="sale_order.company_id.esg_portal_offer_template not in ('manpower', 'catering', 'air_import', 'shipping_pda')">
+                        <t t-call="#{sale_order._get_name_portal_content_view()}"/>
+                    </div>
+                </div>
+                <div class="tab-pane fade d-print-none" id="esg-history" role="tabpanel" aria-labelledby="esg-history-tab">
+                    <t t-call="custom_crm_sales.portal_revision_history"/>
+                </div>
+            </div>
+        </xpath>
+        <xpath expr="//div[@id='sale_order_sidebar_button']" position="inside">
+
+            <button t-if="sale_order._esg_customer_can_request_changes()" type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#esg-request-changes">Request for Change</button>
+        </xpath>
+        <xpath expr="//div[@id='quote_content']" position="inside">
+            <div t-if="sale_order._esg_customer_can_request_changes()" class="modal fade" id="esg-request-changes" tabindex="-1" aria-labelledby="esg-change-title" aria-hidden="true">
+                <div class="modal-dialog">
+                    <form class="modal-content" method="post" t-attf-action="/my/orders/#{sale_order.id}/request-changes">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="access_token" t-att-value="sale_order.access_token"/>
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="esg-change-title">Request Quotation Changes</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"/>
+                        </div>
+                        <div class="modal-body">
+                            <label class="form-label">What do you need?</label>
+                            <div class="d-flex flex-wrap gap-3 mb-2">
+                                <label class="form-check"><input class="form-check-input" type="radio" name="request_type" value="change" checked="checked"/> <span class="form-check-label">Changes to the offer</span></label>
+                                <label class="form-check"><input class="form-check-input" type="radio" name="request_type" value="discount"/> <span class="form-check-label">A discount</span></label>
+                            </div>
+                            <div class="input-group mb-2" style="max-width: 260px">
+                                <span class="input-group-text">Discount asked</span>
+                                <input type="number" name="discount_pct" min="0" max="100" step="0.5" class="form-control" placeholder="%"/>
+                                <span class="input-group-text">%</span>
+                            </div>
+                            <label for="esg-change-reason" class="form-label">Details</label>
+                            <textarea id="esg-change-reason" name="reason" class="form-control" rows="5" maxlength="4000" required="required" placeholder="Describe the changes you need…"/>
+                            <p class="small text-muted mt-3 mb-0">This creates a new draft revision. The current offer
+                                becomes read-only and the revised offer requires approval before it can be sent or
+                                signed.
+                            </p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Send Change Request</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </xpath>
+    </template>
+
+    <template id="report_commercial_document" name="Company commercial proposal PDF">
+        <t t-set="doc" t-value="doc.with_context(lang=doc.partner_id.lang)"/>
+        <t t-set="sale_order" t-value="doc"/>
+        <t t-set="esg_report" t-value="True"/>
+        <div class="article" t-att-data-oe-model="doc._name" t-att-data-oe-id="doc.id" t-att-data-oe-lang="doc.env.context.get('lang')">
+            <div class="page">
+                <t t-call="custom_crm_sales.portal_revision_details"/>
+                <section t-if="doc.esg_revision_number or doc.esg_revision_reason" class="mt-3" style="page-break-inside:avoid">
+                    <h4>Revision Record</h4>
+                    <p><strong t-field="doc.esg_revision_label"/></p>
+                    <p t-if="doc.esg_revision_reason" t-field="doc.esg_revision_reason"/>
+                    <ul><li t-foreach="doc._esg_revision_changes()" t-as="change" t-out="change"/></ul>
+                    <t t-call="custom_crm_sales.portal_revision_history"/>
+                </section>
+                <div t-if="doc.signature and doc.env.context.get('sale_include_signature')" class="mt-3" name="esg_signature" style="page-break-inside:avoid">
+                    <strong>Accepted and signed by customer</strong>
+                    <div><img t-att-src="image_data_uri(doc.signature)" style="max-height:3cm; max-width:7cm"/></div>
+                    <div><span t-field="doc.signed_by"/> · <span t-field="doc.signed_on" t-options="{'widget': 'datetime'}"/></div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="report_saleorder_custom_dispatch" inherit_id="sale.report_saleorder_raw" name="Company-specific quotation PDF selection">
+        <xpath expr="//t[@t-call='sale.report_saleorder_document']" position="replace">
+            <t t-if="doc.company_id.esg_portal_offer_template in ('manpower', 'catering', 'air_import', 'shipping_pda')" t-call="custom_crm_sales.report_commercial_document" t-lang="doc.partner_id.lang"/>
+            <t t-else="" t-call="sale.report_saleorder_document" t-lang="doc.partner_id.lang"/>
+        </xpath>
+    </template>
+
+    <template id="report_saleorder_revision" inherit_id="sale.report_saleorder_document" name="Printed quotation revision record">
+        <!-- Odoo attaches this same report when a portal customer signs. Custom company
+             proposals must replace the native order body, not precede it. -->
+        <xpath expr="//div[@class='page']" position="attributes">
+            <attribute name="t-if">doc.company_id.esg_portal_offer_template not in ('manpower', 'catering', 'air_import', 'shipping_pda')</attribute>
+        </xpath>
+        <xpath expr="//div[@class='page']" position="after">
+            <div class="page" t-if="doc.company_id.esg_portal_offer_template in ('manpower', 'catering', 'air_import', 'shipping_pda')">
+                <t t-set="sale_order" t-value="doc"/>
+                <t t-set="esg_report" t-value="True"/>
+                <t t-call="custom_crm_sales.portal_revision_details"/>
+                <section t-if="doc.esg_revision_number or doc.esg_revision_reason" class="mt-4" style="page-break-inside:avoid">
+                    <h4>Revision Record</h4>
+                    <p><strong t-field="doc.esg_revision_label"/></p>
+                    <p t-if="doc.esg_revision_reason" t-field="doc.esg_revision_reason"/>
+                    <ul><li t-foreach="doc._esg_revision_changes()" t-as="change" t-out="change"/></ul>
+                    <t t-call="custom_crm_sales.portal_revision_history"/>
+                </section>
+                <div t-if="doc.signature and doc.env.context.get('sale_include_signature')" class="mt-4" name="esg_signature" style="page-break-inside:avoid">
+                    <strong>Accepted and signed by customer</strong>
+                    <div><img t-att-src="image_data_uri(doc.signature)" style="max-height:4cm; max-width:8cm"/></div>
+                    <div><span t-field="doc.signed_by"/> · <span t-field="doc.signed_on" t-options="{'widget': 'datetime'}"/></div>
+                </div>
+            </div>
+        </xpath>
+        <xpath expr="//span[@name='order_note']" position="before">
+            <section t-if="doc.esg_revision_number or doc.esg_revision_reason" class="mt-4" style="page-break-inside:avoid">
+                <h4>Revision Record</h4>
+                <p>
+                    <strong t-field="doc.esg_revision_label"/>
+                    <t t-if="doc.esg_revision_superseded">— Superseded; cannot be accepted</t>
+                </p>
+                <p t-if="doc.esg_revision_reason" t-field="doc.esg_revision_reason"/>
+                <ul>
+                    <li t-foreach="doc._esg_revision_changes()" t-as="change" t-out="change"/>
+                </ul>
+                <t t-call="custom_crm_sales.portal_revision_history"/>
+            </section>
+        </xpath>
+    </template>
+</odoo>

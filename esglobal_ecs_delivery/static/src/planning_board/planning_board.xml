@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="esglobal_ecs_delivery.PlanningBoard">
+        <div class="o_action o_ecs_board h-100 overflow-auto">
+            <t t-set="d" t-value="state.data"/>
+            <div class="o_ecs_wrap" t-if="d">
+                <!-- Header -->
+                <div class="o_ecs_head">
+                    <div>
+                        <div class="o_ecs_crumb"><t t-esc="d.company"/> · Industrial &amp; Event Catering</div>
+                        <h1 class="o_ecs_title">Delivery Planning</h1>
+                    </div>
+                    <div class="o_ecs_tools">
+                        <label class="o_ecs_field">Client
+                            <select class="form-select" t-on-change="onClient">
+                                <option value="" t-att-selected="!state.partnerId">All clients</option>
+                                <t t-foreach="d.clients" t-as="c" t-key="c.id">
+                                    <option t-att-value="c.id" t-att-selected="state.partnerId == c.id" t-esc="c.name"/>
+                                </t>
+                            </select>
+                        </label>
+                        <label class="o_ecs_field">Meal
+                            <select class="form-select" t-on-change="onMeal">
+                                <option value="" t-att-selected="!state.meal">All meals</option>
+                                <t t-foreach="d.meals" t-as="m" t-key="m.code">
+                                    <option t-att-value="m.code" t-att-selected="state.meal == m.code" t-esc="m.name"/>
+                                </t>
+                            </select>
+                        </label>
+                        <button class="btn btn-secondary" t-on-click="openList">Mandates list</button>
+                        <button class="btn btn-primary" t-on-click="openPlan">
+                            <t t-if="d.plan">Open production plan</t><t t-else="">Create production plan</t>
+                            <span class="small ms-1">(<t t-esc="d.anchor"/>)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Flow -->
+                <div class="o_ecs_flow">
+                    <span class="o_ecs_flow_label">Flow</span>
+                    <span class="o_ecs_pill done">1 Order confirmed</span><span class="o_ecs_arrow">→</span>
+                    <span class="o_ecs_pill done">2 Contract baseline</span><span class="o_ecs_arrow">→</span>
+                    <span class="o_ecs_pill now">3 Client confirms daily numbers</span><span class="o_ecs_arrow">→</span>
+                    <span class="o_ecs_pill fc">4 Production &amp; purchasing</span><span class="o_ecs_arrow">→</span>
+                    <span class="o_ecs_pill fc">5 Dispatch, QC, signature</span><span class="o_ecs_arrow">→</span>
+                    <span class="o_ecs_pill fc">6 Adjustments approved</span><span class="o_ecs_arrow">→</span>
+                    <span class="o_ecs_pill fc">7 Monthly invoice</span>
+                </div>
+
+                <!-- KPIs -->
+                <div class="o_ecs_kpis">
+                    <div class="o_ecs_kpi" role="button" tabindex="0" t-on-click="() => this.openKpi('meals')"><div class="o_ecs_kpi_l">Meals in view <i class="fa fa-angle-right"/></div>
+                        <div class="o_ecs_kpi_v"><t t-esc="fmt(d.kpis.meals)"/></div>
+                        <div class="o_ecs_kpi_n"><t t-esc="d.label"/> · <t t-esc="d.kpis.sites"/> delivery point(s)</div></div>
+                    <div class="o_ecs_kpi" role="button" tabindex="0" t-on-click="() => this.openKpi('confirmed')"><div class="o_ecs_kpi_l">Confirmed <i class="fa fa-angle-right"/></div>
+                        <div class="o_ecs_kpi_v"><t t-esc="d.kpis.confirmed"/> / <t t-esc="d.kpis.lines"/></div>
+                        <div class="o_ecs_kpi_n">The rest confirm at the contract number after the cut-off</div></div>
+                    <div class="o_ecs_kpi" role="button" tabindex="0" t-on-click="() => this.openKpi('changed')"><div class="o_ecs_kpi_l">Changed vs contract <i class="fa fa-angle-right"/></div>
+                        <div class="o_ecs_kpi_v o_ecs_warn"><t t-esc="d.kpis.changed"/> line(s)</div>
+                        <div class="o_ecs_kpi_n">Net <t t-esc="signed(d.kpis.net)"/> meals</div></div>
+                    <div class="o_ecs_kpi" role="button" tabindex="0" t-on-click="() => this.openKpi('events')"><div class="o_ecs_kpi_l">Events <i class="fa fa-angle-right"/></div>
+                        <div class="o_ecs_kpi_v"><t t-esc="d.kpis.events"/></div>
+                        <div class="o_ecs_kpi_n">One-day services from sales orders</div></div>
+                </div>
+
+                <div class="o_ecs_body">
+                    <div class="o_ecs_main">
+                        <!-- Toolbar -->
+                        <div class="o_ecs_toolbar">
+                            <div class="o_ecs_tabs" role="tablist">
+                                <button t-att-class="'o_ecs_tab' + (d.view == 'month' ? ' on' : '')" t-on-click="() => this.setView('month')">Month</button>
+                                <button t-att-class="'o_ecs_tab' + (d.view == 'week' ? ' on' : '')" t-on-click="() => this.setView('week')">Week</button>
+                                <button t-att-class="'o_ecs_tab' + (d.view == 'day' ? ' on' : '')" t-on-click="() => this.setView('day')">Day</button>
+                            </div>
+                            <div class="o_ecs_nav">
+                                <button class="btn btn-light" t-on-click="() => this.move('prev')" aria-label="Previous"><i class="fa fa-chevron-left"/></button>
+                                <button class="btn btn-light" t-on-click="() => this.move('today')">Today</button>
+                                <button class="btn btn-light" t-on-click="() => this.move('next')" aria-label="Next"><i class="fa fa-chevron-right"/></button>
+                                <span class="o_ecs_range"><t t-esc="d.label"/></span>
+                            </div>
+                            <div class="o_ecs_legend">
+                                <span class="o_ecs_pill done">Delivered</span>
+                                <span class="o_ecs_pill prod">In production</span>
+                                <span class="o_ecs_pill conf">Confirmed</span>
+                                <span class="o_ecs_pill chg">Changed by client</span>
+                                <span class="o_ecs_pill fc">Waiting client</span>
+                                <span class="o_ecs_pill cx">Cancelled</span>
+                            </div>
+                        </div>
+
+                        <!-- Month -->
+                        <t t-if="d.view == 'month'">
+                            <div class="o_ecs_month">
+                                <t t-foreach="['Mon','Tue','Wed','Thu','Fri','Sat','Sun']" t-as="w" t-key="w">
+                                    <div class="o_ecs_wd" t-esc="w"/>
+                                </t>
+                                <t t-foreach="d.month" t-as="c" t-key="c.date">
+                                    <button t-att-class="'o_ecs_cell' + (c.in_month ? '' : ' out') + (c.is_today ? ' today' : '')"
+                                            t-on-click="() => this.openDay(c.date)">
+                                        <div class="o_ecs_cell_top">
+                                            <span class="o_ecs_num" t-esc="c.day"/>
+                                            <span t-if="c.has_event" class="o_ecs_pill chg">Event</span>
+                                            <span t-elif="c.changed" class="o_ecs_dot" title="Changed by client"/>
+                                        </div>
+                                        <t t-if="c.total">
+                                            <div class="o_ecs_cell_total"><t t-esc="fmt(c.total)"/></div>
+                                            <div class="o_ecs_cell_split" t-esc="c.split"/>
+                                            <span t-att-class="'o_ecs_pill ' + c.tone" t-esc="c.status"/>
+                                        </t>
+                                    </button>
+                                </t>
+                            </div>
+                            <div class="o_ecs_hint">Each day shows meals for all delivery points (B breakfast · L lunch · D dinner · E event). Click a day to open it.</div>
+                        </t>
+
+                        <!-- Week -->
+                        <t t-if="d.view == 'week'">
+                            <div class="o_ecs_scroll">
+                                <table class="o_ecs_grid">
+                                    <thead>
+                                        <tr>
+                                            <th class="l">Client · delivery point · meal</th>
+                                            <t t-foreach="d.days" t-as="day" t-key="day.date">
+                                                <th t-att-class="day.is_today ? 'today' : ''">
+                                                    <button class="o_ecs_daybtn" t-on-click="() => this.openDay(day.date)">
+                                                        <t t-esc="day.weekday"/> <t t-esc="day.label"/>
+                                                    </button>
+                                                    <div class="o_ecs_daystate" t-esc="day.status"/>
+                                                </th>
+                                            </t>
+                                            <th>Week</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-if="!d.groups.length">
+                                            <tr><td t-att-colspan="d.days.length + 2" class="o_ecs_empty">No meals planned in this week.</td></tr>
+                                        </t>
+                                        <t t-foreach="d.groups" t-as="g" t-key="g.order_id">
+                                            <tr class="o_ecs_client">
+                                                <td t-att-colspan="d.days.length + 2">
+                                                    <a href="#" t-on-click.prevent="() => this.openRecord('sale.order', g.order_id)" t-esc="g.client"/>
+                                                    <span class="o_ecs_muted"> · <t t-esc="g.order"/> · <t t-esc="g.kind == 'event' ? 'Event' : 'Industrial'"/></span>
+                                                </td>
+                                            </tr>
+                                            <t t-foreach="g.sites" t-as="s" t-key="s.name">
+                                                <tr class="o_ecs_site"><td t-att-colspan="d.days.length + 2" t-esc="s.name"/></tr>
+                                                <t t-foreach="s.rows" t-as="r" t-key="r.meal">
+                                                    <tr>
+                                                        <td class="l"><t t-esc="r.meal"/><span t-if="r.window" class="o_ecs_muted"> · <t t-esc="r.window"/></span></td>
+                                                        <t t-foreach="r.cells" t-as="cell" t-key="cell_index">
+                                                            <td t-att-class="(cell.is_today ? 'today ' : '') + (cell.id ? 'o_ecs_q ' + cell.tone + (cell.changed ? ' chg' : '') : '')"
+                                                                t-att-title="cell.id ? cell.state + (cell.changed ? ' · contract ' + cell.baseline : '') : ''"
+                                                                t-on-click="() => this.openMandate(cell.id)">
+                                                                <t t-if="cell.id" t-esc="fmt(cell.qty)"/>
+                                                            </td>
+                                                        </t>
+                                                        <td class="o_ecs_sum" t-esc="fmt(r.total)"/>
+                                                    </tr>
+                                                </t>
+                                            </t>
+                                        </t>
+                                        <tr class="o_ecs_total">
+                                            <td class="l">All delivery points</td>
+                                            <t t-foreach="d.totals" t-as="t" t-key="t_index">
+                                                <td t-esc="fmt(t)"/>
+                                            </t>
+                                            <td t-esc="fmt(d.grand_total)"/>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="o_ecs_hint">Click a number to see or change it. Orange cells were changed by the client against the contract number; the outlined column is today.</div>
+                        </t>
+
+                        <!-- Day -->
+                        <t t-if="d.view == 'day'">
+                            <div class="o_ecs_dayactions">
+                                <button class="btn btn-secondary" t-on-click="() => this.confirmDay()">Confirm waiting lines at contract numbers</button>
+                            </div>
+                            <div class="o_ecs_scroll">
+                                <table class="o_ecs_grid o_ecs_daygrid">
+                                    <thead><tr><th class="l">Meal</th><th class="l">Client</th><th class="l">Delivery point</th>
+                                        <th>Meals</th><th class="l">Source</th><th class="l">Window</th><th class="l">Delivery note</th><th class="l">Status</th></tr></thead>
+                                    <tbody>
+                                        <t t-if="!d.day_rows.length">
+                                            <tr><td colspan="8" class="o_ecs_empty">No meals planned for this day.</td></tr>
+                                        </t>
+                                        <t t-foreach="d.day_rows" t-as="m" t-key="m.id">
+                                            <tr>
+                                                <td class="l" t-esc="m.meal"/>
+                                                <td class="l" t-esc="m.client"/>
+                                                <td class="l" t-esc="m.site"/>
+                                                <td t-att-class="'o_ecs_q ' + m.tone + (m.changed ? ' chg' : '')" t-on-click="() => this.openMandate(m.id)">
+                                                    <t t-esc="fmt(m.qty)"/>
+                                                </td>
+                                                <td class="l"><t t-esc="m.source"/><span t-if="m.changed" class="o_ecs_muted"> (contract <t t-esc="m.baseline"/>)</span></td>
+                                                <td class="l" t-esc="m.window"/>
+                                                <td class="l">
+                                                    <a t-if="m.note_id" href="#" t-on-click.prevent="() => this.openRecord('ecs.delivery.note', m.note_id)">
+                                                        <t t-esc="m.note"/> · <t t-esc="m.note_state"/>
+                                                    </a>
+                                                    <span t-else="" class="o_ecs_muted">—</span>
+                                                </td>
+                                                <td class="l"><span t-att-class="'o_ecs_pill ' + m.tone" t-esc="m.state"/></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </t>
+                    </div>
+
+                    <!-- Side panel -->
+                    <div class="o_ecs_side">
+                        <div class="o_ecs_card">
+                            <button class="o_ecs_card_t o_ecs_linkhead" t-on-click="openOrders">Confirmed orders feeding the plan <i class="fa fa-angle-right"/></button>
+                            <t t-if="!d.orders.length"><div class="o_ecs_muted">None in this range.</div></t>
+                            <t t-foreach="d.orders" t-as="o" t-key="o.id">
+                                <button class="o_ecs_order" t-on-click="() => this.openRecord('sale.order', o.id)">
+                                    <div class="o_ecs_order_h">
+                                        <span class="fw-bold" t-esc="o.client"/>
+                                        <span t-att-class="'o_ecs_pill ' + (o.kind == 'event' ? 'chg' : 'conf')" t-esc="o.doc"/>
+                                    </div>
+                                    <div class="o_ecs_muted"><t t-esc="o.name"/> · <t t-esc="o.kind == 'event' ? 'Event' : 'Industrial'"/> · <t t-esc="o.baseline"/></div>
+                                    <div t-if="o.held" class="o_ecs_held">Held from production until the advance is confirmed</div>
+                                </button>
+                            </t>
+                        </div>
+                        <div class="o_ecs_card">
+                            <button class="o_ecs_card_t o_ecs_linkhead" t-on-click="() => this.openKpi('waiting')">Open for client changes <i class="fa fa-angle-right"/></button>
+                            <div class="o_ecs_muted mb-2">Confirmed at the order number; the client can still raise or lower it until the cut-off.</div>
+                            <t t-if="!d.waiting.length"><div class="o_ecs_muted">Nothing waiting for the next two days.</div></t>
+                            <t t-foreach="d.waiting" t-as="w" t-key="w_index">
+                                <div class="o_ecs_wait">
+                                    <span><t t-esc="w.client"/> · <t t-esc="w.date"/> · <t t-esc="w.count"/> line(s)</span>
+                                    <span class="o_ecs_pill fc">Cut-off <t t-esc="w.cutoff"/></span>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

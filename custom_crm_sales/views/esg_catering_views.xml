@@ -1,0 +1,922 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <!-- Standard menus belong to the catering company that wrote them. -->
+  <record id="esg_catering_menu_company_rule" model="ir.rule">
+    <field name="name">Catering menu: own companies</field>
+    <field name="model_id" ref="model_esg_catering_menu"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+  </record>
+
+  <record id="esg_catering_menu_line_list" model="ir.ui.view">
+    <field name="name">esg.catering.menu.line.list</field>
+    <field name="model">esg.catering.menu.line</field>
+    <field name="arch" type="xml">
+      <list editable="bottom" limit="200">
+        <field name="day" optional="hide"/>
+        <field name="cycle_week"/>
+        <field name="dow"/>
+        <field name="repeats_in" optional="show"/>
+        <field name="meal"/>
+        <field name="course_id" options="{'no_create': True}"/>
+        <field name="dish_id" width="240px" context="{'default_course_id': course_id}"/>
+        <field name="dish" optional="hide"/>
+        <field name="cuisine_id" optional="show" options="{'no_quick_create': True}"/>
+        <field name="is_veg"/>
+        <field name="portion" optional="show"/>
+        <field name="sampled" optional="show"/>
+        <field name="feedback" column_invisible="1"/>
+        <field name="feedback_id" optional="show" width="220px" string="Feedback"
+               decoration-success="feedback == 'approved'" decoration-warning="feedback == 'change'"
+               decoration-danger="feedback == 'rejected'" decoration-bf="feedback"/>
+        <field name="feedback_note" optional="show"/>
+        <field name="custom_note" optional="show"/>
+        <field name="serving_share" optional="hide"/>
+        <field name="score_taste" optional="hide"/>
+        <field name="score_portion" optional="hide"/>
+        <field name="score_presentation" optional="hide"/>
+        <field name="score_temperature" optional="hide"/>
+        <field name="score" optional="show"/>
+        <field name="calories" optional="hide"/>
+        <field name="allergens" optional="hide"/>
+        <field name="diet" optional="hide"/>
+      </list>
+    </field>
+  </record>
+
+  <!-- Opportunity: the three steps between enquiry and quotation. -->
+  <record id="crm_lead_view_form_esg_catering" model="ir.ui.view">
+    <field name="name">crm.lead.form.esg.catering</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+    <!-- After the layout view (150), which reorders the notebook pages. -->
+    <field name="priority">200</field>
+    <field name="arch" type="xml">
+      <!-- Before Service Required &amp; BOQ: requirements are gathered before anything is costed. -->
+      <xpath expr="//page[@name='esg_manpower']" position="before">
+        <page string="Catering Requirements" name="esg_catering" invisible="not esg_is_catering or type == 'lead'">
+          <field name="esg_is_catering" invisible="1"/>
+          <field name="esg_cat_mode" invisible="1"/>
+          <field name="esg_cat_done_requirements" invisible="1"/>
+          <field name="esg_cat_done_proposal" invisible="1"/>
+          <field name="esg_cat_done_sampling" invisible="1"/>
+          <field name="esg_prequote_started" invisible="1"/>
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <span>Pre-quote checks: <strong><field name="esg_prequote_progress" class="oe_inline" readonly="1"/></strong></span>
+            <field name="esg_prequote_status" widget="badge" readonly="1"
+                   decoration-success="esg_prequote_status == 'done'" decoration-warning="esg_prequote_status == 'changed'"/>
+            <button name="action_esg_start_prequote" type="object" string="Register Enquiry &amp; Start Checks"
+                    class="btn-primary btn-sm" invisible="esg_prequote_started"/>
+          </div>
+          <div class="alert alert-warning py-2" role="alert" invisible="esg_prequote_status != 'changed'">
+            The requirement sheet changed after a step was completed, so the checks must be done again.
+            <button name="action_esg_restart_prequote" type="object" string="Relaunch Checks" class="btn-link p-0 ms-1"
+                    confirm="Relaunch the checks? Completed results stay in the history."/>
+          </div>
+
+          <!-- Event Catering: event brief, then venue check and menu proposal. -->
+          <div invisible="esg_cat_mode != 'event'">
+            <div class="border-bottom pb-1 mb-2 mt-3"><div class="d-flex flex-wrap align-items-center gap-2"><span class="fw-bold text-uppercase">1 · Event brief</span><span class="badge text-bg-success text-nowrap" invisible="not esg_cat_done_requirements">Completed</span></div><div class="d-flex flex-wrap align-items-center gap-3 mt-1"><button name="action_esg_cat_step_documents" type="object" context="{'esg_step': 'requirements'}" class="btn btn-link p-0 text-nowrap" icon="fa-paperclip" string="Documents" invisible="not esg_prequote_started"/><span class="text-muted text-nowrap" invisible="not esg_prequote_started">(<field name="esg_cat_docs_requirements" class="oe_inline" readonly="1"/>)</span><button name="action_esg_cat_print_step" type="object" context="{'esg_step': 'requirements'}" class="btn btn-link p-0 text-nowrap" icon="fa-print" string="Print sheet"/><button name="action_esg_cat_esign_step" type="object" context="{'esg_step': 'requirements'}" class="btn btn-link p-0 text-nowrap" icon="fa-pencil-square-o" string="Send for e-signature" invisible="not esg_prequote_started"/><span class="badge rounded-pill text-bg-info" invisible="not esg_cat_esign_requirements"><field name="esg_cat_esign_requirements" class="oe_inline" readonly="1"/></span></div></div>
+            <!-- What the client's menu already gave us, then what is left for the team to fill. -->
+            <div class="border rounded p-3 mb-3" invisible="not esg_menu_current_id">
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <i class="fa fa-cutlery"/>
+                <span class="fw-bold">From the client's menu</span>
+                <field name="esg_menu_current_id" readonly="1" class="oe_inline" options="{'no_open': False}"/>
+                <field name="esg_menu_current_state" widget="badge" readonly="1" class="oe_inline"/>
+                <span class="badge text-bg-dark" invisible="not esg_menu_locked"><i class="fa fa-lock"/> Final - quotation signed</span>
+                <button name="action_esg_brief_from_menu" type="object" string="Refresh from Client Menu"
+                        icon="fa-refresh" class="btn-link ms-auto p-0"
+                        invisible="esg_menu_current_state not in ('submitted', 'applied')"/>
+              </div>
+              <field name="esg_menu_client_edit" invisible="1"/>
+              <div class="alert alert-warning py-2" role="alert" invisible="not esg_menu_change_requested_at or esg_menu_locked">
+                <strong>The client asked for a change</strong> (<field name="esg_menu_change_requested_at" readonly="1" class="oe_inline"/>):
+                <field name="esg_menu_change_request" readonly="1" class="d-block"/>
+              </div>
+              <div class="alert alert-info py-2" role="status" invisible="not esg_menu_client_edit">
+                The client's link is open for changes; it locks again when they resubmit.
+              </div>
+              <field name="esg_client_menu_dishes_html" nolabel="1" readonly="1" invisible="not esg_client_menu_dishes_html"/>
+              <div class="d-flex flex-wrap gap-2 mt-2">
+                <button name="action_esg_open_menu_proposal" type="object" string="Open Menu Proposal" icon="fa-external-link" class="btn-secondary btn-sm"/>
+                <button name="action_esg_menu_edit_backend" type="object" string="Edit Menu" icon="fa-pencil" class="btn-secondary btn-sm"
+                        invisible="esg_menu_current_state not in ('submitted', 'applied') or esg_menu_locked"/>
+                <button name="action_esg_menu_allow_client_edit" type="object" string="Allow Client to Edit" icon="fa-unlock" class="btn-secondary btn-sm"
+                        invisible="esg_menu_current_state not in ('submitted', 'applied') or esg_menu_locked or esg_menu_client_edit"/>
+                <button name="action_esg_menu_lock_client" type="object" string="Lock for Client" icon="fa-lock" class="btn-secondary btn-sm"
+                        invisible="not esg_menu_client_edit"/>
+                <button name="action_esg_apply_client_menu" type="object" string="Apply to Enquiry" icon="fa-check" class="btn-primary btn-sm"
+                        invisible="esg_menu_current_state != 'submitted' or esg_menu_locked"/>
+              </div>
+              <div class="text-muted small mt-2">Menu, dietary notes, guests and pricing basis below are filled from this menu. Edit them if needed: your text is kept when the menu changes. The client's menu is locked once submitted; change it with Edit Menu, or Allow Client to Edit.</div>
+            </div>
+            <div class="alert alert-warning py-2" role="status" invisible="not esg_evt_brief_missing">
+              <i class="fa fa-pencil"/> <strong>Still to fill:</strong> <field name="esg_evt_brief_missing" readonly="1" class="oe_inline"/>
+            </div>
+            <div class="alert alert-success py-2" role="status" invisible="esg_evt_brief_missing">
+              <i class="fa fa-check"/> The event brief is complete.
+            </div>
+            <group>
+              <group string="Event">
+                <field name="esg_evt_date" required="0"/>
+                <field name="esg_evt_venue" placeholder="Hall, hotel or client premises"/>
+                <field name="esg_evt_guests"/>
+                <field name="esg_evt_style" widget="radio" options="{'horizontal': true}"/>
+              </group>
+              <group string="Quotation">
+                <field name="esg_evt_pricing" widget="radio" options="{'horizontal': true}" readonly="esg_rate_fixed"/>
+                <field name="esg_evt_layout" widget="radio" options="{'horizontal': true}" readonly="esg_rate_fixed"/>
+                <field name="esg_evt_headcount_lock_hours"/>
+                <field name="esg_evt_cancellation_term_id" string="Cancellation Terms" options="{'no_quick_create': True}"/>
+                <field name="esg_evt_cancellation_terms" string="Wording on Quotation" placeholder="Filled from the selected terms; adjust for this client if agreed."/>
+              </group>
+            </group>
+            <group string="Menu and dietary (from the client's menu)">
+              <field name="esg_evt_menu_preference" placeholder="Filled when the client's menu is applied; or describe it: Arabic and continental mix, live grill station, dessert table"/>
+              <field name="esg_cat_dietary_notes" string="Dietary and Cultural Requirements" placeholder="Halal; vegetarian and vegan covers; allergies; no pork or alcohol"/>
+            </group>
+            <group string="Operations">
+              <field name="esg_evt_staffing" placeholder="8 waiters, 2 chefs at live stations, 1 supervisor"/>
+              <field name="esg_evt_equipment" placeholder="Chafing dishes, round tables, linen, crockery"/>
+              <field name="esg_evt_transport" placeholder="2 refrigerated vans; set-up 3 hours before, clear-down 2 hours after"/>
+            </group>
+            <div class="mt-2 mb-3" invisible="esg_cat_next_event != 'requirements' or esg_cat_mode != 'event'">
+            <button name="action_esg_cat_complete_step" type="object" context="{'esg_step': 'requirements'}"
+                    class="btn-primary" icon="fa-check" string="Event brief complete"/>
+            <span class="text-muted ms-2">Completes the pre-quote check and moves the opportunity to the next stage.</span>
+          </div>
+            <div class="border-bottom pb-1 mb-2 mt-3"><div class="d-flex flex-wrap align-items-center gap-2"><span class="fw-bold text-uppercase">2 · Venue check and menu proposal</span><span class="badge text-bg-success text-nowrap" invisible="not esg_cat_done_proposal">Completed</span></div><div class="d-flex flex-wrap align-items-center gap-3 mt-1"><button name="action_esg_cat_step_documents" type="object" context="{'esg_step': 'proposal'}" class="btn btn-link p-0 text-nowrap" icon="fa-paperclip" string="Documents" invisible="not esg_prequote_started"/><span class="text-muted text-nowrap" invisible="not esg_prequote_started">(<field name="esg_cat_docs_proposal" class="oe_inline" readonly="1"/>)</span><button name="action_esg_cat_print_step" type="object" context="{'esg_step': 'proposal'}" class="btn btn-link p-0 text-nowrap" icon="fa-print" string="Print sheet"/><button name="action_esg_cat_esign_step" type="object" context="{'esg_step': 'proposal'}" class="btn btn-link p-0 text-nowrap" icon="fa-pencil-square-o" string="Send for e-signature" invisible="not esg_prequote_started"/><span class="badge rounded-pill text-bg-info" invisible="not esg_cat_esign_proposal"><field name="esg_cat_esign_proposal" class="oe_inline" readonly="1"/></span></div></div>
+            <div class="text-muted mb-2">Record what was found at the venue, then enter the proposed dishes in the Proposed menu list below (Day 1 for a single event) and complete this step under the list.</div>
+            <group>
+              <group><field name="esg_evt_venue_check_date"/><field name="esg_cat_visit_employee_ids" widget="many2many_tags" options="{'no_create': True}"/></group>
+              <group/>
+            </group>
+            <group>
+              <field name="esg_evt_venue_notes" placeholder="Access, power, water, holding area for hot boxes, set-up space, venue restrictions"/>
+            </group>
+          </div>
+
+          <div invisible="esg_cat_mode == 'event'">
+          <div class="border-bottom pb-1 mb-2 mt-3"><div class="d-flex flex-wrap align-items-center gap-2"><span class="fw-bold text-uppercase">1 · Site visit and requirement sheet</span><span class="badge text-bg-success text-nowrap" invisible="not esg_cat_done_requirements">Completed</span></div><div class="d-flex flex-wrap align-items-center gap-3 mt-1"><button name="action_esg_cat_step_documents" type="object" context="{'esg_step': 'requirements'}" class="btn btn-link p-0 text-nowrap" icon="fa-paperclip" string="Documents" invisible="not esg_prequote_started"/><span class="text-muted text-nowrap" invisible="not esg_prequote_started">(<field name="esg_cat_docs_requirements" class="oe_inline" readonly="1"/>)</span><button name="action_esg_cat_print_step" type="object" context="{'esg_step': 'requirements'}" class="btn btn-link p-0 text-nowrap" icon="fa-print" string="Print sheet"/><button name="action_esg_cat_esign_step" type="object" context="{'esg_step': 'requirements'}" class="btn btn-link p-0 text-nowrap" icon="fa-pencil-square-o" string="Send for e-signature" invisible="not esg_prequote_started"/><span class="badge rounded-pill text-bg-info" invisible="not esg_cat_esign_requirements"><field name="esg_cat_esign_requirements" class="oe_inline" readonly="1"/></span></div></div>
+          <group>
+            <group>
+              <field name="esg_cat_site_visit_date"/>
+              <field name="esg_cat_visit_employee_ids" widget="many2many_tags" options="{'no_create': True}"/>
+              <field name="esg_cat_headcount"/>
+              <field name="esg_cat_min_headcount"/>
+              <field name="esg_cat_max_headcount"/>
+              <field name="esg_cat_meal_type_ids" widget="many2many_checkboxes" options="{'no_create': True}"/>
+              <field name="esg_cat_meals_per_day"/>
+              <field name="esg_cat_menu_type"/>
+              <field name="esg_cat_cuisine_ids" widget="many2many_tags" placeholder="Indian, Arabic, Filipino"/>
+            </group>
+            <group>
+              <field name="esg_cat_kitchen" widget="radio"/>
+              <field name="esg_cat_drops_per_day" invisible="esg_cat_kitchen != 'central'"/>
+              <field name="expected_start_date" string="Contract Start"/>
+              <label for="duration" string="Contract Period"/>
+              <div class="o_row">
+                <field name="duration" class="oe_inline"/>
+                <field name="duration_unit" class="oe_inline"/>
+              </div>
+            </group>
+          </group>
+          <group>
+            <field name="esg_cat_service_notes" placeholder="Dining hall, servery, utilities, equipment, wash-up: who provides what."/>
+            <field name="esg_cat_dietary_notes" placeholder="Halal; vegetarian covers; allergies; diabetic or low-salt options."/>
+          </group>
+          <div class="fw-bold mt-3">Workforce mix <span class="text-muted fw-normal">· menus are planned from who is being fed</span>
+            <span class="badge text-bg-warning ms-2" invisible="esg_cat_mix_total == 0 or (esg_cat_mix_total &gt; 99.5 and esg_cat_mix_total &lt; 100.5)">Heads add up to <field name="esg_cat_mix_total" class="oe_inline"/> % of the headcount</span></div>
+          <field name="esg_cat_mix_ids">
+            <list editable="bottom">
+              <field name="sequence" widget="handle"/>
+              <field name="group"/>
+              <field name="heads" sum="Total heads"/>
+              <field name="share" string="Share %" readonly="1"/>
+              <field name="cuisine_id"/>
+              <field name="spice"/>
+              <field name="notes" optional="show"/>
+            </list>
+          </field>
+          <div class="fw-bold mt-3">Delivery points</div>
+          <field name="esg_cat_site_ids">
+            <list editable="bottom">
+              <field name="sequence" widget="handle"/>
+              <field name="name"/>
+              <field name="address" optional="show"/>
+              <field name="headcount"/>
+              <field name="meal_type_ids" widget="many2many_tags" options="{'no_create': True}"/>
+              <field name="drop_times"/>
+              <field name="distance_km"/>
+              <field name="notes" optional="hide"/>
+            </list>
+          </field>
+          <div class="fw-bold mt-3">Headcount ramp-up</div>
+          <field name="esg_cat_ramp_ids">
+            <list editable="bottom">
+              <field name="date_from"/>
+              <field name="headcount"/>
+              <field name="min_headcount"/>
+              <field name="notes"/>
+            </list>
+          </field>
+          <div class="mt-2 mb-3" invisible="esg_cat_next_event != 'requirements'">
+            <button name="action_esg_cat_complete_step" type="object" context="{'esg_step': 'requirements'}"
+                    class="btn-primary" icon="fa-check" string="Site visit and requirement sheet complete"/>
+            <span class="text-muted ms-2">Completes the pre-quote check and moves the opportunity to the next stage.</span>
+          </div>
+          </div>
+
+          <div invisible="esg_cat_mode == 'event'">
+            <div class="border-bottom pb-1 mb-2 mt-3"><div class="d-flex flex-wrap align-items-center gap-2"><span class="fw-bold text-uppercase">2 · Food sampling (mandatory before quoting)</span><span class="badge text-bg-success text-nowrap" invisible="not esg_cat_done_sampling">Completed</span></div><div class="d-flex flex-wrap align-items-center gap-3 mt-1"><button name="action_esg_cat_step_documents" type="object" context="{'esg_step': 'sampling'}" class="btn btn-link p-0 text-nowrap" icon="fa-paperclip" string="Documents" invisible="not esg_prequote_started"/><span class="text-muted text-nowrap" invisible="not esg_prequote_started">(<field name="esg_cat_docs_sampling" class="oe_inline" readonly="1"/>)</span><button name="action_esg_cat_print_step" type="object" context="{'esg_step': 'sampling'}" class="btn btn-link p-0 text-nowrap" icon="fa-print" string="Print sheet"/><button name="action_esg_cat_esign_step" type="object" context="{'esg_step': 'sampling'}" class="btn btn-link p-0 text-nowrap" icon="fa-pencil-square-o" string="Send for e-signature" invisible="not esg_prequote_started"/><span class="badge rounded-pill text-bg-info" invisible="not esg_cat_esign_sampling"><field name="esg_cat_esign_sampling" class="oe_inline" readonly="1"/></span></div></div>
+            <div class="text-muted mb-2">Mark each dish presented as Sampled in the menu below, record the client's feedback and score it 1 to 5 (score columns from the list's column picker). Attach the signed sampling sheet with Documents. Rejected dishes never reach the quotation.</div>
+            <group>
+              <group>
+                <field name="esg_cat_sampling_date"/>
+                <field name="esg_cat_sampling_location" placeholder="Client site"/>
+              </group>
+              <group>
+                <field name="esg_cat_sampling_attendees" placeholder="Facilities manager, 12 staff representatives"/>
+                <field name="esg_cat_sampling_score" string="Average Score (out of 5)" readonly="1"/>
+                <field name="esg_cat_menu_adjusted"/>
+              </group>
+            </group>
+            <group>
+              <field name="esg_cat_sampling_feedback"/>
+            </group>
+          </div>
+
+          <separator string="3 · Menu cycle" invisible="esg_cat_mode == 'event'"/>
+          <separator string="Proposed menu" invisible="esg_cat_mode != 'event'"/>
+          <group invisible="esg_cat_mode != 'event'">
+            <group string="Digital menu pricing (cost-plus)">
+              <field name="esg_menu_margin_percent"/>
+              <field name="esg_menu_overhead_per_guest"/>
+            </group>
+            <group string="Client menu">
+              <field name="esg_menu_show_prices"/>
+            </group>
+          </group>
+          <group>
+            <group>
+              <field name="esg_cat_menu_template_id" options="{'no_create': True}"/>
+            </group>
+            <group>
+              <field name="esg_cat_cycle_id" invisible="esg_cat_mode == 'event'" options="{'no_create': True}"/>
+              <field name="esg_cat_cycle_pattern" invisible="1"/>
+              <field name="esg_cat_cycle_days" invisible="esg_cat_mode == 'event' or esg_cat_cycle_pattern == 'weeks'"/>
+              <field name="esg_cat_service_days" invisible="esg_cat_mode == 'event'"/>
+            </group>
+          </group>
+          <button name="action_esg_load_menu_template" type="object" string="Load Menu"
+                  icon="fa-cutlery" class="btn-secondary mb-2"
+                  invisible="not esg_cat_menu_template_id"
+                  confirm="Replace this client's menu with the selected standard menu?"/>
+          <field name="esg_cat_menu_line_ids" invisible="esg_cat_mode != 'event'" context="{'tree_view_ref': 'custom_crm_sales.esg_catering_menu_line_list', 'list_view_ref': 'custom_crm_sales.esg_catering_menu_line_list'}"/>
+          <div invisible="esg_cat_mode == 'event'">
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              <button name="action_esg_menu_planner" type="object" string="Plan a Day" icon="fa-calendar-plus-o"
+                      class="btn-primary" context="{'esg_planner_mode': 'day'}" invisible="esg_cat_menu_locked"/>
+              <button name="action_esg_weekly_menu" type="object" string="Edit / Feedback by Week" icon="fa-list"
+                      class="btn-secondary"/>
+              <button name="action_esg_menu_share" type="object" string="Client Menu Planner" icon="fa-share-square-o"
+                      class="btn-secondary"/>
+              <button name="action_esg_cost_rotation" type="object" string="Cost Rotation to BOQ" icon="fa-calculator"
+                      class="btn-secondary"
+                      help="Average food cost per head of each meal over the rotation, written to that meal's BOQ line."/>
+            </div>
+            <notebook>
+              <page string="Rotation Cost" name="esg_rotation_cost" invisible="not esg_rotation_cost_html">
+                <div class="text-muted small mb-1" invisible="not esg_rotation_costed_at">
+                  Costed on <field name="esg_rotation_costed_at" class="d-inline" readonly="1"/>
+                </div>
+                <field name="esg_rotation_cost_html" nolabel="1" readonly="1"/>
+              </page>
+              <page string="Week Grid" name="esg_menu_grid">
+                <div class="d-flex align-items-center gap-2 mb-2"><span class="text-muted">Show</span>
+                  <field name="esg_cat_grid_view" nolabel="1" class="oe_inline" style="min-width: 200px"/>
+                  <field name="esg_cat_grid_week" nolabel="1" class="oe_inline" style="min-width: 120px"/>
+                  <field name="esg_cat_copy_target" invisible="1"/>
+                  <span class="ms-auto text-muted" invisible="esg_cat_copy_target">Pick a week to copy a menu into it</span>
+                  <span class="ms-auto text-muted" invisible="not esg_cat_copy_target">Copy from</span>
+                  <field name="esg_cat_copy_from" nolabel="1" class="oe_inline" style="min-width: 100px"
+                         invisible="not esg_cat_copy_target"/>
+                  <button name="action_esg_copy_into_week" type="object" icon="fa-files-o" class="btn-secondary"
+                          string="into this week" invisible="not esg_cat_copy_target or esg_cat_menu_locked"
+                          confirm="The dishes of this week are replaced by the copy. Continue?"/></div>
+                <field name="esg_cat_menu_grid" nolabel="1" readonly="1"/>
+              </page>
+              <page string="Day Menus" name="esg_menu_slots">
+                <div class="text-muted small mb-2">One row per menu week, day and meal: type the dishes as tags. Use Edit / Feedback by Week for portions, tasting feedback and scores.</div>
+                <field name="esg_cat_menu_locked" invisible="1"/>
+                <div class="alert alert-info py-2" invisible="not esg_cat_menu_locked"><i class="fa fa-lock"/> The menu planner is closed: the menu is final here. Changes are made week by week from the week plan (menu change request), or reopen the planner (Open to Client) to edit.</div>
+                <field name="esg_cat_slot_ids" nolabel="1" readonly="esg_cat_menu_locked">
+                  <list editable="bottom" create="0" delete="0">
+                    <field name="cycle_week" readonly="1"/>
+                    <field name="weekday" readonly="1"/>
+                    <field name="meal_label" readonly="1"/>
+                    <field name="company_id" column_invisible="1"/>
+                    <field name="dish_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    <field name="dish_count" readonly="1"/>
+                  </list>
+                </field>
+              </page>
+              <page string="Dish Details" name="esg_menu_lines">
+                <field name="esg_cat_menu_line_ids" context="{'list_view_ref': 'custom_crm_sales.esg_catering_menu_line_list'}"/>
+              </page>
+            </notebook>
+          </div>
+          <field name="esg_cat_next_event" invisible="1"/>
+          <div class="mt-2 mb-3" invisible="esg_cat_next_event != 'proposal' or esg_cat_mode != 'event'">
+            <button name="action_esg_cat_complete_step" type="object" context="{'esg_step': 'proposal'}"
+                    class="btn-primary" icon="fa-check" string="Venue check and menu proposal complete"/>
+            <span class="text-muted ms-2">Completes the pre-quote check and moves the opportunity to the next stage.</span>
+          </div>
+          <div invisible="esg_cat_mode != 'event'">
+            <div class="border-bottom pb-1 mb-2 mt-3"><div class="d-flex flex-wrap align-items-center gap-2"><span class="fw-bold text-uppercase">3 · Tasting session (mandatory before quoting)</span><span class="badge text-bg-success text-nowrap" invisible="not esg_cat_done_sampling">Completed</span></div><div class="d-flex flex-wrap align-items-center gap-3 mt-1"><button name="action_esg_cat_step_documents" type="object" context="{'esg_step': 'sampling'}" class="btn btn-link p-0 text-nowrap" icon="fa-paperclip" string="Documents" invisible="not esg_prequote_started"/><span class="text-muted text-nowrap" invisible="not esg_prequote_started">(<field name="esg_cat_docs_sampling" class="oe_inline" readonly="1"/>)</span><button name="action_esg_cat_print_step" type="object" context="{'esg_step': 'sampling'}" class="btn btn-link p-0 text-nowrap" icon="fa-print" string="Print sheet"/><button name="action_esg_cat_esign_step" type="object" context="{'esg_step': 'sampling'}" class="btn btn-link p-0 text-nowrap" icon="fa-pencil-square-o" string="Send for e-signature" invisible="not esg_prequote_started"/><span class="badge rounded-pill text-bg-info" invisible="not esg_cat_esign_sampling"><field name="esg_cat_esign_sampling" class="oe_inline" readonly="1"/></span></div></div>
+            <div class="text-muted mb-2">Hold the tasting, then in the menu above mark each dish tasted as Sampled with the client's feedback (Approved, Change requested, Rejected). Attach the signed tasting sheet with Documents. Rejected dishes never reach the quotation.</div>
+            <group>
+              <group>
+                <field name="esg_cat_sampling_date"/>
+                <field name="esg_cat_sampling_location" placeholder="Client site"/>
+              </group>
+              <group>
+                <field name="esg_cat_sampling_attendees" placeholder="Facilities manager, 12 staff representatives"/>
+                <field name="esg_cat_sampling_score" string="Average Score (out of 5)" readonly="1"/>
+                <field name="esg_cat_menu_adjusted"/>
+              </group>
+            </group>
+            <group>
+              <field name="esg_cat_sampling_feedback"/>
+            </group>
+          </div>
+          <div class="mt-2 mb-3" invisible="esg_cat_next_event != 'sampling' or esg_cat_mode != 'event'">
+            <button name="action_esg_cat_complete_step" type="object" context="{'esg_step': 'sampling'}"
+                    class="btn-primary" icon="fa-check" string="Tasting complete"/>
+            <span class="text-muted ms-2">Completes the pre-quote check and moves the opportunity to the next stage.</span>
+          </div>
+          <div class="mt-2 mb-3" invisible="esg_cat_next_event != 'sampling' or esg_cat_mode == 'event'">
+            <button name="action_esg_cat_complete_step" type="object" context="{'esg_step': 'sampling'}"
+                    class="btn-primary" icon="fa-check" string="Food sampling complete"/>
+            <span class="text-muted ms-2">Completes the pre-quote check and moves the opportunity to the next stage.</span>
+          </div>
+        </page>
+        <page string="Catering Terms" name="esg_catering_terms" invisible="not esg_is_catering or type == 'lead'">
+          <div invisible="esg_cat_mode == 'event'">
+          <separator string="Mandate and billing"/>
+          <group>
+            <group>
+              <field name="esg_cat_mandate_cutoff" placeholder="16:00 the day before"/>
+              <field name="esg_cat_mandate_tolerance"/>
+            </group>
+            <group>
+              <field name="esg_cat_billing_rule"/>
+              <field name="esg_cat_days_per_month"/>
+            </group>
+          </group>
+          <separator string="Ramadan and additional services"/>
+          <group>
+            <group><field name="esg_cat_ramadan"/></group>
+            <group><field name="esg_cat_ramadan_notes"/></group>
+          </group>
+          <field name="esg_cat_extra_ids">
+            <list editable="bottom">
+              <field name="sequence" widget="handle"/>
+              <field name="item_id" options="{'no_create': True}" placeholder="Juice, buttermilk ..."/>
+              <field name="name"/>
+              <field name="meal" optional="show"/>
+              <field name="unit"/>
+              <field name="currency_id" column_invisible="1"/>
+              <field name="rate"/>
+              <field name="notes"/>
+            </list>
+          </field>
+          <separator string="Mobilisation"/>
+          <group>
+            <group>
+              <field name="esg_cat_currency_id" invisible="1"/>
+              <field name="esg_cat_mobilisation_amount"/>
+              <field name="esg_cat_equipment_owner"/>
+            </group>
+            <group><field name="esg_cat_mobilisation_scope" placeholder="Hot boxes, vans, servery equipment, kitchen set-up"/></group>
+          </group>
+          <separator string="Service levels and penalties"/>
+          <field name="esg_cat_sla_ids">
+            <list editable="bottom">
+              <field name="sequence" widget="handle"/>
+              <field name="name"/>
+              <field name="target"/>
+              <field name="penalty"/>
+            </list>
+          </field>
+          </div>
+          <separator string="Compliance pack"/>
+          <div class="alert alert-warning mb-2" role="alert" invisible="not esg_cat_compliance_issue">
+            A certificate in this pack has expired or expires within 60 days. Renew it before the tender goes out.
+          </div>
+          <field name="esg_cat_compliance_issue" invisible="1"/>
+          <field name="esg_cat_certificate_ids" options="{'no_create': True}">
+            <list>
+              <field name="name"/>
+              <field name="authority"/>
+              <field name="reference"/>
+              <field name="valid_until"/>
+              <field name="state" widget="badge" decoration-success="state == 'valid'" decoration-warning="state == 'expiring'" decoration-danger="state == 'expired'"/>
+            </list>
+          </field>
+          <separator string="Deal economics (internal, never printed)"/>
+          <group>
+            <group>
+              <field name="esg_cat_fixed_cost"/>
+              <field name="esg_cat_margin_quoted"/>
+              <field name="esg_cat_margin_minimum" decoration-danger="esg_cat_margin_minimum &lt; 10"/>
+              <field name="esg_cat_breakeven_heads"/>
+            </group>
+            <group>
+              <field name="esg_cat_incumbent"/>
+              <field name="esg_cat_incumbent_rate"/>
+              <field name="esg_cat_switch_reason"/>
+            </group>
+          </group>
+        </page>
+      </xpath>
+    </field>
+  </record>
+
+  <!-- Quotation: what was agreed, as it will print. -->
+  <record id="sale_order_view_form_esg_catering" model="ir.ui.view">
+    <field name="name">sale.order.form.esg.catering</field>
+    <field name="model">sale.order</field>
+    <field name="inherit_id" ref="sale.view_order_form"/>
+    <field name="priority">120</field>
+    <field name="arch" type="xml">
+      <xpath expr="//notebook" position="inside">
+        <page string="Catering" name="esg_catering" invisible="not esg_is_catering">
+          <field name="esg_is_catering" invisible="1"/>
+          <field name="esg_cat_mode" invisible="1"/>
+          <div invisible="esg_cat_mode != 'event'">
+            <group>
+              <group string="Event">
+                <field name="esg_evt_date"/>
+                <field name="esg_evt_venue"/>
+                <field name="esg_evt_guests"/>
+                <field name="esg_evt_style"/>
+                <field name="esg_evt_pricing"/>
+                <field name="esg_evt_layout"/>
+              </group>
+              <group string="Booking terms">
+                <field name="esg_evt_headcount_lock_hours"/>
+                <field name="esg_evt_cancellation_term_id" string="Cancellation Terms" options="{'no_quick_create': True}"/>
+                <field name="esg_evt_cancellation_terms" string="Wording on Quotation"/>
+              </group>
+            </group>
+            <group>
+              <field name="esg_evt_menu_preference"/>
+              <field name="esg_cat_dietary_notes" string="Dietary and Cultural Requirements"/>
+              <field name="esg_evt_staffing"/>
+              <field name="esg_evt_equipment"/>
+              <field name="esg_evt_transport"/>
+            </group>
+          </div>
+          <div invisible="esg_cat_mode == 'event'">
+          <group>
+            <group string="Requirement">
+              <field name="esg_cat_headcount"/>
+              <field name="esg_cat_min_headcount"/>
+              <field name="esg_cat_max_headcount"/>
+              <field name="esg_cat_meal_type_ids" widget="many2many_checkboxes" options="{'no_create': True}"/>
+              <field name="esg_cat_menu_type"/>
+              <field name="esg_cat_cuisine_ids" widget="many2many_tags"/>
+            </group>
+            <group string="Service">
+              <field name="esg_cat_kitchen" widget="radio"/>
+              <field name="esg_cat_drops_per_day" invisible="esg_cat_kitchen != 'central'"/>
+              <field name="esg_cat_cycle_id" invisible="esg_cat_mode == 'event'" options="{'no_create': True}"/>
+              <field name="esg_cat_cycle_pattern" invisible="1"/>
+              <field name="esg_cat_cycle_days" invisible="esg_cat_cycle_pattern == 'weeks'"/>
+            </group>
+          </group>
+          <group>
+            <field name="esg_cat_service_notes"/>
+            <field name="esg_cat_dietary_notes"/>
+          </group>
+          <group>
+            <group string="Mandate and billing">
+              <field name="esg_cat_mandate_cutoff"/>
+              <field name="esg_cat_mandate_tolerance"/>
+              <field name="esg_cat_billing_rule"/>
+              <field name="esg_cat_ramadan"/>
+              <field name="esg_cat_ramadan_notes"/>
+            </group>
+            <group string="Mobilisation">
+              <field name="esg_cat_currency_id" invisible="1"/>
+              <field name="esg_cat_mobilisation_amount"/>
+              <field name="esg_cat_equipment_owner"/>
+              <field name="esg_cat_mobilisation_scope"/>
+            </group>
+          </group>
+          <separator string="Workforce mix"/>
+          <field name="esg_cat_mix_ids"><list editable="bottom"><field name="group"/><field name="heads"/><field name="share" readonly="1"/><field name="cuisine_id"/><field name="spice"/></list></field>
+          <separator string="Delivery points"/>
+          <field name="esg_cat_site_ids"><list editable="bottom"><field name="name"/><field name="headcount"/><field name="meal_type_ids" widget="many2many_tags" options="{'no_create': True}"/><field name="drop_times"/><field name="distance_km"/></list></field>
+          <separator string="Headcount ramp-up"/>
+          <field name="esg_cat_ramp_ids"><list editable="bottom"><field name="date_from"/><field name="headcount"/><field name="min_headcount"/><field name="notes"/></list></field>
+          <separator string="Additional services"/>
+          <field name="esg_cat_extra_ids"><list editable="bottom"><field name="item_id" options="{'no_create': True}"/><field name="name"/><field name="meal" optional="show"/><field name="unit"/><field name="currency_id" column_invisible="1"/><field name="rate"/><field name="notes"/></list></field>
+          <separator string="Service levels"/>
+          <field name="esg_cat_sla_ids"><list editable="bottom"><field name="name"/><field name="target"/><field name="penalty"/></list></field>
+          </div>
+          <separator string="Compliance pack"/>
+          <field name="esg_cat_certificate_ids" options="{'no_create': True}"><list><field name="name"/><field name="valid_until"/><field name="state" widget="badge"/></list></field>
+          <separator string="Menu cycle"/>
+          <button name="action_esg_weekly_menu" type="object" string="Edit / Feedback by Week" icon="fa-list"
+                  class="btn-link" invisible="esg_cat_mode == 'event'"/>
+          <notebook>
+            <page string="Week Grid" name="esg_menu_grid" invisible="esg_cat_mode == 'event'">
+              <div class="d-flex align-items-center gap-2 mb-2"><span class="text-muted">Show</span>
+                <field name="esg_cat_grid_view" nolabel="1" class="oe_inline" style="min-width: 200px"/>
+                  <field name="esg_cat_grid_week" nolabel="1" class="oe_inline" style="min-width: 120px"/>
+                  <field name="esg_cat_copy_target" invisible="1"/>
+                  <span class="ms-auto text-muted" invisible="esg_cat_copy_target">Pick a week to copy a menu into it</span>
+                  <span class="ms-auto text-muted" invisible="not esg_cat_copy_target">Copy from</span>
+                  <field name="esg_cat_copy_from" nolabel="1" class="oe_inline" style="min-width: 100px"
+                         invisible="not esg_cat_copy_target"/>
+                  <button name="action_esg_copy_into_week" type="object" icon="fa-files-o" class="btn-secondary"
+                          string="into this week" invisible="not esg_cat_copy_target"
+                          confirm="The dishes of this week are replaced by the copy. Continue?"/></div>
+              <field name="esg_cat_menu_grid" nolabel="1" readonly="1"/>
+            </page>
+            <page string="Day Menus" name="esg_menu_slots">
+              <div class="text-muted small mb-2">One row per menu week, day and meal: type the dishes as tags. Use Edit / Feedback by Week for portions, tasting feedback and scores.</div>
+              <field name="esg_cat_slot_ids" nolabel="1" readonly="1">
+                <list editable="bottom" create="0" delete="0">
+                  <field name="cycle_week" readonly="1"/>
+                  <field name="weekday" readonly="1"/>
+                  <field name="meal_label" readonly="1"/>
+                  <field name="company_id" column_invisible="1"/>
+                  <field name="dish_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                  <field name="dish_count" readonly="1"/>
+                </list>
+              </field>
+            </page>
+            <page string="Dish Details" name="esg_menu_lines">
+              <field name="esg_cat_menu_line_ids" context="{'list_view_ref': 'custom_crm_sales.esg_catering_menu_line_list'}"/>
+            </page>
+          </notebook>
+        </page>
+      </xpath>
+    </field>
+  </record>
+
+  <!-- Standard menus -->
+  <record id="esg_catering_menu_view_list" model="ir.ui.view">
+    <field name="name">esg.catering.menu.list</field>
+    <field name="model">esg.catering.menu</field>
+    <field name="arch" type="xml">
+      <list>
+        <field name="name"/>
+        <field name="menu_type"/>
+        <field name="cycle_days"/>
+        <field name="company_id" groups="base.group_multi_company"/>
+      </list>
+    </field>
+  </record>
+
+  <record id="esg_catering_menu_view_form" model="ir.ui.view">
+    <field name="name">esg.catering.menu.form</field>
+    <field name="model">esg.catering.menu</field>
+    <field name="arch" type="xml">
+      <form string="Menu Cycle">
+        <sheet>
+          <div class="oe_title"><h1><field name="name" placeholder="e.g. Labour camp standard, 7-day"/></h1></div>
+          <group>
+            <group>
+              <field name="menu_type"/>
+              <field name="cycle_days"/>
+            </group>
+            <group>
+              <field name="company_id" groups="base.group_multi_company"/>
+              <field name="active" invisible="1"/>
+            </group>
+          </group>
+          <field name="line_ids" context="{'list_view_ref': 'custom_crm_sales.esg_catering_menu_line_list'}"/>
+          <field name="notes" placeholder="Notes for the commercial team"/>
+        </sheet>
+      </form>
+    </field>
+  </record>
+
+  <record id="esg_catering_menu_action" model="ir.actions.act_window">
+    <field name="name">Catering Menus</field>
+    <field name="res_model">esg.catering.menu</field>
+    <field name="view_mode">list,form</field>
+    <field name="help" type="html">
+      <p class="o_view_nocontent_smiling_face">Create a standard menu cycle</p>
+      <p>Each client's menu starts from one of these and is adjusted after the food sampling.</p>
+    </field>
+  </record>
+
+  <menuitem id="esg_catering_menu_menu" name="Catering Menus" parent="crm.crm_menu_config"
+            action="esg_catering_menu_action" sequence="40"/>
+
+  <!-- Dish and course masters -->
+  <record id="esg_catering_dish_company_rule" model="ir.rule">
+    <field name="name">Catering dish: own companies</field>
+    <field name="model_id" ref="model_esg_catering_dish"/>
+    <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+  </record>
+  <record id="esg_catering_dish_view_list" model="ir.ui.view">
+    <field name="name">esg.catering.dish.list</field>
+    <field name="model">esg.catering.dish</field>
+    <field name="arch" type="xml">
+      <list>
+        <field name="name"/>
+        <field name="course_id"/>
+        <field name="cuisine_id"/>
+        <field name="is_veg"/>
+        <field name="portion"/>
+        <field name="calories" optional="show"/>
+        <field name="allergens" optional="show"/>
+        <field name="diet" optional="hide"/>
+        <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+      </list>
+    </field>
+  </record>
+  <record id="esg_catering_dish_view_form" model="ir.ui.view">
+    <field name="name">esg.catering.dish.form</field>
+    <field name="model">esg.catering.dish</field>
+    <field name="arch" type="xml">
+      <form>
+        <sheet>
+          <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+          <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_128'}"/>
+          <h1><field name="name" placeholder="Lamb ouzi with oriental rice"/></h1>
+          <field name="menu_description" placeholder="Slow-roasted lamb on saffron rice, toasted nuts"/>
+          <group>
+            <group>
+              <field name="course_id" options="{'no_create': True}"/>
+              <field name="cuisine_id" options="{'no_quick_create': True}"/>
+              <field name="is_veg"/>
+              <field name="spicy"/>
+              <field name="chef_special"/>
+              <field name="active" invisible="1"/>
+            </group>
+            <group>
+              <field name="portion" placeholder="350 g"/>
+              <field name="calories"/>
+              <field name="allergens" placeholder="Gluten, dairy, nuts"/>
+              <field name="diet" placeholder="Low-salt, soft"/>
+              <field name="company_id" groups="base.group_multi_company"/>
+              <field name="esg_variant_of_id" invisible="not esg_variant_of_id"/>
+              <field name="esg_variant_note" invisible="not esg_variant_note"/>
+            </group>
+          </group>
+          <group>
+            <field name="esg_custom_group_ids" widget="many2many_tags" readonly="1"/>
+          </group>
+          <field name="notes" placeholder="Recipe notes, presentation, holding temperature"/>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="esg_catering_dish_view_search" model="ir.ui.view">
+    <field name="name">esg.catering.dish.search</field>
+    <field name="model">esg.catering.dish</field>
+    <field name="arch" type="xml">
+      <search>
+        <field name="name"/>
+        <field name="cuisine_id"/>
+        <field name="course_id"/>
+        <filter name="veg" string="Vegetarian" domain="[('is_veg', '=', True)]"/>
+        <filter name="standard" string="Standard dishes" domain="[('esg_variant_of_id', '=', False)]"/>
+        <filter name="variants" string="Client variants" domain="[('esg_variant_of_id', '!=', False)]"/>
+        <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+        <group>
+          <filter name="by_course" string="Course" context="{'group_by': 'course_id'}"/>
+          <filter name="by_cuisine" string="Cuisine" context="{'group_by': 'cuisine_id'}"/>
+        </group>
+      </search>
+    </field>
+  </record>
+  <record id="esg_catering_dish_action" model="ir.actions.act_window">
+    <field name="name">Catering Dishes</field>
+    <field name="res_model">esg.catering.dish</field>
+    <field name="view_mode">list,form</field>
+    <field name="context">{'search_default_by_course': 1}</field>
+  </record>
+  <record id="esg_catering_course_view_list" model="ir.ui.view">
+    <field name="name">esg.catering.course.list</field>
+    <field name="model">esg.catering.course</field>
+    <field name="arch" type="xml">
+      <list editable="bottom">
+        <field name="sequence" widget="handle"/>
+        <field name="name"/>
+        <field name="service_kind"/>
+        <field name="company_ids" widget="many2many_tags" optional="show" groups="base.group_multi_company"/>
+        <field name="allow_repeat"/>
+      </list>
+    </field>
+  </record>
+  <record id="esg_catering_course_action" model="ir.actions.act_window">
+    <field name="name">Catering Courses</field>
+    <field name="res_model">esg.catering.course</field>
+    <field name="view_mode">list</field>
+  </record>
+  <record id="esg_catering_cuisine_view_list" model="ir.ui.view">
+    <field name="name">esg.catering.cuisine.list</field>
+    <field name="model">esg.catering.cuisine</field>
+    <field name="arch" type="xml">
+      <list editable="bottom">
+        <field name="sequence" widget="handle"/>
+        <field name="name"/>
+      </list>
+    </field>
+  </record>
+  <record id="esg_catering_cuisine_action" model="ir.actions.act_window">
+    <field name="name">Catering Cuisines</field>
+    <field name="res_model">esg.catering.cuisine</field>
+    <field name="view_mode">list</field>
+  </record>
+  <record id="esg_catering_feedback_view_list" model="ir.ui.view">
+    <field name="name">esg.catering.feedback.list</field>
+    <field name="model">esg.catering.feedback</field>
+    <field name="arch" type="xml">
+      <list editable="bottom">
+        <field name="sequence" widget="handle"/>
+        <field name="name"/>
+        <field name="outcome" widget="badge" decoration-success="outcome == 'approved'"
+               decoration-warning="outcome == 'change'" decoration-danger="outcome == 'rejected'"/>
+      </list>
+    </field>
+  </record>
+  <record id="esg_catering_feedback_view_form" model="ir.ui.view">
+    <field name="name">esg.catering.feedback.form</field>
+    <field name="model">esg.catering.feedback</field>
+    <field name="arch" type="xml">
+      <form>
+        <sheet>
+          <group>
+            <field name="name"/>
+            <field name="outcome" widget="radio"/>
+          </group>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="esg_catering_feedback_action" model="ir.actions.act_window">
+    <field name="name">Tasting Feedback</field>
+    <field name="res_model">esg.catering.feedback</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="esg_catering_feedback_menu" name="Tasting Feedback" parent="crm.crm_menu_config"
+            action="esg_catering_feedback_action" sequence="46"/>
+  <menuitem id="esg_catering_cuisine_menu" name="Catering Cuisines" parent="crm.crm_menu_config"
+            action="esg_catering_cuisine_action" sequence="45"/>
+
+  <record id="esg_catering_extra_item_list" model="ir.ui.view">
+    <field name="name">esg.catering.extra.item.list</field>
+    <field name="model">esg.catering.extra.item</field>
+    <field name="arch" type="xml">
+      <list editable="bottom">
+        <field name="sequence" widget="handle"/>
+        <field name="name"/>
+        <field name="meal"/>
+        <field name="unit"/>
+        <field name="currency_id" column_invisible="1"/>
+        <field name="rate"/>
+        <field name="product_id" optional="show"/>
+        <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+        <field name="active" widget="boolean_toggle"/>
+      </list>
+    </field>
+  </record>
+  <record id="esg_catering_extra_item_action" model="ir.actions.act_window">
+    <field name="name">Catering Add-ons</field>
+    <field name="res_model">esg.catering.extra.item</field>
+    <field name="view_mode">list</field>
+  </record>
+  <menuitem id="esg_catering_extra_item_menu" name="Catering Add-ons (juice, buttermilk ...)"
+            parent="crm.crm_menu_config" action="esg_catering_extra_item_action" sequence="46"/>
+  <menuitem id="esg_catering_dish_menu" name="Catering Dishes" parent="crm.crm_menu_config"
+            action="esg_catering_dish_action" sequence="43"/>
+  <menuitem id="esg_catering_course_menu" name="Catering Courses" parent="crm.crm_menu_config"
+            action="esg_catering_course_action" sequence="44"/>
+
+  <!-- Event cancellation policies -->
+  <record id="esg_catering_cancellation_term_company_rule" model="ir.rule">
+    <field name="name">Event cancellation policy: own companies</field>
+    <field name="model_id" ref="model_esg_catering_cancellation_term"/>
+    <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+  </record>
+  <record id="esg_catering_cancellation_term_view_list" model="ir.ui.view">
+    <field name="name">esg.catering.cancellation.term.list</field>
+    <field name="model">esg.catering.cancellation.term</field>
+    <field name="arch" type="xml">
+      <list>
+        <field name="sequence" widget="handle"/>
+        <field name="name"/>
+        <field name="terms"/>
+        <field name="company_id" groups="base.group_multi_company" optional="show"/>
+      </list>
+    </field>
+  </record>
+  <record id="esg_catering_cancellation_term_view_form" model="ir.ui.view">
+    <field name="name">esg.catering.cancellation.term.form</field>
+    <field name="model">esg.catering.cancellation.term</field>
+    <field name="arch" type="xml">
+      <form>
+        <sheet>
+          <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+          <group>
+            <field name="name" placeholder="Standard (14 days)"/>
+            <field name="company_id" groups="base.group_multi_company"/>
+            <field name="active" invisible="1"/>
+          </group>
+          <separator string="Wording on the quotation"/>
+          <field name="terms" nolabel="1" placeholder="Free cancellation up to 14 days before the event; 50% of the quotation total within 14 days; no refund within 48 hours."/>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="esg_catering_cancellation_term_action" model="ir.actions.act_window">
+    <field name="name">Event Cancellation Policies</field>
+    <field name="res_model">esg.catering.cancellation.term</field>
+    <field name="view_mode">list,form</field>
+    <field name="help" type="html">
+      <p class="o_view_nocontent_smiling_face">Create a cancellation policy</p>
+      <p>Event quotations pick one of these; its wording prints under Booking terms.</p>
+    </field>
+  </record>
+  <menuitem id="esg_catering_cancellation_term_menu" name="Event Cancellation Policies" parent="crm.crm_menu_config"
+            action="esg_catering_cancellation_term_action" sequence="42"/>
+
+  <record id="esg_catering_certificate_company_rule" model="ir.rule">
+    <field name="name">Catering certificate: own companies</field>
+    <field name="model_id" ref="model_esg_catering_certificate"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+  </record>
+
+  <record id="esg_catering_certificate_view_list" model="ir.ui.view">
+    <field name="name">esg.catering.certificate.list</field>
+    <field name="model">esg.catering.certificate</field>
+    <field name="arch" type="xml">
+      <list>
+        <field name="name"/>
+        <field name="authority"/>
+        <field name="reference"/>
+        <field name="valid_until"/>
+        <field name="state" widget="badge" decoration-success="state == 'valid'" decoration-warning="state == 'expiring'" decoration-danger="state == 'expired'"/>
+        <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+      </list>
+    </field>
+  </record>
+
+  <record id="esg_catering_certificate_view_form" model="ir.ui.view">
+    <field name="name">esg.catering.certificate.form</field>
+    <field name="model">esg.catering.certificate</field>
+    <field name="arch" type="xml">
+      <form string="Certificate">
+        <sheet>
+          <div class="oe_title"><h1><field name="name" placeholder="e.g. HACCP certificate"/></h1></div>
+          <group>
+            <group>
+              <field name="authority"/>
+              <field name="reference"/>
+              <field name="valid_until"/>
+              <field name="state" widget="badge"/>
+            </group>
+            <group>
+              <field name="company_id" groups="base.group_multi_company"/>
+              <field name="attachment_ids" widget="many2many_binary"/>
+              <field name="active" invisible="1"/>
+            </group>
+          </group>
+        </sheet>
+      </form>
+    </field>
+  </record>
+
+  <record id="esg_catering_certificate_action" model="ir.actions.act_window">
+    <field name="name">Catering Certificates</field>
+    <field name="res_model">esg.catering.certificate</field>
+    <field name="view_mode">list,form</field>
+    <field name="help" type="html">
+      <p class="o_view_nocontent_smiling_face">Register a certificate or permit</p>
+      <p>HACCP, ISO, municipality food permits, insurance: each with its expiry, offered in tender compliance packs.</p>
+    </field>
+  </record>
+
+  <menuitem id="esg_catering_certificate_menu" name="Catering Certificates" parent="crm.crm_menu_config"
+            action="esg_catering_certificate_action" sequence="41"/>
+
+  <record id="product_template_form_esg_meal_type" model="ir.ui.view">
+    <field name="name">product.template.form.esg.meal.type</field>
+    <field name="model">product.template</field>
+    <field name="inherit_id" ref="product.product_template_form_view"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='categ_id']" position="after">
+        <field name="esg_meal_type_id" invisible="type != 'service'" options="{'no_create': True}"/>
+      </xpath>
+    </field>
+  </record>
+</odoo>

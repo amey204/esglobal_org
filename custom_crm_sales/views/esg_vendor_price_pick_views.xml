@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="esg_vendor_price_pick_form" model="ir.ui.view">
+    <field name="name">esg.vendor.price.pick.form</field>
+    <field name="model">esg.vendor.price.pick</field>
+    <field name="arch" type="xml">
+      <form string="Compare Vendors">
+        <field name="boq_line_id" invisible="1"/>
+        <field name="bom_line_id" invisible="1"/>
+        <field name="on_product" invisible="1"/>
+        <field name="currency_id" invisible="1"/>
+        <field name="has_prices" invisible="1"/>
+        <field name="best_line_id" invisible="1"/>
+        <field name="esg_cost_nature" invisible="1"/>
+
+        <div class="d-flex flex-wrap align-items-end gap-4 mb-2">
+          <div>
+            <div class="text-muted small text-uppercase">Item</div>
+            <div class="fs-5 fw-bold"><field name="product_id" readonly="1" class="d-inline"/></div>
+          </div>
+          <div>
+            <div class="text-muted small text-uppercase">Quantity</div>
+            <div class="fs-5"><field name="quantity" readonly="1" class="d-inline"/></div>
+          </div>
+          <div class="ms-auto">
+            <label for="needed_by" class="text-muted small text-uppercase d-block">Needed by</label>
+            <field name="needed_by" nolabel="1"/>
+          </div>
+        </div>
+
+        <!-- The answer, before the table. Reading eight columns to work out
+             what the system already knows is not a comparison, it is homework. -->
+        <div class="alert alert-info" role="status" invisible="not has_prices">
+          <field name="verdict" readonly="1" nolabel="1"/>
+        </div>
+        <div class="alert alert-warning" role="alert" invisible="has_prices">
+          <strong>No usable price on file.</strong>
+          Request quotes from the vendors below; replies come back as quote lines
+          you can apply straight to this BOQ line.
+        </div>
+
+        <field name="line_ids" nolabel="1" readonly="1">
+          <list create="0" delete="0" default_order="no_price, usable desc, total_for_line"
+                decoration-success="is_best"
+                decoration-muted="no_price"
+                decoration-danger="usable == False and no_price == False">
+            <field name="currency_id" column_invisible="True"/>
+            <field name="usable" column_invisible="True"/>
+            <field name="no_price" column_invisible="True"/>
+            <field name="is_best" column_invisible="True"/>
+            <field name="below_min_qty" column_invisible="True"/>
+            <field name="expired" column_invisible="True"/>
+
+            <field name="vendor_id" string="Vendor"/>
+            <field name="licence_state" string="Licence" widget="badge"
+                   decoration-success="licence_state == 'valid'"
+                   decoration-warning="licence_state == 'expiring'"
+                   decoration-danger="licence_state == 'expired'"/>
+            <field name="price_source" string="Price from" optional="show"/>
+            <field name="source_ref" string="Ref" optional="hide"/>
+            <field name="unit_price_company" string="Unit"/>
+            <field name="min_qty" string="Min qty" optional="show"/>
+            <field name="delay" string="Lead (d)" optional="show"/>
+            <field name="date_end" string="Valid until" optional="hide"/>
+            <field name="last_paid" string="Last paid" optional="show"
+                   invisible="last_paid_count == 0"/>
+            <field name="last_paid_count" column_invisible="True"/>
+            <field name="last_paid_drift" string="Drift %" optional="hide"
+                   decoration-warning="last_paid_drift &gt; 2"/>
+            <!-- The decisive column. Sorted on, and bold, because the
+                 cheapest unit price is frequently not the cheapest line. -->
+            <!-- No sum: you buy from one of these, so adding their totals
+                 together is a number that means nothing. -->
+            <field name="total_for_line" string="Total for this line" class="fw-bold"/>
+            <field name="blocked_reason" string="Why not" optional="show"/>
+
+            <button name="action_use_price" type="object" string="Use"
+                    class="btn-primary" invisible="not usable"/>
+            <button name="action_request_quote" type="object" string="Request quote"
+                    class="btn-secondary" invisible="not no_price or parent.on_product"/>
+          </list>
+        </field>
+
+        <div class="text-muted small mt-2">
+          Rows are sorted by <strong>total for this line</strong>, not unit price:
+          a vendor who prices from 10 units costs more on a 5-unit job than one with
+          a higher unit rate. <strong>Last paid</strong> is the average of recent
+          purchase orders, so a vendor who quotes low and invoices higher shows it
+          here before the margin is committed. Unusable rows are kept visible —
+          knowing a cheaper vendor is blocked is itself worth knowing.
+        </div>
+
+        <footer>
+          <button name="action_use_best" type="object" string="Use recommended"
+                  class="btn-primary" invisible="not has_prices"/>
+          <button name="action_request_quotes" type="object"
+                  string="Request quotes from the rest" class="btn-secondary"
+                  invisible="on_product"/>
+          <button string="Close" special="cancel" class="btn-secondary"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+
+  <record id="esg_vendor_compliance_override_form" model="ir.ui.view">
+    <field name="name">esg.vendor.compliance.override.form</field>
+    <field name="model">esg.vendor.compliance.override</field>
+    <field name="arch" type="xml">
+      <form string="Override Vendor Compliance">
+        <field name="boq_line_id" invisible="1"/>
+        <div class="alert alert-danger" role="alert">
+          <strong><field name="vendor_id" readonly="1" class="d-inline"/></strong>
+          has a trade licence that expired on
+          <field name="expiry" readonly="1" class="d-inline"/>.
+          Allowing them anyway is a commercial decision and is recorded against
+          your name on the opportunity.
+        </div>
+        <group>
+          <field name="reason" nolabel="1" colspan="2"
+                 placeholder="Why may this vendor still be used? e.g. renewal already filed with the authority, one-off under an existing PO, client instruction."/>
+        </group>
+        <footer>
+          <button name="action_override" type="object" string="Override" class="btn-danger"/>
+          <button string="Cancel" special="cancel" class="btn-secondary"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+</odoo>

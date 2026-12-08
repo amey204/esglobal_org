@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <!-- Enquiry: kitchens for the chosen kitchen model; delivery points bound to one of them -->
+  <record id="crm_lead_form_ecs_kitchens" model="ir.ui.view">
+    <field name="name">crm.lead.form.ecs.kitchens</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="custom_crm_sales.crm_lead_view_form_esg_catering"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='esg_cat_drops_per_day']" position="before">
+        <field name="ecs_kitchen_type" invisible="1"/>
+        <field name="ecs_kitchen_ids" string="Central Kitchen" widget="many2many_tags"
+               invisible="esg_cat_kitchen != 'central'" required="esg_cat_kitchen == 'central'"
+               domain="[('kitchen_type', '=', 'central'), ('company_id', '=', company_id)]"
+               options="{'no_create': True}"/>
+        <field name="ecs_kitchen_ids" string="Kitchen Locations" widget="many2many_tags"
+               invisible="esg_cat_kitchen not in ('onsite', 'ecs_operated')"
+               required="esg_cat_kitchen in ('onsite', 'ecs_operated')"
+               domain="[('kitchen_type', '=', ecs_kitchen_type), ('company_id', '=', company_id)]"
+               context="{'default_kitchen_type': ecs_kitchen_type, 'default_partner_id': partner_id, 'default_company_id': company_id}"
+               options="{'no_quick_create': True}"
+               placeholder="Add each kitchen at the client (name, address)"/>
+      </xpath>
+      <xpath expr="//field[@name='esg_cat_site_ids']/list/field[@name='headcount']" position="after">
+        <field name="ecs_kitchen_id" string="Kitchen" domain="[('id', 'in', parent.ecs_kitchen_ids)]"
+               options="{'no_create': True}"/>
+      </xpath>
+    </field>
+  </record>
+
+  <!-- Event brief: which kitchen cooks the event, so its production plan and kitchen screen are the right ones -->
+  <record id="crm_lead_form_ecs_event_kitchen" model="ir.ui.view">
+    <field name="name">crm.lead.form.ecs.event.kitchen</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="custom_crm_sales.crm_lead_view_form_esg_catering"/>
+    <field name="priority">40</field>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='esg_evt_transport']" position="after">
+        <field name="esg_cat_kitchen" string="Kitchen" widget="radio" invisible="esg_cat_mode != 'event'"/>
+        <field name="ecs_kitchen_ids" string="Cooked at" widget="many2many_tags"
+               invisible="esg_cat_mode != 'event' or not esg_cat_kitchen"
+               domain="[('kitchen_type', '=', ecs_kitchen_type), ('company_id', '=', company_id)]"
+               context="{'default_kitchen_type': ecs_kitchen_type, 'default_partner_id': partner_id, 'default_company_id': company_id}"
+               options="{'no_quick_create': True}"
+               placeholder="Central kitchen, or the kitchen at the venue"/>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="sale_order_form_ecs_kitchens" model="ir.ui.view">
+    <field name="name">sale.order.form.ecs.kitchens</field>
+    <field name="model">sale.order</field>
+    <field name="inherit_id" ref="custom_crm_sales.sale_order_view_form_esg_catering"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='esg_cat_drops_per_day']" position="before">
+        <field name="ecs_kitchen_ids" widget="many2many_tags" invisible="not esg_cat_kitchen"
+               domain="[('company_id', '=', company_id)]" options="{'no_create': True}"/>
+      </xpath>
+      <xpath expr="//field[@name='esg_cat_site_ids']/list/field[@name='headcount']" position="after">
+        <field name="ecs_kitchen_id" string="Kitchen" domain="[('id', 'in', parent.ecs_kitchen_ids)]"
+               options="{'no_create': True}"/>
+      </xpath>
+    </field>
+  </record>
+
+  <!-- Delivery notes: food ready for transport -->
+  <record id="ecs_delivery_note_list_food_ready" model="ir.ui.view">
+    <field name="name">ecs.delivery.note.list.food.ready</field>
+    <field name="model">ecs.delivery.note</field>
+    <field name="inherit_id" ref="esglobal_ecs_delivery.view_ecs_delivery_note_list"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='meal']" position="after">
+        <field name="ecs_kitchen_id" optional="show"/>
+        <field name="ecs_food_ready" widget="boolean_toggle" readonly="1" optional="show"/>
+      </xpath>
+    </field>
+  </record>
+  <record id="ecs_delivery_note_form_food_ready" model="ir.ui.view">
+    <field name="name">ecs.delivery.note.form.food.ready</field>
+    <field name="model">ecs.delivery.note</field>
+    <field name="inherit_id" ref="esglobal_ecs_delivery.view_ecs_delivery_note_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//sheet" position="before">
+        <div class="alert alert-success mb-0 text-center" role="status" invisible="not ecs_food_ready or state != 'draft'">
+          Food is cooked in <field name="ecs_kitchen_id" readonly="1" class="d-inline"/>: ready to load on a trip.
+        </div>
+        <div class="alert alert-warning mb-0 text-center" role="status" invisible="ecs_food_ready or state != 'draft'">
+          The kitchen has not booked every dish of this meal yet.
+        </div>
+        <field name="ecs_food_ready" invisible="1"/>
+      </xpath>
+    </field>
+  </record>
+  <record id="ecs_delivery_note_search_food_ready" model="ir.ui.view">
+    <field name="name">ecs.delivery.note.search.food.ready</field>
+    <field name="model">ecs.delivery.note</field>
+    <field name="inherit_id" ref="esglobal_ecs_delivery.view_ecs_delivery_note_search"/>
+    <field name="arch" type="xml">
+      <xpath expr="//filter[@name='open']" position="before">
+        <filter name="food_ready" string="Ready for Transport"
+                domain="[('ecs_food_ready', '=', True), ('state', '=', 'draft')]"/>
+      </xpath>
+      <xpath expr="//filter[@name='today']" position="before">
+        <field name="ecs_kitchen_id"/>
+      </xpath>
+    </field>
+  </record>
+
+  <!-- Users: the kitchens a kitchen / driver user may see -->
+  <record id="res_users_form_ecs_kitchens" model="ir.ui.view">
+    <field name="name">res.users.form.ecs.kitchens</field>
+    <field name="model">res.users</field>
+    <field name="inherit_id" ref="base.view_users_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//notebook" position="inside">
+        <page string="Kitchens" name="ecs_kitchens" groups="esglobal_ecs_delivery.group_ecs_manager">
+          <group>
+            <field name="ecs_kitchen_ids" widget="many2many_tags" options="{'no_create': True}"/>
+          </group>
+          <div class="text-muted">
+            Kitchen / driver users see only these kitchens' production plans, mandates, manufacturing orders and
+            wastage. Leave empty to see every kitchen of their companies. Operations managers always see all.
+          </div>
+        </page>
+      </xpath>
+    </field>
+  </record>
+</odoo>

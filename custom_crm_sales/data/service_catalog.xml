@@ -1,0 +1,111 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo noupdate="1">
+  <record id="service_type_manpower" model="esg.crm.service.type">
+    <field name="name">Manpower Services</field>
+    <field name="service_line" ref="service_line_manpower"/>
+    <field name="workflow_code">manpower</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="service_type_hr_outsourcing" model="esg.crm.service.type">
+    <field name="name">HR Outsourcing – Contract Staffing</field>
+    <field name="service_line" ref="service_line_manpower"/>
+    <field name="workflow_code">hr_outsourcing</field>
+    <field name="sequence">20</field>
+  </record>
+  <record id="service_type_payroll" model="esg.crm.service.type">
+    <field name="name">Payroll Management</field>
+    <field name="service_line" ref="service_line_manpower"/>
+    <field name="workflow_code">payroll</field>
+    <field name="sequence">30</field>
+  </record>
+  <record id="service_type_interim" model="esg.crm.service.type">
+    <field name="name">Interim Management Solutions</field>
+    <field name="service_line" ref="service_line_manpower"/>
+    <field name="workflow_code">interim</field>
+    <field name="sequence">40</field>
+  </record>
+  <record id="service_type_recruitment" model="esg.crm.service.type">
+    <field name="name">Recruitment</field>
+    <field name="service_line" ref="service_line_manpower"/>
+    <field name="workflow_code">recruitment</field>
+    <field name="sequence">50</field>
+  </record>
+  <record id="service_type_other" model="esg.crm.service.type">
+    <field name="name">Others</field>
+    <field name="service_line" ref="service_line_manpower"/>
+    <field name="workflow_code">other</field>
+    <field name="sequence">60</field>
+  </record>
+  <record id="service_type_facility_management" model="esg.crm.service.type">
+    <field name="name">Hard Services</field>
+    <field name="service_line" ref="service_line_facility_management"/>
+    <field name="workflow_code">facility_management</field>
+    <field name="sequence">70</field>
+  </record>
+  <record id="service_type_fm_soft" model="esg.crm.service.type">
+    <field name="name">Soft Services</field>
+    <field name="service_line" ref="service_line_facility_management"/>
+    <field name="workflow_code">facility_management</field>
+    <field name="sequence">80</field>
+  </record>
+  <record id="service_type_fm_landscape" model="esg.crm.service.type">
+    <field name="name">Landscaping Services</field>
+    <field name="service_line" ref="service_line_facility_management"/>
+    <field name="workflow_code">facility_management</field>
+    <field name="sequence">90</field>
+  </record>
+  <record id="service_type_fm_waste" model="esg.crm.service.type">
+    <field name="name">Waste Management Services</field>
+    <field name="service_line" ref="service_line_facility_management"/>
+    <field name="workflow_code">facility_management</field>
+    <field name="sequence">100</field>
+  </record>
+  <record id="service_type_fm_pest" model="esg.crm.service.type">
+    <field name="name">Pest Control Services</field>
+    <field name="service_line" ref="service_line_facility_management"/>
+    <field name="workflow_code">facility_management</field>
+    <field name="sequence">110</field>
+  </record>
+  <record id="service_type_fm_security" model="esg.crm.service.type">
+    <field name="name">Security Services</field>
+    <field name="service_line" ref="service_line_facility_management"/>
+    <field name="workflow_code">facility_management</field>
+    <field name="sequence">120</field>
+  </record>
+  <record id="service_type_camp_services" model="esg.crm.service.type">
+    <field name="name">Camp Accommodation</field>
+    <field name="service_line" ref="service_line_camp_services"/>
+    <field name="workflow_code">camp_services</field>
+    <field name="sequence">130</field>
+  </record>
+  <record id="service_type_camp_catering" model="esg.crm.service.type">
+    <field name="name">Catering</field>
+    <field name="service_line" ref="service_line_camp_services"/>
+    <field name="workflow_code">camp_services</field>
+    <field name="sequence">140</field>
+  </record>
+  <record id="service_type_camp_transport" model="esg.crm.service.type">
+    <field name="name">Camp Transport</field>
+    <field name="service_line" ref="service_line_camp_services"/>
+    <field name="workflow_code">camp_services</field>
+    <field name="sequence">150</field>
+  </record>
+  <record id="service_type_camp_other" model="esg.crm.service.type">
+    <field name="name">Others</field>
+    <field name="service_line" ref="service_line_camp_services"/>
+    <field name="workflow_code">camp_services</field>
+    <field name="sequence">160</field>
+  </record>
+  <record id="service_type_general_services" model="esg.crm.service.type">
+    <field name="name">General Services</field>
+    <field name="service_line" ref="service_line_general_services"/>
+    <field name="workflow_code">general_services</field>
+    <field name="sequence">170</field>
+  </record>
+  <record id="service_type_general_other" model="esg.crm.service.type">
+    <field name="name">Others</field>
+    <field name="service_line" ref="service_line_general_services"/>
+    <field name="workflow_code">general_services</field>
+    <field name="sequence">180</field>
+  </record>
+</odoo>

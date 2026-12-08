@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Company scoping for KYC records. Shared KYC visibility: any KYC
+         authorised user of an allowed company sees that company's requests
+         (documented in the security design); partner readability still
+         follows native res.partner rules when following links. -->
+    <record id="esg_kyc_request_company_rule" model="ir.rule">
+        <field name="name">KYC requests: multi-company</field>
+        <field name="model_id" ref="model_esglobal_kyc_request"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[(4, ref('esglobal_kyc.esg_kyc_user')), (4, ref('esglobal_kyc.esg_kyc_approver')), (4, ref('esglobal_kyc.esg_kyc_manager'))]"/>
+    </record>
+
+    <record id="esg_kyc_document_company_rule" model="ir.rule">
+        <field name="name">KYC documents: multi-company</field>
+        <field name="model_id" ref="model_esglobal_kyc_document"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[(4, ref('esglobal_kyc.esg_kyc_user')), (4, ref('esglobal_kyc.esg_kyc_approver')), (4, ref('esglobal_kyc.esg_kyc_manager'))]"/>
+    </record>
+
+    <record id="esg_kyc_step_company_rule" model="ir.rule">
+        <field name="name">KYC approval steps: multi-company</field>
+        <field name="model_id" ref="model_esglobal_kyc_approval_step"/>
+        <field name="domain_force">[('request_id.company_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[(4, ref('esglobal_kyc.esg_kyc_user')), (4, ref('esglobal_kyc.esg_kyc_approver')), (4, ref('esglobal_kyc.esg_kyc_manager'))]"/>
+    </record>
+</odoo>

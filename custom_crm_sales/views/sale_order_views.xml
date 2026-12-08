@@ -1,0 +1,344 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <record id="esg_quotation_boq_line_form" model="ir.ui.view">
+        <field name="name">esg.quotation.boq.line.form</field>
+        <field name="model">esg.quotation.boq.line</field>
+        <field name="arch" type="xml">
+            <form string="Quotation BOQ Service – Cost &amp; Margin" class="esg_boq_detail_form">
+                <header>
+                    <button name="action_load_bom_from_product" type="object" string="Reset to Product BOQ" icon="fa-refresh"/>
+                    <button name="action_save_as_product_rate" type="object" string="Save as Product Rate" groups="sales_team.group_sale_manager"/>
+                    <button name="action_clear_components" type="object" string="Clear and Build Ad Hoc" class="btn-secondary"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Below Minimum Margin" bg_color="text-bg-danger" invisible="not below_margin_min"/>
+                    <div class="oe_title">
+                        <label for="product_id" string="Service"/>
+                        <h1><field name="product_id" options="{'no_create': True}" placeholder="Choose a service product"/></h1>
+                    </div>
+                    <div class="alert alert-info" role="status">
+                        Edit this quotation's private cost build-up. Component and margin changes update the draft quotation rate automatically. BOQ components do not print for the client.
+                    </div>
+                    <group col="4">
+                        <field name="order_id" readonly="1"/>
+                        <field name="description" placeholder="Service description"/>
+                        <field name="esg_billable_quantity_label" string="Billable Quantity" readonly="1"/>
+                        <field name="quantity" string="Quantity per Unit"/>
+                        <field name="product_uom_id" string="Service Unit" options="{'no_create': True}"/>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="esg_charge_rule"/>
+                        <field name="esg_minimum_quantity" invisible="esg_charge_rule != 'minimum_charge'"/>
+                        <field name="esg_minimum_charge" invisible="esg_charge_rule != 'minimum_charge'"/>
+                    </group>
+                    <group string="Service Rate and Margin" col="4">
+                        <field name="unit_cost" string="Cost / Service Unit"/>
+                        <field name="unit_price" string="Client Rate / Service Unit"/>
+                        <field name="markup_percent" string="Markup %"/>
+                        <field name="margin_percent" string="Target Margin %" help="Set a target margin; client rate recalculates from cost. The displayed result is the achieved margin."/>
+                        <field name="margin_min_percent" string="Policy Minimum %" readonly="1" invisible="not margin_min_percent"/>
+                        <field name="below_margin_min" invisible="1"/>
+                        <field name="status" string="Margin Status" widget="badge" readonly="1" decoration-danger="status == 'below_min'" decoration-success="status == 'ok'"/>
+                    </group>
+                    <group string="Pricing Totals" col="4">
+                        <field name="cost_total" string="Cost for Quantity" readonly="1"/>
+                        <field name="price_total" string="Client Revenue for Quantity" readonly="1"/>
+                        <field name="esg_margin" string="Gross Margin" readonly="1"/>
+                        <field name="component_cost_total" string="Components / Unit (before overhead)" readonly="1"/>
+                        <field name="component_price_total" string="Components Sell / Unit" readonly="1" invisible="not component_price_total"/>
+                        <field name="esg_charged_quantity" readonly="1" invisible="not esg_minimum_qty_applied"/>
+                        <field name="esg_minimum_qty_applied" readonly="1" widget="boolean_toggle" invisible="esg_charge_rule != 'minimum_charge'"/>
+                        <field name="esg_minimum_applied" readonly="1" widget="boolean_toggle" invisible="esg_charge_rule != 'minimum_charge'"/>
+                    </group>
+                    <separator string="BOQ Service Items — Internal Cost Build-up"/>
+                    <div class="text-muted mb-2">Each component row is costed per service unit. Changes recalculate this quotation's cost, client rate and margin automatically; the product master is unchanged unless a Sales Manager saves a product rate.</div>
+                    <field name="component_line_ids" nolabel="1">
+                        <list editable="bottom" default_order="sequence, id" decoration-danger="is_expired">
+                            <field name="sequence" widget="handle"/>
+                            <field name="component_id" string="Service Item (BOQ)" options="{'no_create': True}"/>
+                            <field name="description" optional="hide"/>
+                            <field name="source_type" string="Source"/>
+                            <field name="vendor_id" string="Vendor" optional="show" invisible="source_type != 'vendor'" options="{'no_create': True}"/>
+                            <field name="cost_basis" string="Source / Basis" optional="show"/>
+                            <field name="product_uom_id" string="Line UoM" options="{'no_create': True}"/>
+                            <field name="quantity" string="Qty / Service Unit"/>
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="unit_cost" string="Unit Cost"/>
+                            <field name="cost_subtotal" string="Cost / Service Unit" sum="BOQ Cost"/>
+                            <field name="markup_percent" string="Markup %"/>
+                            <field name="unit_price" string="Price / UoM"/>
+                            <field name="price_subtotal" string="Price / Service Unit" sum="BOQ Price" optional="show"/>
+                            <field name="valid_until" string="Valid Until" optional="show"/>
+                            <field name="is_expired" column_invisible="True"/>
+                            <field name="rfq_requested" optional="hide" widget="boolean_toggle" string="RFQ"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="sale_order_form_service_requirements" model="ir.ui.view">
+        <field name="name">sale.order.form.esg.service.requirements</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='order_lines']" position="after">
+                <page name="esg_service_requirements" string="CRM Requirements">
+                    <group string="Service &amp; Contact">
+                        <field name="opportunity_id"/>
+                        <field name="esg_service_type"/>
+                        <field name="esg_contract_period"/>
+                        <field name="esg_service_product_ids" widget="many2many_tags"/>
+                        <field name="esg_assignment_status" force_save="1"/><field name="esg_contact_name"/>
+                        <field name="esg_email_from"/>
+                        <field name="esg_phone"/>
+                        <field name="esg_assigned_by_id" force_save="1"/>
+                        <field name="esg_assigned_on" force_save="1"/>
+                        <field name="esg_crm_currency_id" invisible="1"/>
+                        <field name="esg_expected_revenue"/>
+                        <field name="esg_total_personnel"/>
+                    </group>
+                    <group string="Proposal Header">
+                        <field name="esg_ref_no" readonly="1"/>
+                        <field name="esg_signatory_id" options="{'no_create': True}"/>
+                        <field name="esg_cc_partner_id" options="{'no_create': True}"/>
+                        <field name="esg_region"/>
+                        <button name="action_esg_refresh_header_from_opportunity" type="object"
+                                string="Refresh from Opportunity" class="btn-link"
+                                invisible="not opportunity_id or state not in ('draft', 'sent')"
+                                help="Re-read the header from the opportunity if the deal has moved on since this quotation was raised."/>
+                    </group>
+                    <group string="Site &amp; Schedule">
+                        <field name="esg_site_location"/>
+                        <field name="esg_expected_start_date"/>
+                        <field name="esg_duration"/>
+                        <field name="esg_duration_unit"/>
+                        <field name="esg_duration_extendable"/>
+                        <field name="esg_supplies_manpower" invisible="1"/>
+                        <field name="esg_working_hours_shift" invisible="not esg_supplies_manpower"/>
+                        <field name="esg_working_days_per_month" invisible="not esg_supplies_manpower"/>
+                        <field name="esg_working_days_confirmed" invisible="not esg_supplies_manpower"/>
+                        <field name="esg_ramadan_worked_hours" invisible="not esg_supplies_manpower"/>
+                        <field name="esg_ramadan_billed_hours" invisible="not esg_supplies_manpower"/>
+                    </group>
+                    <group string="Logistics &amp; Handover">
+                        <field name="esg_food_responsibility" invisible="not esg_supplies_manpower"/>
+                        <field name="esg_accommodation_responsibility" invisible="not esg_supplies_manpower"/>
+                        <field name="esg_transport_responsibility" invisible="not esg_supplies_manpower"/>
+                        <field name="esg_documents_certifications"/>
+                        <field name="esg_pass_requirements"/>
+                        <field name="esg_other_requirements"/>
+                    </group>
+                    <separator string="Manpower Requirement Snapshot"/>
+                    <field name="esg_manpower_requirement_ids" force_save="1">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="product_id"/>
+                            <field name="manpower_category"/>
+                            <field name="description"/>
+                            <field name="product_category_name"/>
+                            <field name="quantity"/>
+                            <field name="product_uom_id"/>
+                            <field name="hours_per_day"/>
+                            <field name="minimum_billable_hours" optional="show"/>
+                            <field name="billing_basis" optional="show"/>
+                            <field name="qualification" optional="show"/>
+                            <field name="experience_years" optional="show"/>
+                            <field name="certifications" optional="show"/>
+                            <field name="remarks" optional="show"/>
+                        </list>
+                    </field>
+                    <separator string="CRM Notes"/>
+                    <field name="esg_crm_notes" nolabel="1" force_save="1"/>
+                </page>
+                <page name="esg_shipping_pda" string="Shipping PDA" invisible="company_id.esg_portal_offer_template != 'shipping_pda'">
+                    <div class="alert alert-info" role="status">
+                        Enter vessel and port-call facts here. Add charge categories with the normal Order Lines section rows, then add billable charges as normal product lines. The PDA and Pro Forma read the same order lines, tax and currency rates.
+                    </div>
+                    <group col="2">
+                        <group string="Vessel and port call">
+                            <field name="esg_shipping_vessel_name"/>
+                            <field name="esg_shipping_port"/>
+                            <field name="esg_shipping_operation"/>
+                            <field name="esg_shipping_duration"/>
+                            <field name="esg_shipping_attention"/>
+                        </group>
+                        <group string="Vessel measurements">
+                            <field name="esg_shipping_gt"/>
+                            <field name="esg_shipping_nt"/>
+                            <field name="esg_shipping_loa"/>
+                        </group>
+                    </group>
+                    <group col="2">
+                        <group string="Dates and conversion">
+                            <field name="esg_shipping_arrival_date"/>
+                            <field name="esg_shipping_departure_date"/>
+                            <field name="esg_shipping_proforma_date"/>
+                            <field name="esg_shipping_usd_rate"/>
+                        </group>
+                        <group string="Voyage notes">
+                            <field name="esg_shipping_pda_note" placeholder="Only notes specific to this port call"/>
+                            <field name="esg_job_id" readonly="1" invisible="not esg_job_id"/>
+                        </group>
+                    </group>
+                </page>
+                <page name="esg_logistics_shipment" string="Shipment Details" invisible="company_id.esg_portal_offer_template != 'air_import'">
+                    <field name="company_id" invisible="1"/>
+                    <div class="alert alert-info" role="status">
+                        These fields are included in the logistics customer quotation. Enter shipment-specific data here;
+                        the customer, quotation lines, amounts, tax and validity date continue to come from the sale order.
+                    </div>
+                    <group>
+                        <group string="Service and cargo">
+                            <field name="esg_enquiry_reference"/>
+                            <field name="esg_logistics_service"/>
+                            <field name="esg_logistics_carrier_line"/>
+                            <field name="esg_logistics_commodity"/>
+                            <field name="esg_logistics_transport_mode"/>
+                            <field name="esg_logistics_shipment_type"/>
+                        </group>
+                        <group string="Cargo measurements">
+                            <field name="esg_logistics_volume"/>
+                            <field name="esg_logistics_volume_uom"/>
+                            <field name="esg_logistics_gross_weight"/>
+                            <field name="esg_logistics_weight_uom"/>
+                            <field name="esg_logistics_chargeable_weight"/>
+                            <field name="esg_logistics_chargeable_weight_uom"/>
+                            <field name="esg_logistics_package_count"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Route and timing">
+                            <field name="esg_logistics_origin_address"/>
+                            <field name="esg_logistics_destination_address"/>
+                            <field name="esg_logistics_port_of_exit"/>
+                            <field name="esg_logistics_port_of_entry"/>
+                            <field name="esg_logistics_transit_time"/>
+                        </group>
+                        <group string="Collection and delivery">
+                            <field name="esg_logistics_collection_from"/>
+                            <field name="esg_logistics_delivery_to"/>
+                            <field name="esg_logistics_incoterms"/>
+                            <field name="validity_date"/>
+                        </group>
+                    </group>
+                </page>
+                <page name="esg_quotation_boq" string="BOQ &amp; Margin">
+                    <div class="alert alert-info mb-3 esg_boq_intro" role="status">
+                        <strong>Profit calculator · internal pricing review</strong>
+                        <span>This BOQ snapshot is copied from the opportunity and can be refined for this quotation. Component costs stay internal; native Order Lines are what the client receives.</span>
+                    </div>
+                    <div class="esg_boq_profit_calculator">
+                        <div class="esg_boq_profit_header">
+                            <div class="esg_boq_profit_title">Profit calculator <span class="esg_boq_internal_badge">Internal · not printed for the client</span></div>
+                            <div class="esg_boq_profit_selector">
+                                <label for="esg_boq_selected_service_line_id" string="Line"/>
+                                <field name="esg_boq_selected_service_line_id" nolabel="1"
+                                       domain="[('order_id', '=', id)]"
+                                       options="{'no_create': True, 'no_open': True}"/>
+                            </div>
+                        </div>
+                        <div class="text-muted">Select a service from this quotation. Its private component BOQ appears below; changing its cost, markup or target margin updates the quotation line while the quotation is still unconfirmed.</div>
+                    </div>
+                    <div class="esg_boq_section_heading">
+                        <strong>Service pricing summary</strong>
+                        <span class="text-muted">One row per quoted service. Choose a service in the calculator above to edit its BOQ items below.</span>
+                    </div>
+                    <field name="esg_boq_line_ids" force_save="1" class="esg_boq_table" context="{'default_order_id': id}">
+                        <list editable="bottom" create="0" delete="0" default_order="sequence, id" class="esg_boq_summary_list" decoration-danger="below_margin_min">
+                            <field name="sequence" column_invisible="True"/>
+                            <field name="below_margin_min" column_invisible="True"/>
+                            <field name="product_id" string="Service" options="{'no_create': True}" readonly="1"/>
+                            <field name="esg_billable_quantity_label" string="Qty / Month" readonly="1"/>
+                            <field name="product_uom_id" string="Service UoM" options="{'no_create': True}" readonly="1" optional="hide"/>
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="component_cost_total" string="BOM Cost / UoM" readonly="1"/>
+                            <field name="unit_price" string="Price / UoM" readonly="1"/>
+                            <field name="cost_total" string="Cost / Month" sum="Total Cost" readonly="1" optional="show"/>
+                            <field name="price_total" string="Revenue / Month" sum="Total Revenue" readonly="1" optional="show"/>
+                            <field name="esg_margin" string="Gross Margin" sum="Total Margin" readonly="1" optional="hide"/>
+                            <field name="margin_percent" string="Margin %" readonly="1"/>
+                            <field name="status" optional="show" widget="badge"
+                                   decoration-danger="status == 'below_min'" decoration-success="status == 'ok'"/>
+                        </list>
+                    </field>
+                    <div class="text-muted mt-2 esg_boq_footnote" role="note">
+                        The quotation keeps its own BOQ snapshot. Component pricing and billable quantities are per service unit; component lines remain internal and never print for the customer.
+                    </div>
+                    <div class="esg_boq_summary_totals" invisible="not esg_boq_line_ids">
+                        <field name="esg_boq_total_cost" readonly="1" string="Total Cost"/>
+                        <field name="esg_boq_total_price" readonly="1" string="Total Revenue"/>
+                        <field name="esg_boq_total_margin" readonly="1" string="Gross Margin"/>
+                        <field name="esg_boq_total_margin_percent" readonly="1" string="Overall Margin %"/>
+                        <field name="esg_below_margin_min" readonly="1" string="Margin Policy Exception" widget="boolean_toggle"/>
+                    </div>
+                    <div class="esg_boq_section_heading" invisible="not esg_boq_selected_service_line_id">
+                        <strong>Service item (BOQ)</strong>
+                        <span class="text-muted">Internal cost components for the selected service. These lines are never printed for the customer.</span>
+                    </div>
+                    <field name="esg_boq_selected_component_line_ids" nolabel="1" class="esg_boq_table"
+                           invisible="not esg_boq_selected_service_line_id"
+                           context="{'default_boq_line_id': esg_boq_selected_service_line_id}">
+                        <list editable="bottom" default_order="sequence, id" decoration-danger="is_expired">
+                            <field name="sequence" widget="handle"/>
+                            <field name="component_id" string="Service item (BOQ)" options="{'no_create': True}" required="1"/>
+                            <field name="source_type" string="Source"/>
+                            <field name="vendor_id" string="Vendor" optional="show" invisible="source_type != 'vendor'" options="{'no_create': True}"/>
+                            <field name="cost_basis" string="Source · basis"/>
+                            <field name="product_uom_id" string="Line UoM" options="{'no_create': True}"/>
+                            <field name="quantity" string="Qty / service unit"/>
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="unit_cost" string="Unit cost"/>
+                            <field name="cost_subtotal" string="Cost / service unit" sum="BOQ Cost" readonly="1"/>
+                            <field name="markup_percent" string="Markup %"/>
+                            <field name="unit_price" string="Price / UoM"/>
+                            <field name="price_subtotal" string="Price / service unit" sum="BOQ Price" readonly="1" optional="show"/>
+                            <field name="valid_until" string="Valid until" optional="show"/>
+                            <field name="is_expired" column_invisible="True"/>
+                            <field name="rfq_requested" optional="hide" widget="boolean_toggle" string="RFQ"/>
+                        </list>
+                    </field>
+                    <div class="esg_boq_rate_panel" invisible="not esg_boq_selected_service_line_id">
+                        <group col="4">
+                            <field name="esg_selected_boq_unit_cost" string="Cost / service unit" readonly="1"/>
+                            <field name="esg_selected_boq_markup_percent" string="Markup %"/>
+                            <field name="esg_selected_boq_unit_price" string="Client rate / service unit"/>
+                            <field name="esg_selected_boq_margin_percent" string="Margin % (target)"/>
+                            <field name="esg_selected_boq_component_cost" string="BOQ component cost" readonly="1"/>
+                            <field name="esg_selected_boq_component_price" string="BOQ component price" readonly="1"/>
+                        </group>
+                        <div class="esg_boq_rate_actions">
+                            <button name="action_esg_reset_selected_boq" type="object" string="Reset to product BOM" class="btn-link"/>
+                            <button name="action_esg_clear_selected_boq" type="object" string="Clear · build ad hoc" class="btn-link"/>
+                            <button name="action_esg_save_selected_boq_as_product_rate" type="object" string="Save as product rate…" class="btn-link" groups="sales_team.group_sale_manager"/>
+                        </div>
+                    </div>
+                    <div class="text-muted mt-2" role="note">
+                        Margin is (revenue − cost) ÷ revenue. Target margin and component markup changes update this draft quotation automatically; the product master is unchanged unless a Sales Manager explicitly saves a product rate.
+                    </div>
+                    <div class="esg_boq_client_presentation">
+                        <div class="esg_boq_client_presentation_title">Client presentation <span>What prints on the quotation — BOQ items never print</span></div>
+                        <group string="Opportunity snapshot" col="4">
+                            <field name="esg_present_service_lines_as_bundle" readonly="1"/>
+                            <field name="esg_bundle_product_id" readonly="1" invisible="not esg_present_service_lines_as_bundle"/>
+                            <field name="esg_bundle_description" readonly="1" invisible="not esg_present_service_lines_as_bundle"/>
+                        </group>
+                    </div>
+                </page>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_qty']" position="before">
+                <field name="categ_id" string="Product Category" optional="show"/><field name="esg_is_manpower" optional="hide"/>
+                <field name="esg_personnel_count" optional="show" invisible="not esg_is_manpower"/>
+                <field name="esg_hours_per_day" optional="show" invisible="not esg_is_manpower"/>
+                <field name="esg_minimum_billable_hours" optional="show" invisible="not esg_is_manpower"/>
+                <field name="esg_days_per_month" optional="show" invisible="not esg_is_manpower"/>
+                <field name="esg_billing_basis" optional="show" invisible="not esg_is_manpower"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+
+
+
+
+
+

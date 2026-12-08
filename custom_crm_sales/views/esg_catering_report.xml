@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <!-- One sign-off sheet per catering pre-quote step, printed from the
+       requirement sheet for the client and ECS to sign on site. -->
+  <record id="action_report_esg_cat_step" model="ir.actions.report">
+    <field name="name">Catering Step Sheet</field>
+    <field name="model">crm.lead</field>
+    <field name="report_type">qweb-pdf</field>
+    <field name="report_name">custom_crm_sales.report_esg_cat_step</field>
+    <field name="report_file">custom_crm_sales.report_esg_cat_step</field>
+    <field name="print_report_name">'Sign-off sheet - %s' % (object.name)</field>
+  </record>
+
+  <template id="report_esg_cat_step">
+    <t t-call="web.html_container">
+      <!-- The step and e-sign mode come in the context of the print. -->
+      <t t-set="asked_step" t-value="docs.env.context.get('esg_cat_step')"/>
+      <t t-set="asked_esign" t-value="docs.env.context.get('esg_cat_esign')"/>
+      <t t-foreach="docs" t-as="doc">
+        <t t-set="step" t-value="asked_step or doc.esg_cat_next_event or 'requirements'"/>
+        <t t-set="event" t-value="doc.esg_cat_mode == 'event'"/>
+        <t t-set="company" t-value="doc.company_id or res_company"/>
+        <t t-set="client" t-value="doc.partner_id.commercial_partner_id or doc.partner_id"/>
+        <t t-set="title" t-value="'Event Brief' if step == 'requirements' and event else 'Site Visit and Requirement Sheet' if step == 'requirements' else 'Venue Check and Menu Proposal' if step == 'proposal' else 'Tasting Session Sign-off' if event else 'Food Sampling Sign-off'"/>
+
+        <!-- Letterhead: the logo is embedded, so it prints whatever the server address. -->
+        <div class="header">
+          <style>
+            .esg-hdr { width: 100%; border-collapse: collapse; font-family: Helvetica, Arial, sans-serif; }
+            .esg-hdr td, .esg-hdr table { border: 0; }
+            .esg-hdr .esg-details { font-size: 10.5px; line-height: 1.35; color: #333; }
+            .esg-hdr .esg-details td { padding: 0 10px; vertical-align: top; }
+          </style>
+          <table class="esg-hdr">
+            <tr>
+              <td style="width: 30%; vertical-align: middle;">
+                <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" style="max-height: 78px; max-width: 210px;"/>
+              </td>
+              <td class="esg-details" style="vertical-align: middle;"><t t-out="company.company_details"/></td>
+            </tr>
+          </table>
+          <div style="border-bottom: 2px solid #c0504d; margin-top: 6px;"/>
+        </div>
+
+        <div class="article" t-att-data-oe-model="doc._name" t-att-data-oe-id="doc.id" t-att-data-oe-lang="doc.env.lang">
+          <style>
+            .esg-sheet { font-family: Helvetica, Arial, sans-serif; font-size: 12px; color: #222; }
+            .esg-title { color: #3f7a3a; font-size: 22px; font-weight: bold; margin: 0 0 2px 0; }
+            .esg-sub { color: #777; font-size: 11px; margin-bottom: 14px; }
+            .esg-h { color: #3f7a3a; font-size: 13px; font-weight: bold; margin: 14px 0 6px 0; }
+            .esg-kv, .esg-grid, .esg-meta { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+            .esg-kv th, .esg-kv td, .esg-grid th, .esg-grid td { border: 1px solid #d9dee3; padding: 5px 8px; vertical-align: top; text-align: left; }
+            .esg-kv th { background: #f2f6f1; width: 30%; font-weight: 600; color: #333; }
+            .esg-grid thead th { background: #3f7a3a; color: #fff; font-weight: 600; }
+            .esg-grid tbody tr:nth-child(even) td { background: #fafbfa; }
+            .esg-meta td { padding: 2px 6px 2px 0; border: 0; vertical-align: top; }
+            .esg-meta .lbl { color: #777; width: 34%; }
+            .esg-to { border-left: 3px solid #c0504d; padding-left: 10px; }
+            .esg-sign td { vertical-align: top; }
+            .esg-box { border: 1px solid #bbb; }
+          </style>
+          <div class="page esg-sheet">
+            <div class="esg-title"><t t-esc="title"/></div>
+            <div class="esg-sub">Ref. <span t-field="doc.esg_enquiry_number"/> · <span t-field="doc.esg_service_type_id"/></div>
+            <table style="width: 100%; margin-bottom: 12px;">
+              <tr>
+                <td style="width: 58%; vertical-align: top;">
+                  <div class="esg-to">
+                    <div style="color: #777; font-size: 10px; text-transform: uppercase;">To</div>
+                    <strong t-esc="client.name or doc.partner_name"/><br/>
+                    <t t-if="doc.contact_name or (doc.partner_id and doc.partner_id != client)">Attn: <t t-esc="doc.contact_name or doc.partner_id.name"/><br/></t>
+                    <t t-if="client.street"><span t-field="client.street"/><br/></t>
+                    <t t-if="client.city or client.country_id"><t t-esc="', '.join(x for x in [client.city, client.country_id.name] if x)"/><br/></t>
+                    <t t-if="doc.email_from or client.email"><t t-esc="doc.email_from or client.email"/><br/></t>
+                    <t t-if="doc.phone or client.phone"><t t-esc="doc.phone or client.phone"/></t>
+                  </div>
+                </td>
+                <td style="vertical-align: top;">
+                  <table class="esg-meta">
+                    <tr><td class="lbl">Date</td><td><t t-esc="time.strftime('%d %B %Y')"/></td></tr>
+                    <tr><td class="lbl">Enquiry</td><td><span t-field="doc.esg_enquiry_number"/></td></tr>
+                    <tr><td class="lbl">Our contact</td><td><span t-field="doc.user_id"/><t t-if="doc.user_id.email"><br/><span t-field="doc.user_id.email"/></t></td></tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+            <p style="margin-bottom: 4px;"><strong>Subject:</strong> <span t-field="doc.name"/></p>
+            <p>Dear <t t-esc="doc.contact_name or doc.partner_id.name or client.name"/>,</p>
+            <p>
+              Thank you for the opportunity to cater
+              <t t-if="event">your event</t><t t-else="">for your site</t>.
+              <t t-if="step == 'requirements' and event">This sheet records the event brief as discussed with you: the details we will plan the menu, staffing, equipment and logistics on.</t>
+              <t t-elif="step == 'requirements'">This sheet records what we gathered at the site visit: the requirements we will plan the menu, kitchen and service on.</t>
+              <t t-elif="step == 'proposal'">This sheet records our venue check and the menu we propose for your event.</t>
+              <t t-else="">This sheet records the dishes presented at the tasting and your feedback on each; the final menu in our quotation follows it.</t>
+              Please review it and sign below to confirm that it is correct, so we can proceed to the next step.
+            </p>
+            <!-- Step 1 -->
+            <t t-if="step == 'requirements' and event">
+              <table class="esg-kv">
+                <tr><th style="width:28%">Event date and time</th><td><span t-field="doc.esg_evt_date" t-options="{'widget': 'datetime', 'format': 'EEEE d MMMM yyyy, h:mm a'}"/></td></tr>
+                <tr><th>Venue</th><td><span t-field="doc.esg_evt_venue"/></td></tr>
+                <tr><th>Guest count</th><td><span t-field="doc.esg_evt_guests"/></td></tr>
+                <tr><th>Service style</th><td><span t-field="doc.esg_evt_style"/></td></tr>
+                <tr><th>Pricing basis</th><td><span t-field="doc.esg_evt_pricing"/></td></tr>
+                <tr><th>Menu preference</th><td style="white-space:pre-line"><span t-field="doc.esg_evt_menu_preference"/></td></tr>
+                <tr><th>Dietary and cultural</th><td style="white-space:pre-line"><span t-field="doc.esg_cat_dietary_notes"/></td></tr>
+                <tr><th>Staffing</th><td style="white-space:pre-line"><span t-field="doc.esg_evt_staffing"/></td></tr>
+                <tr><th>Equipment</th><td style="white-space:pre-line"><span t-field="doc.esg_evt_equipment"/></td></tr>
+                <tr><th>Transport and set-up</th><td style="white-space:pre-line"><span t-field="doc.esg_evt_transport"/></td></tr>
+                <tr><th>Final headcount</th><td>Locked <span t-field="doc.esg_evt_headcount_lock_hours"/> hours before the event</td></tr>
+                <tr><th>Cancellation terms</th><td style="white-space:pre-line"><span t-field="doc.esg_evt_cancellation_terms"/></td></tr>
+              </table>
+            </t>
+            <t t-if="step == 'requirements' and not event">
+              <table class="esg-kv">
+                <tr><th style="width:28%">Site visit date</th><td><span t-field="doc.esg_cat_site_visit_date" t-options="{'widget': 'date', 'format': 'd MMMM yyyy'}"/></td></tr>
+                <tr t-if="doc.esg_cat_visit_employee_ids"><th>Visited by</th><td><t t-esc="', '.join(doc.esg_cat_visit_employee_ids.mapped('name'))"/></td></tr>
+                <tr><th>Headcount</th><td><span t-field="doc.esg_cat_headcount"/><t t-if="doc.esg_cat_min_headcount"> (minimum guaranteed <span t-field="doc.esg_cat_min_headcount"/>)</t><t t-if="doc.esg_cat_max_headcount">, maximum <span t-field="doc.esg_cat_max_headcount"/></t></td></tr>
+                <tr><th>Meals served</th><td><t t-esc="doc.esg_cat_meals_label"/></td></tr>
+                <tr><th>Menu type and cuisines</th><td><span t-field="doc.esg_cat_menu_type"/><t t-if="doc.esg_cat_cuisines"> · <span t-field="doc.esg_cat_cuisines"/></t></td></tr>
+                <tr><th>Kitchen</th><td><span t-field="doc.esg_cat_kitchen"/><t t-if="doc.esg_cat_drops_per_day">, <span t-field="doc.esg_cat_drops_per_day"/> deliveries per day</t></td></tr>
+                <tr><th>Contract</th><td><t t-if="doc.expected_start_date">From <span t-field="doc.expected_start_date" t-options="{'widget': 'date', 'format': 'd MMMM yyyy'}"/></t><t t-if="doc.duration"> for <span t-esc="'%g' % doc.duration"/> <span t-field="doc.duration_unit"/></t></td></tr>
+                <tr><th>Service arrangement</th><td style="white-space:pre-line"><span t-field="doc.esg_cat_service_notes"/></td></tr>
+                <tr><th>Dietary requirements</th><td style="white-space:pre-line"><span t-field="doc.esg_cat_dietary_notes"/></td></tr>
+              </table>
+              <t t-if="doc.esg_cat_mix_ids">
+                <h4 class="esg-h">Workforce mix</h4>
+                <table class="esg-grid">
+                  <thead><tr><th>Group</th><th class="text-end">Share</th><th class="text-end">Heads</th><th>Cuisine</th><th>Spice</th></tr></thead>
+                  <tr t-foreach="doc.esg_cat_mix_ids" t-as="mix"><td><span t-field="mix.group"/></td><td class="text-end"><t t-esc="'%g' % mix.share"/>%</td><td class="text-end"><span t-field="mix.heads"/></td><td><span t-field="mix.cuisine_id"/></td><td><span t-field="mix.spice"/></td></tr>
+                </table>
+              </t>
+              <t t-if="doc.esg_cat_site_ids">
+                <h4 class="esg-h">Delivery points</h4>
+                <table class="esg-grid">
+                  <thead><tr><th>Point</th><th class="text-end">Heads</th><th>Drop times</th><th class="text-end">km</th></tr></thead>
+                  <tr t-foreach="doc.esg_cat_site_ids" t-as="site"><td><span t-field="site.name"/></td><td class="text-end"><span t-field="site.headcount"/></td><td><span t-field="site.drop_times"/></td><td class="text-end"><span t-field="site.distance_km"/></td></tr>
+                </table>
+              </t>
+            </t>
+
+            <!-- Step 2 (events) -->
+            <t t-if="step == 'proposal'">
+              <table class="esg-kv">
+                <tr><th style="width:28%">Venue</th><td><span t-field="doc.esg_evt_venue"/></td></tr>
+                <tr><th>Venue checked on</th><td><span t-field="doc.esg_evt_venue_check_date" t-options="{'widget': 'date', 'format': 'd MMMM yyyy'}"/></td></tr>
+                <tr t-if="doc.esg_cat_visit_employee_ids"><th>Visited by</th><td><t t-esc="', '.join(doc.esg_cat_visit_employee_ids.mapped('name'))"/></td></tr>
+                <tr><th>Findings</th><td style="white-space:pre-line"><span t-field="doc.esg_evt_venue_notes"/></td></tr>
+              </table>
+              <h4 class="esg-h">Proposed menu</h4>
+              <table class="esg-grid">
+                <thead><tr><th>Meal</th><th>Course</th><th>Dish</th><th>Cuisine</th><th class="text-center">Veg</th><th>Allergens</th></tr></thead>
+                <tr t-foreach="doc.esg_cat_menu_line_ids" t-as="line">
+                  <td><span t-field="line.meal"/></td><td><span t-field="line.course_id"/></td><td><span t-field="line.dish"/></td>
+                  <td><span t-field="line.cuisine_id"/></td><td class="text-center"><t t-if="line.is_veg">✓</t></td><td><span t-field="line.allergens"/></td>
+                </tr>
+              </table>
+            </t>
+
+            <!-- Last step: tasting / food sampling -->
+            <t t-if="step == 'sampling'">
+              <table class="esg-kv">
+                <tr><th style="width:28%">Date</th><td><span t-field="doc.esg_cat_sampling_date" t-options="{'widget': 'date', 'format': 'd MMMM yyyy'}"/></td></tr>
+                <tr><th>Location</th><td><span t-field="doc.esg_cat_sampling_location"/></td></tr>
+                <tr><th>Attended by</th><td><span t-field="doc.esg_cat_sampling_attendees"/></td></tr>
+              </table>
+              <table class="esg-grid">
+                <thead><tr><th>Dish</th><th>Course</th><th>Feedback</th><th>Note</th><th class="text-end">Score</th></tr></thead>
+                <tr t-foreach="doc.esg_cat_menu_line_ids" t-as="line">
+                  <td><span t-field="line.dish"/></td><td><span t-field="line.course_id"/></td>
+                  <td><t t-if="line.sampled"><span t-field="line.feedback"/></t><t t-else="">Not tasted</t></td>
+                  <td><span t-field="line.feedback_note"/></td>
+                  <td class="text-end"><t t-if="line.score"><t t-esc="'%.1f' % line.score"/></t></td>
+                </tr>
+              </table>
+              <p t-if="doc.esg_cat_sampling_feedback" style="white-space:pre-line"><strong>Overall feedback:</strong> <span t-field="doc.esg_cat_sampling_feedback"/></p>
+              <p class="text-muted">Dishes marked Rejected are removed from the menu offered in the quotation.</p>
+            </t>
+
+            <t t-if="not asked_esign">
+            <p class="mt-3">We confirm that the information above is correct and agreed.</p>
+            <table style="width:100%; margin-top: 24px">
+              <tr>
+                <td style="width:48%; vertical-align:top">
+                  <strong>For the client — <t t-esc="doc.partner_id.commercial_partner_id.name or doc.partner_name"/></strong>
+                  <div style="margin-top:14px">Name: ________________________________</div>
+                  <div style="margin-top:14px">Designation: __________________________</div>
+                  <div style="margin-top:28px">Signature: ____________________________</div>
+                  <div style="margin-top:14px">Date: _________________________________</div>
+                </td>
+                <td style="width:4%"/>
+                <td style="width:48%; vertical-align:top">
+                  <strong>For <t t-esc="company.name"/></strong>
+                  <div style="margin-top:14px">Name: <span t-field="doc.user_id"/></div>
+                  <div style="margin-top:14px">Designation: __________________________</div>
+                  <div style="margin-top:28px">Signature: ____________________________</div>
+                  <div style="margin-top:14px">Date: _________________________________</div>
+                </td>
+              </tr>
+            </table>
+            </t>
+            <t t-else="">
+              <!-- Signature page for Odoo Sign: fixed boxes the sign fields are placed on. -->
+              <div style="page-break-before: always"/>
+              <h4>Signatures</h4>
+              <p>We confirm that the information in this sheet is correct and agreed.</p>
+              <table style="width:100%; border-collapse: separate; border-spacing: 0">
+                <tr>
+                  <td style="width:44%; vertical-align:top">
+                    <strong>For the client</strong><br/><t t-esc="doc.partner_id.commercial_partner_id.name or doc.partner_name"/>
+                    <div style="margin-top:10px">Name</div><div style="border:1px solid #bbb; height:30px"/>
+                    <div style="margin-top:10px">Signature</div><div style="border:1px solid #bbb; height:95px"/>
+                    <div style="margin-top:10px">Date</div><div style="border:1px solid #bbb; height:30px; width:60%"/>
+                  </td>
+                  <td style="width:12%"/>
+                  <td style="width:44%; vertical-align:top">
+                    <strong>For <t t-esc="company.name"/></strong><br/><span t-field="doc.user_id"/>
+                    <div style="margin-top:10px">Name</div><div style="border:1px solid #bbb; height:30px"/>
+                    <div style="margin-top:10px">Signature</div><div style="border:1px solid #bbb; height:95px"/>
+                    <div style="margin-top:10px">Date</div><div style="border:1px solid #bbb; height:30px; width:60%"/>
+                  </td>
+                </tr>
+              </table>
+            </t>
+          </div>
+        </div>
+
+        <div class="footer">
+          <div style="border-top: 2px solid #c0504d; padding-top: 4px; font-family: Helvetica, Arial, sans-serif; font-size: 9.5px; color: #555; text-align: center;">
+            <t t-if="company.report_footer"><t t-out="company.report_footer"/></t>
+            <div>Page <span class="page"/> of <span class="topage"/></div>
+          </div>
+        </div>
+      </t>
+    </t>
+  </template>
+</odoo>

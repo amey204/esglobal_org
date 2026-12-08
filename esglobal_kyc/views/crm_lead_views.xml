@@ -1,0 +1,177 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+    <!-- CRM lead form: Verify Customer beside conversion actions, KYC status
+         and Customer / Similar Customers / KYC smart buttons. The existing
+         TRN/licensing/licence fields of custom_crm_sales are untouched. -->
+    <record id="esg_kyc_crm_lead_view_form" model="ir.ui.view">
+        <field name="name">crm.lead.form.esg.kyc</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_restore']" position="before">
+                <button name="action_esg_kyc_verify_customer" string="Verify Customer" type="object" data-hotkey="k" invisible="not id or not active or esg_kyc_gate_state != 'no_customer'"/>
+            </xpath>
+            <xpath expr="//field[@name='partner_id']" position="attributes">
+                <attribute name="string">Customer</attribute>
+            </xpath>
+            <!-- Convert without waiting for KYC, and without waiting for a customer
+                 record: the conversion wizard is itself where the customer is created
+                 or linked, so hiding the button until one exists left the salesperson
+                 with no way through. The lead carries the Unverified flag instead, and
+                 KYC is enforced from the moment the client accesses the quotation
+                 through to the sales order. Only the company's own 'Block Convert to
+                 Opportunity' setting still hides it. -->
+            <xpath expr="//button[@name='%(crm.action_crm_lead2opportunity_partner)d']" position="attributes">
+                <attribute name="invisible" add="esg_kyc_convert_blocked or esg_gate1_convert_locked" separator=" or "/>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <field name="esg_gate1_convert_locked" invisible="1"/>
+            </xpath>
+            <!-- While Gate 1 is open, Convert asks for the decision (bypass KYC pre-selected) and converts. -->
+            <xpath expr="//button[@name='%(crm.action_crm_lead2opportunity_partner)d']" position="after">
+                <button name="action_esg_convert_with_gate1" string="Bypass KYC &amp; Convert" type="object"
+                        class="btn-primary" data-hotkey="v" icon="fa-unlock-alt"
+                        invisible="type == 'opportunity' or not active or not id or esg_kyc_convert_blocked or not esg_gate1_convert_locked or esg_kyc_verified"/>
+                <button name="action_esg_convert_with_gate1" string="Approve &amp; Convert" type="object"
+                        class="btn-primary" icon="fa-check"
+                        invisible="type == 'opportunity' or not active or not id or esg_kyc_convert_blocked or not esg_gate1_convert_locked or not esg_kyc_verified"/>
+            </xpath>
+            <!-- Flagged on the open lead, not only in the list -->
+            <xpath expr="//sheet" position="inside">
+                <widget name="web_ribbon" title="KYC Pending" bg_color="text-bg-warning"
+                        invisible="esg_kyc_gate_state != 'unverified'"/>
+                <field name="esg_prospect_confirmed" invisible="1"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <!-- One KYC button: the customer's verification status, opening the
+                     customer where KYC is prepared, uploaded and submitted. -->
+                <button name="action_esg_kyc_open_partner" type="object" class="oe_stat_button" icon="fa-id-card-o" invisible="not partner_id">
+                    <div class="o_stat_info">
+                        <field name="esg_kyc_verified" invisible="1"/><span class="o_stat_text">Customer KYC</span>
+                    <span class="o_stat_value" invisible="not esg_kyc_verified">Cleared</span><span class="o_stat_value" invisible="esg_kyc_verified"><field name="esg_kyc_status" readonly="1"/></span></div>
+                </button>
+                <button name="action_esg_kyc_similar_customers" type="object" class="oe_stat_button" icon="fa-search">
+                    <field name="esg_kyc_similar_count" widget="statinfo" string="Similar Customers"/></button>
+
+            </xpath>
+            <xpath expr="//sheet/notebook" position="inside">
+                <page name="esg_customer_credit" string="Customer" invisible="not partner_id"><group name="esg_kyc_lead_summary" string="Customer Verification"><group name="esg_kyc_verification_summary"><field name="esg_kyc_status" string="Verification Status" readonly="1" widget="badge"/><field name="esg_kyc_valid_until" string="Valid Until" readonly="1"/></group><group name="esg_kyc_credit_summary"><field name="esg_kyc_currency_id" invisible="1"/><field name="esg_kyc_approved_credit" string="KYC Approved Credit" readonly="1" widget="monetary" options="{'currency_field': 'esg_kyc_currency_id'}"/><field name="esg_kyc_request_count" invisible="1"/></group></group><group string="Company Credit Position" col="2" groups="sales_team.group_sale_salesman"><group><field name="esg_credit_company_currency_id" invisible="1"/><field name="esg_native_credit_enabled" invisible="1"/><field name="esg_native_credit_limit" readonly="1" widget="monetary" invisible="False"/><field name="esg_native_credit_exposure" readonly="1" widget="monetary" invisible="False"/></group><group><field name="esg_native_open_credit" readonly="1" widget="monetary" invisible="not esg_native_credit_enabled"/></group></group><div class="alert alert-info" role="status" groups="sales_team.group_sale_salesman" invisible="esg_native_credit_enabled">Native credit warnings are disabled or the native credit limit is zero. Odoo does not apply a credit check in this case.</div><div class="text-muted mt-2">Read-only company credit summary: posted receivables plus native sales exposure awaiting invoicing. Available credit is indicative and is recalculated by native Sales warnings for the quotation. KYC approval and normal quotation approval remain separate controls.</div></page></xpath>
+        <xpath expr="//field[@name='tax_id_trn']" position="attributes"><attribute name="readonly">bool(partner_id)</attribute></xpath><xpath expr="//field[@name='licensing_authority']" position="attributes"><attribute name="readonly">bool(partner_id)</attribute></xpath><xpath expr="//field[@name='trade_licence_no']" position="attributes"><attribute name="readonly">bool(partner_id)</attribute></xpath><xpath expr="//field[@name='partner_name']" position="attributes"><attribute name="readonly">bool(partner_id)</attribute></xpath><xpath expr="//group[@name='esg_lead_artifact_contact']/label[@for='contact_name']" position="before"><field name="esg_kyc_company_partner_id" invisible="1"/><field name="esg_kyc_contact_person_id" string="Linked Contact" invisible="not partner_id" domain="[('is_company', '=', False), ('commercial_partner_id', '=', esg_kyc_company_partner_id)]" options="{'no_create': True}" placeholder="Select a person from this customer"/></xpath></field>
+    <field name="priority">100</field></record>
+<!-- Applied last: another module rewrites the stock Convert button's visibility, which dropped
+     the Gate 1 lock, so a lead still at Gate 1 showed two Convert buttons. -->
+<record id="esg_kyc_crm_lead_convert_lock_last" model="ir.ui.view">
+    <field name="name">crm.lead.form.esg.kyc.convert.lock</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+    <field name="priority">990</field>
+    <field name="arch" type="xml">
+        <xpath expr="//button[@name='%(crm.action_crm_lead2opportunity_partner)d']" position="attributes">
+            <attribute name="invisible" add="esg_kyc_convert_blocked or esg_gate1_convert_locked" separator=" or "/>
+        </xpath>
+    </field>
+</record>
+<record id="crm_kyc_artifact_tab_order" model="ir.ui.view"><field name="name">crm.lead.kyc.artifact.tab.order</field><field name="model">crm.lead</field><field name="inherit_id" ref="crm.crm_lead_view_form"/><field name="priority">160</field><field name="arch" type="xml"><xpath expr="//page[@name='esg_prequote']" position="after"><xpath expr="//page[@name='esg_customer_credit']" position="move"/></xpath></field></record>
+
+    <!-- Keep the list actions aligned with the lead form actions. The conversion
+         button invokes Odoo's standard conversion wizard, which then calls the
+         KYC-gated native conversion method. -->
+    <record id="esg_kyc_crm_lead_view_list" model="ir.ui.view">
+        <field name="name">crm.lead.list.esg.kyc.actions</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_tree_view_leads"/>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <!-- editable, not just multi_edit. multi_edit alone was meant to
+                 let a selected row's cells be edited, and did not: the Stage
+                 cell stayed a link even with the row ticked. Editable makes a
+                 click on the cell open the dropdown, which is what was asked
+                 for. The cost is that clicking a row now starts an edit rather
+                 than opening the lead; the arrow at the end of the row opens
+                 it. multi_edit stays, so ticking several rows and changing one
+                 still changes them all. -->
+            <xpath expr="//list" position="attributes">
+                <attribute name="editable">bottom</attribute>
+                <attribute name="multi_edit">1</attribute>
+                <!-- js_class redirects New to the full form. An inline row
+                     cannot carry a lead's required fields, because no list
+                     column exposes them, so creating in place only produced
+                     "Missing required fields" until the row was discarded.
+                     Editing existing rows in place is unaffected. -->
+                <attribute name="js_class">esg_lead_list</attribute>
+                <!-- The open-form arrow at the end of each row. An editable
+                     list turns a row click into an edit, so without this
+                     there is no way to open a lead from the list at all.
+                     A comment here claimed the arrow existed; the attribute
+                     that creates it had never been set. -->
+                <attribute name="open_form_view">1</attribute>
+            </xpath>
+            <!-- Gate 1 is worked from this list, so the row has to fit on a
+                 screen: the action buttons and the open-form arrow sit at the
+                 end and are unreachable once the row overflows. These stay
+                 available from the column picker, just off by default.
+                 Already-shown columns are a per-user setting and are not
+                 changed by this; existing users untick them themselves. -->
+            <xpath expr="//field[@name='email_from']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='city']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='country_id']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='team_id']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//list" position="inside">
+                <field name="type" column_invisible="1"/>
+                <field name="esg_kyc_verified" column_invisible="1"/>
+                <field name="esg_kyc_gate_state" column_invisible="1"/>
+                <field name="esg_kyc_convert_blocked" column_invisible="1"/>
+                <field name="esg_gate1_convert_locked" column_invisible="1"/>
+                <field name="esg_kyc_gate_state" widget="badge" optional="show"
+                       string="Customer"
+                       decoration-warning="esg_kyc_gate_state == 'unverified'"
+                       decoration-success="esg_kyc_gate_state == 'verified'"
+                       decoration-muted="esg_kyc_gate_state == 'no_customer'"/>
+                <button name="action_esg_kyc_verify_customer" string="Verify Customer"
+                        type="object" icon="fa-id-card-o"
+                        invisible="type == 'opportunity' or not active or esg_kyc_gate_state != 'no_customer'"/>
+                <!-- Conversion does not wait for KYC. The agreed timing is that KYC is
+                     bypassed from lead to opportunity and becomes mandatory from the
+                     moment the client accesses the quotation through to the sales
+                     order, so an unidentified customer must not hide this button:
+                     the conversion wizard is itself where the customer gets created
+                     or linked. Only the company's own 'Block Convert to Opportunity'
+                     setting (esg_kyc_convert_blocked) still hides it. -->
+                <button name="%(crm.action_crm_lead2opportunity_partner)d"
+                        string="Convert to Opportunity" type="action"
+                        icon="fa-share" class="btn-link"
+                        invisible="type == 'opportunity' or not active or esg_kyc_convert_blocked or esg_gate1_convert_locked"/>
+                <!-- The Gate 1 decision belongs beside Convert, because it is
+                     what unlocks it. Buttons rather than an editable column:
+                     bypass and reject each need a reason, and a list cell
+                     cannot insist on one, so each opens a dialog that does. -->
+                <!-- Stage is editable from the row: select the line and pick
+                     from the dropdown. multi_edit rather than an editable list,
+                     so clicking a row still opens the record instead of
+                     starting an edit, and several leads can be moved at once. -->
+                <field name="esg_allowed_stage_ids" column_invisible="1"/>
+                <!-- Lead stages only: Opportunity onward comes from converting. -->
+                <field name="stage_id" optional="show"
+                       domain="[('id', 'in', esg_allowed_stage_ids)]"
+                       options="{'no_create': True, 'no_open': True}"/>
+                <field name="esg_gate1_decided_on" column_invisible="1"/>
+                <button name="action_esg_gate1_decide_bypass" type="object"
+                        string="Bypass KYC" icon="fa-unlock-alt" class="btn-link"
+                        invisible="type == 'opportunity' or not active or esg_gate1_decided_on"
+                        title="Approve this lead for conversion without KYC, with a reason"/>
+                <button name="action_esg_gate1_decide_reject" type="object"
+                        string="Reject" icon="fa-times" class="btn-link text-danger"
+                        invisible="type == 'opportunity' or not active or esg_gate1_decided_on"
+                        title="Reject this lead, with a reason"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

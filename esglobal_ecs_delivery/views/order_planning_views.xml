@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecs_order_planning_form" model="ir.ui.view">
+        <field name="name">ecs.order.planning.form</field>
+        <field name="model">ecs.order.planning</field>
+        <field name="arch" type="xml">
+            <form string="Order Planning">
+                <header>
+                    <button name="action_start" type="object" string="Start Planning" class="btn-primary"
+                            invisible="state != 'new'"/>
+                    <button name="action_hand_over" type="object" string="Mark Planned · send to Procurement &amp; Production" class="btn-primary"
+                            invisible="state not in ('new', 'planning')"/>
+                    <button name="action_reopen" type="object" string="Reopen Planning"
+                            invisible="state != 'handed_over'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,planning,handed_over"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_order" type="object" class="oe_stat_button" icon="fa-file-text-o">
+                            <div class="o_stat_info"><span class="o_stat_text">Sales Order</span>
+                                <span class="o_stat_value"><field name="order_id" readonly="1" options="{'no_open': True}"/></span></div>
+                        </button>
+                        <button name="action_open_planner" type="object" class="oe_stat_button" icon="fa-calendar">
+                            <div class="o_stat_info"><span class="o_stat_text">Kitchen Planner</span></div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="partner_id" readonly="1" options="{'no_open': True}"/></h1>
+                        <div class="text-muted"><field name="kind" readonly="1"/> · <field name="order_id" readonly="1" options="{'no_open': True}"/></div>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not missing or state not in ('new', 'planning')">
+                        <b>Still to plan:</b> <field name="missing" class="oe_inline"/>
+                    </div>
+                    <field name="late_warning" invisible="1"/>
+                    <div class="alert alert-danger" role="alert" invisible="not late_warning">
+                        <i class="fa fa-exclamation-triangle"/> <field name="late_warning" readonly="1" class="oe_inline"/>
+                    </div>
+                    <div class="alert alert-success" role="status" invisible="state != 'handed_over'">
+                        Handed over to production by <field name="handed_over_by" readonly="1" class="oe_inline"/>
+                        on <field name="handed_over_on" readonly="1" class="oe_inline"/>. Production prepares it from
+                        <field name="plan_from" readonly="1" class="oe_inline fw-bold"/>.
+                    </div>
+                    <group>
+                        <group string="When and where">
+                            <field name="service_date"/>
+                            <field name="service_time" invisible="kind != 'event'"/>
+                            <field name="service_end" invisible="kind == 'event'"/>
+                            <field name="location" invisible="kind != 'event'"/>
+                            <field name="guests" string="Guests / Heads"/>
+                            <field name="style" invisible="kind != 'event'"/>
+                            <field name="kitchen_ids" widget="many2many_tags" options="{'no_create': True}"
+                                   readonly="state not in ('new', 'planning')"/>
+                        </group>
+                        <group string="Lead times">
+                            <field name="prep_lead_days" readonly="state not in ('new', 'planning')"/>
+                            <field name="procurement_lead_days" readonly="state not in ('new', 'planning')"/>
+                            <field name="ecs_client_menu_link"/>
+                            <field name="plan_from"/>
+                            <field name="planner_id" readonly="state not in ('new', 'planning')"/>
+                            <field name="amount_untaxed"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="advance_status" widget="badge"
+                                   decoration-success="advance_status == 'paid'" decoration-warning="advance_status in ('invoiced', 'to_invoice')"/>
+                        </group>
+                    </group>
+                    <group string="Contract service" invisible="kind == 'event'">
+                        <group>
+                            <field name="meal_type_ids" widget="many2many_tags"/>
+                            <field name="menu_type"/>
+                            <field name="cycle_id"/>
+                            <field name="min_headcount"/>
+                        </group>
+                        <group>
+                            <field name="drops_per_day"/>
+                            <field name="mandate_cutoff"/>
+                            <field name="service_notes"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Delivery Points" name="sites" invisible="kind == 'event'">
+                            <field name="sites_html" nolabel="1" readonly="1"/>
+                        </page>
+                        <page string="Team" name="team">
+                            <div class="text-muted mb-2" invisible="not staffing_brief">
+                                From the brief: <field name="staffing_brief" class="oe_inline" readonly="1"/>
+                            </div>
+                            <field name="team_line_ids" readonly="state not in ('new', 'planning')">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="role" placeholder="e.g. Waiter"/>
+                                    <field name="qty"/>
+                                    <field name="shift" placeholder="15:00 – 23:30"/>
+                                    <field name="employee_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                                    <field name="gap" string="Missing" decoration-danger="gap &gt; 0"/>
+                                </list>
+                            </field>
+                            <div class="text-muted small">
+                                <field name="team_assigned" class="oe_inline"/> of <field name="team_needed" class="oe_inline"/> assigned.
+                            </div>
+                        </page>
+                        <page string="Menu" name="menu">
+                            <field name="menu_html" nolabel="1" readonly="1"/>
+                            <group><field name="dietary_notes" readonly="1"/></group>
+                        </page>
+                        <page string="BOQ" name="boq">
+                            <field name="boq_html" nolabel="1" readonly="1"/>
+                        </page>
+                        <page string="Equipment and Transport" name="logistics">
+                            <group>
+                                <field name="equipment" readonly="state not in ('new', 'planning')"/>
+                                <field name="transport" readonly="state not in ('new', 'planning')"/>
+                            </group>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ecs_order_planning_list" model="ir.ui.view">
+        <field name="name">ecs.order.planning.list</field>
+        <field name="model">ecs.order.planning</field>
+        <field name="arch" type="xml">
+            <list string="Order Planning" decoration-warning="state in ('new', 'planning')">
+                <field name="service_date"/>
+                <field name="partner_id"/>
+                <field name="order_id"/>
+                <field name="kind"/>
+                <field name="location" optional="show"/>
+                <field name="guests"/>
+                <field name="kitchen_ids" widget="many2many_tags"/>
+                <field name="prep_lead_days" string="Prep (d)"/>
+                <field name="procurement_lead_days" string="Proc. (d)"/>
+                <field name="plan_from"/>
+                <field name="missing" optional="show"/>
+                <field name="state" widget="badge" decoration-info="state == 'new'" decoration-warning="state == 'planning'"
+                       decoration-success="state == 'handed_over'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecs_order_planning_kanban" model="ir.ui.view">
+        <field name="name">ecs.order.planning.kanban</field>
+        <field name="model">ecs.order.planning</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" group_create="false" quick_create="false" records_draggable="false">
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <field name="partner_id" class="fw-bold"/>
+                        <div class="text-muted small"><field name="order_id"/> · <field name="kind"/></div>
+                        <div><i class="fa fa-calendar me-1"/><field name="service_date"/> <field name="service_time"/></div>
+                        <div class="small"><i class="fa fa-map-marker me-1"/><field name="location"/></div>
+                        <div class="small"><field name="guests"/> guests · <field name="kitchen_ids" widget="many2many_tags"/></div>
+                        <div class="small text-warning" invisible="not missing">To plan: <field name="missing"/></div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_ecs_order_planning_search" model="ir.ui.view">
+        <field name="name">ecs.order.planning.search</field>
+        <field name="model">ecs.order.planning</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="order_id"/>
+                <filter name="to_plan" string="To Plan" domain="[('state', 'in', ('new', 'planning'))]"/>
+                <filter name="handed" string="Handed Over" domain="[('state', '=', 'handed_over')]"/>
+                <separator/>
+                <filter name="events" string="Events" domain="[('kind', '=', 'event')]"/>
+                <filter name="industrial" string="Industrial" domain="[('kind', '=', 'industrial')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ecs_order_planning" model="ir.actions.act_window">
+        <field name="name">Order Planning</field>
+        <field name="res_model">ecs.order.planning</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('state', '!=', 'cancel')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Confirmed orders come here for planning</p>
+            <p>Each confirmed catering order gets a planning sheet: kitchen, team, preparation and procurement lead
+               times, equipment and transport. Hand it over to production when planned.</p>
+        </field>
+    </record>
+    <menuitem id="menu_ecs_order_planning" name="Order Planning" parent="menu_ecs_planning"
+              action="action_ecs_order_planning" sequence="2"/>
+
+    <record id="sale_order_form_ecs_planning_button" model="ir.ui.view">
+        <field name="name">sale.order.form.ecs.planning.button</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_ecs_open_planning" type="object" class="oe_stat_button" icon="fa-tasks"
+                        invisible="state != 'sale' or not ecs_delivery_active">
+                    <div class="o_stat_info"><span class="o_stat_text">Planning</span>
+                        <span class="o_stat_value"><field name="ecs_planning_state" readonly="1"/></span></div>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

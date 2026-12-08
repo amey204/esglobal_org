@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_ecs_menu_change" model="product.product">
+        <field name="name">Menu change (client request)</field>
+        <field name="type">service</field>
+        <field name="list_price">0</field>
+        <field name="sale_ok" eval="True"/>
+        <field name="purchase_ok" eval="False"/>
+        <field name="invoice_policy">order</field>
+    </record>
+
+    <template id="portal_ecs_menu_change" name="ECS: Menu change">
+        <t t-call="esglobal_ecs_delivery.portal_ecs_frame">
+            <t t-set="ecs_title">Your menu · <t t-out="change.date_from.strftime('%d %b')"/> – <t t-out="change.date_to.strftime('%d %b %Y')"/></t>
+            <div t-if="message" class="alert alert-success" role="status" t-out="message"/>
+            <div t-if="error" class="alert alert-danger" role="alert" t-out="error"/>
+            <p class="text-muted"><t t-out="change.partner_id.name"/> · contract <t t-out="change.order_id.name"/>.
+                This is the menu chosen for these days. You can swap or remove a dish, add a dish, or change the
+                number of people. Changes that cost more are priced by our team and added to your contract once you agree.</p>
+            <div t-if="change.line_ids" class="card mb-3 border-primary">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="fw-bold">Your requested changes (<t t-out="len(change.line_ids)"/>)</span>
+                    <a t-if="editable" href="#ecs-edit" class="btn btn-sm btn-outline-primary">Edit changes</a>
+                </div>
+                <ul class="list-group list-group-flush">
+                    <li t-foreach="change.line_ids" t-as="cl" class="list-group-item" t-out="cl.summary"/>
+                </ul>
+            </div>
+            <form id="ecs-edit" method="post" t-att-action="'/my/ecs/menu-change/%s?access_token=%s' % (change.id, access_token)">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <t t-foreach="slots" t-as="slot">
+                    <t t-set="sdate" t-value="slot[0]"/>
+                    <t t-set="smeal" t-value="slot[1]"/>
+                    <t t-set="skey" t-value="'%s:%s' % (sdate, smeal)"/>
+                    <div class="card mb-3">
+                        <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                            <span class="fw-bold"><t t-out="sdate.strftime('%A %d %b')"/> · <t t-out="meals.get(smeal)"/></span>
+                            <span t-if="not editable" class="text-muted small"><t t-out="slot[2]"/> people</span>
+                            <label t-else="" class="d-flex align-items-center gap-2 small text-muted mb-0">People
+                                <input type="number" min="0" step="1" class="form-control form-control-sm" style="width: 110px"
+                                       t-att-name="'h:%s' % skey" t-att-value="new_heads.get((str(sdate), smeal), slot[2])"/>
+                            </label>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0 align-middle">
+                                <tbody>
+                                    <tr t-foreach="slot[3]" t-as="pair">
+                                        <t t-set="line" t-value="pair[0]"/>
+                                        <t t-set="dish" t-value="pair[1]"/>
+                                        <t t-set="req" t-value="requested.get((str(sdate), smeal, dish.id))"/>
+                                        <td class="text-muted small" style="width: 160px" t-out="line.course_id.name"/>
+                                        <td t-att-class="'text-decoration-line-through text-muted' if req == 'remove' else None" t-out="dish.name"/>
+                                        <td style="width: 45%">
+                                            <select t-if="editable" class="form-select form-select-sm"
+                                                    t-att-name="'d:%s:%s' % (skey, line.id)">
+                                                <option value="">Keep</option>
+                                                <option value="remove" t-att-selected="req == 'remove' or None">Remove this dish</option>
+                                                <optgroup label="Swap for">
+                                                    <t t-foreach="options.get(line.course_id.id, [])" t-as="opt">
+                                                        <option t-if="opt.id != dish.id" t-att-value="opt.id"
+                                                                t-att-selected="req == opt.id or None" t-out="opt.name"/>
+                                                    </t>
+                                                </optgroup>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <t t-if="editable">
+                                        <t t-set="extra" t-value="added.get((str(sdate), smeal)) or []"/>
+                                        <tr t-foreach="extra + [False]" t-as="add_id" t-att-class="'ecs-add-row' + ('' if add_id else ' ecs-add-blank')">
+                                            <td class="text-muted small">Add a dish</td>
+                                            <td colspan="2">
+                                                <select class="form-select form-select-sm" t-att-name="'a:%s' % skey">
+                                                    <option value="">Choose a dish to add…</option>
+                                                    <optgroup t-foreach="groups" t-as="grp" t-att-label="grp[0].name or 'Other'">
+                                                        <option t-foreach="grp[1]" t-as="opt" t-att-value="opt.id"
+                                                                t-att-selected="add_id == opt.id or None" t-out="opt.name"/>
+                                                    </optgroup>
+                                                </select>
+                                            </td>
+                                        </tr>
+                                        <tr><td colspan="3"><button type="button" class="btn btn-link btn-sm p-0 ecs-add-more">+ Add another dish</button></td></tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+                <div t-if="editable" class="card card-body mb-3">
+                    <label class="form-label">Your name</label>
+                    <input name="who" class="form-control mb-2" t-att-value="change.requested_by or ''"/>
+                    <label class="form-label">Note for the kitchen</label>
+                    <textarea name="note" class="form-control mb-3" rows="2" t-out="change.client_note or ''"/>
+                    <button type="submit" class="btn btn-primary" t-out="'Save my changes' if change.line_ids else 'Send my changes'"/>
+                </div>
+                <div t-else="" class="alert alert-info">This request is with our team (<t t-out="dict(change._fields['state']._description_selection(change.env)).get(change.state)"/>).</div>
+            </form>
+            <script>
+                document.querySelectorAll('.ecs-add-more').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var body = btn.closest('tbody');
+                        var rows = body.querySelectorAll('.ecs-add-row');
+                        var copy = rows[rows.length - 1].cloneNode(true);
+                        copy.querySelector('select').value = '';
+                        rows[rows.length - 1].after(copy);
+                    });
+                });
+            </script>
+        </t>
+    </template>
+
+    <record id="view_ecs_menu_change_form" model="ir.ui.view">
+        <field name="name">ecs.menu.change.form</field>
+        <field name="model">ecs.menu.change</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <field name="client_link_allowed" invisible="1"/>
+                    <button name="action_edit_internal" type="object" string="Change menu" class="btn-primary" invisible="client_link_allowed or state not in ('draft', 'submitted')"/>
+                    <button name="action_share" type="object" string="Open / share client link" invisible="not client_link_allowed or state not in ('draft', 'shared', 'submitted')"/>
+                    <button name="action_send_to_sales" type="object" string="Send to Sales" class="btn-primary" invisible="state != 'submitted'"/>
+                    <button name="action_amend_order" type="object" string="Amend Order" class="btn-primary" invisible="state != 'sales' or sale_line_id"/>
+                    <button name="action_apply" type="object" string="Apply to Menu" class="btn-primary" invisible="state != 'sales'"/>
+                    <button name="action_refuse" type="object" string="Refuse" invisible="state in ('done', 'refused')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="shared,submitted,sales,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="order_id" readonly="1"/>
+                            <field name="partner_id"/>
+                            <field name="week_plan_id" readonly="1"/>
+                            <field name="day_plan_id" readonly="1" invisible="not day_plan_id"/>
+                        </group>
+                        <group>
+                            <field name="requested_by"/>
+                            <field name="cost_delta"/>
+                            <field name="price" readonly="state in ('done', 'refused')"/>
+                            <field name="sale_line_id" invisible="not sale_line_id"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="client_note" readonly="1" invisible="not client_note"/>
+                    <field name="line_ids" readonly="1">
+                        <list>
+                            <field name="date"/>
+                            <field name="meal"/>
+                            <field name="kind"/>
+                            <field name="course_id"/>
+                            <field name="dish_from_id"/>
+                            <field name="dish_to_id"/>
+                            <field name="heads"/>
+                            <field name="heads_to" optional="show"/>
+                            <field name="cost_from"/>
+                            <field name="cost_to"/>
+                            <field name="cost_delta" sum="Total"/>
+                            <field name="currency_id" column_invisible="1"/>
+                        </list>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_ecs_menu_change_list" model="ir.ui.view">
+        <field name="name">ecs.menu.change.list</field>
+        <field name="model">ecs.menu.change</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="cost_delta"/>
+                <field name="price"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-warning="state == 'submitted'" decoration-info="state == 'sales'" decoration-success="state == 'done'"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_ecs_menu_change" model="ir.actions.act_window">
+        <field name="name">Menu Change Requests</field>
+        <field name="res_model">ecs.menu.change</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_ecs_menu_change" name="Menu Change Requests" parent="menu_ecs_planning"
+              action="action_ecs_menu_change" sequence="5"/>
+
+    <record id="view_ecs_week_plan_form_menu_change" model="ir.ui.view">
+        <field name="name">ecs.week.plan.form.menu.change</field>
+        <field name="model">ecs.week.plan</field>
+        <field name="inherit_id" ref="view_ecs_week_plan_form_overrides"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_menu_change" type="object" string="Menu change" icon="fa-cutlery"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_days" type="object" class="oe_stat_button" icon="fa-calendar-o">
+                    <div class="o_stat_info"><span class="o_stat_value"><field name="day_count"/></span>
+                        <span class="o_stat_text">Day plans</span></div>
+                </button>
+                <button name="action_view_menu_changes" type="object" class="oe_stat_button" icon="fa-cutlery"
+                        invisible="not menu_change_count">
+                    <div class="o_stat_info"><span class="o_stat_value"><field name="menu_change_count"/></span>
+                        <span class="o_stat_text">Menu changes</span></div>
+                </button>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_ecs_day_plan_form_menu_change" model="ir.ui.view">
+        <field name="name">ecs.week.plan.day.form.menu.change</field>
+        <field name="model">ecs.week.plan.day</field>
+        <field name="inherit_id" ref="view_ecs_week_plan_day_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_menu_change" type="object" string="Menu change" icon="fa-cutlery"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

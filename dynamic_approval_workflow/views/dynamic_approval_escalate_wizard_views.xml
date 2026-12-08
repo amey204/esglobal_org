@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="dynamic_approval_escalate_wizard_form"
+            model="ir.ui.view">
+        <field name="name">dynamic.approval.escalate.wizard.form</field>
+        <field name="model">dynamic.approval.escalate.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="request_id" readonly="1"/>
+                    <field name="remark"
+                           placeholder="Provide the reason for escalation…"/>
+                </group>
+                <footer>
+                    <button name="action_confirm_escalate"
+                            string="Confirm Escalation"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Cancel"
+                            class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecs_procurement_plan_list" model="ir.ui.view">
+        <field name="name">ecs.procurement.plan.list</field>
+        <field name="model">ecs.procurement.plan</field>
+        <field name="arch" type="xml">
+            <list string="Procurement Plans">
+                <field name="name"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="meals" sum="Meals"/>
+                <field name="to_buy_count" string="Items to Buy"/>
+                <field name="estimated_amount" sum="Estimated"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-success="state == 'ordered'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecs_procurement_plan_form" model="ir.ui.view">
+        <field name="name">ecs.procurement.plan.form</field>
+        <field name="model">ecs.procurement.plan</field>
+        <field name="arch" type="xml">
+            <form string="Procurement Plan">
+                <header>
+                    <button name="action_compute" type="object" string="Calculate Requirements" class="btn-primary"
+                            invisible="state != 'draft' or computed_at"/>
+                    <button name="action_compute" type="object" string="Recalculate" invisible="state != 'draft' or not computed_at"/>
+                    <button name="action_create_purchase_requests" type="object" string="Create Purchase Requests"
+                            class="btn-primary" invisible="state == 'cancel' or to_buy_count == 0"
+                            groups="esglobal_ecs_delivery.group_ecs_manager"/>
+                    <button name="action_reset_draft" type="object" string="Back to Draft" invisible="state == 'draft'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state == 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,ordered"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_needs" type="object" class="oe_stat_button" icon="fa-table"
+                                invisible="not computed_at">
+                            <span>Day by Day</span>
+                        </button>
+                        <button name="action_view_purchases" type="object" class="oe_stat_button" icon="fa-shopping-cart"
+                                invisible="po_count == 0">
+                            <field name="po_count" widget="statinfo" string="Purchase Requests"/>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <div class="alert alert-info" role="status" invisible="computed_at">
+                        Pick the period, then <b>Calculate Requirements</b>: every daily meal order in the period is
+                        run through the dish recipes, added up per ingredient and compared with stock and open
+                        purchase orders.
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not missing_recipes">
+                        <b>These dishes have no recipe yet, so their ingredients are not counted:</b>
+                        <field name="missing_recipes" class="d-block mt-1" style="white-space: pre-line;"/>
+                        Add the recipe from Configuration › Dishes &amp; Recipes, then recalculate.
+                    </div>
+                    <div class="alert alert-secondary" role="status" invisible="not awaiting_planning">
+                        <i class="fa fa-hourglass-half"/> Not bought for yet, planning has not marked them Planned:
+                        <field name="awaiting_planning" class="fw-bold oe_inline"/>
+                    </div>
+                    <div class="alert alert-info" role="status" invisible="not held_orders">
+                        Advance pending (planned and bought for as normal): <field name="held_orders" class="fw-bold"/>
+                    </div>
+                    <group>
+                        <group>
+                            <label for="date_from" string="Period"/>
+                            <div class="o_row">
+                                <field name="date_from" readonly="state != 'draft'"/> → <field name="date_to" readonly="state != 'draft'"/>
+                            </div>
+                            <field name="include_forecast" readonly="state != 'draft'"/>
+                            <field name="variance_pct" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="meals"/>
+                            <field name="product_count" string="Ingredients"/>
+                            <field name="to_buy_count" string="Ingredients to Buy"/>
+                            <field name="alert_count" string="Price Alerts (&gt;10%)"/>
+                            <field name="estimated_amount"/>
+                            <field name="computed_at"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="What to Buy" name="lines">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom" create="0" delete="0"
+                                      decoration-muted="status in ('covered', 'ordered')"
+                                      decoration-danger="status == 'late'">
+                                    <field name="selected" widget="boolean_toggle"/>
+                                    <field name="product_id" readonly="1"/>
+                                    <field name="categ_id" optional="hide"/>
+                                    <field name="required_qty" readonly="1"/>
+                                    <field name="on_hand_qty" readonly="1"/>
+                                    <field name="incoming_qty" readonly="1"/>
+                                    <field name="to_buy"/>
+                                    <field name="uom_id" readonly="1"/>
+                                    <field name="first_need" readonly="1"/>
+                                    <field name="for_orders" optional="show"/>
+                                    <field name="order_by" readonly="1"/>
+                                    <field name="vendor_id" options="{'no_create': True}"/>
+                                    <field name="quoted_price"/>
+                                    <field name="last_price" readonly="1" optional="show"/>
+                                    <field name="price_change" readonly="1" widget="percentage" optional="show"
+                                           decoration-danger="price_alert"/>
+                                    <field name="price_alert" column_invisible="1"/>
+                                    <field name="amount" sum="Estimated"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="status" widget="badge" decoration-success="status == 'ordered'"
+                                           decoration-danger="status == 'late'" decoration-warning="status == 'buy'"/>
+                                    <field name="purchase_id" readonly="1" optional="show"/>
+                                    <field name="purchase_state" readonly="1" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Purchase Requests" name="purchases" invisible="po_count == 0">
+                            <field name="purchase_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="partner_id"/>
+                                    <field name="date_planned"/>
+                                    <field name="amount_total"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ecs_procurement_plan" model="ir.actions.act_window">
+        <field name="name">Procurement Planning</field>
+        <field name="res_model">ecs.procurement.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Plan what to buy for the coming days</p>
+            <p>Daily meal orders → dish recipes → ingredients needed per day, against stock and open
+               purchase orders. Raise purchase requests per vendor in one click.</p>
+        </field>
+    </record>
+
+    <record id="view_ecs_procurement_need_pivot" model="ir.ui.view">
+        <field name="name">ecs.procurement.need.pivot</field>
+        <field name="model">ecs.procurement.need</field>
+        <field name="arch" type="xml">
+            <pivot string="Requirements by Day">
+                <field name="kitchen_id" type="row"/>
+                <field name="categ_id" type="row"/>
+                <field name="product_id" type="row"/>
+                <field name="date" interval="day" type="col"/>
+                <field name="qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_ecs_procurement_need_list" model="ir.ui.view">
+        <field name="name">ecs.procurement.need.list</field>
+        <field name="model">ecs.procurement.need</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="date"/>
+                <field name="product_id"/>
+                <field name="qty" sum="Total"/>
+                <field name="uom_id"/>
+                <field name="plan_id"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Dishes are products with a recipe -->
+    <record id="view_dish_form_recipe" model="ir.ui.view">
+        <field name="name">esg.catering.dish.form.recipe</field>
+        <field name="model">esg.catering.dish</field>
+        <field name="inherit_id" ref="custom_crm_sales.esg_catering_dish_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/h1" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_ecs_open_recipe" type="object" class="oe_stat_button" icon="fa-book">
+                        <div class="o_stat_info">
+                            <span class="o_stat_text" invisible="ecs_bom_id">No recipe yet</span>
+                            <span class="o_stat_text" invisible="not ecs_bom_id">Recipe</span>
+                            <field name="ecs_bom_id" invisible="1"/>
+                        </div>
+                    </button>
+                </div>
+            </xpath>
+            <xpath expr="//group[@name='ecs_production_standard']" position="inside">
+                <group>
+                    <field name="ecs_category_id"/>
+                    <field name="ecs_recipe_yield"/>
+                    <field name="ecs_cost_per_portion" widget="monetary" options="{'currency_field': 'ecs_currency_id'}"/>
+                    <field name="ecs_currency_id" invisible="1"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_dish_list_recipe" model="ir.ui.view">
+        <field name="name">esg.catering.dish.list.recipe</field>
+        <field name="model">esg.catering.dish</field>
+        <field name="inherit_id" ref="custom_crm_sales.esg_catering_dish_view_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='allergens']" position="after">
+                <field name="ecs_product_id" optional="hide"/>
+                <field name="ecs_portions_per_pan" optional="show"/>
+                <field name="ecs_cost_per_portion" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_menu_line_list_cost" model="ir.ui.view">
+        <field name="name">esg.catering.menu.line.list.cost</field>
+        <field name="model">esg.catering.menu.line</field>
+        <field name="inherit_id" ref="custom_crm_sales.esg_catering_menu_line_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='portion']" position="after">
+                <field name="ecs_cost_per_portion" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_ecs_create_dish_products" model="ir.actions.server">
+        <field name="name">Create Production Products</field>
+        <field name="model_id" ref="custom_crm_sales.model_esg_catering_dish"/>
+        <field name="binding_model_id" ref="custom_crm_sales.model_esg_catering_dish"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">records.action_ecs_create_products()</field>
+    </record>
+
+    <record id="action_ecs_recipes" model="ir.actions.act_window">
+        <field name="name">Recipes</field>
+        <field name="res_model">mrp.bom</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('product_tmpl_id.categ_id.complete_name', 'like', 'Dishes')]</field>
+    </record>
+
+    <menuitem id="menu_ecs_procurement" name="Procurement" parent="menu_ecs_root" sequence="25"
+              groups="esglobal_ecs_delivery.group_ecs_manager"/>
+    <menuitem id="menu_ecs_procurement_plans" name="Period Plans" parent="menu_ecs_procurement"
+              action="action_ecs_procurement_plan" sequence="10"/>
+    <menuitem id="menu_ecs_procurement_purchases" name="Purchase Orders" parent="menu_ecs_procurement"
+              action="purchase.purchase_rfq" sequence="20"/>
+    <menuitem id="menu_ecs_recipes" name="Recipes" parent="menu_ecs_config"
+              action="action_ecs_recipes" sequence="12"/>
+</odoo>

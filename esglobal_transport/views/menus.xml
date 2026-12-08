@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_transport_root" name="Transport" sequence="65"
+              web_icon="fleet,static/description/icon.png"
+              groups="group_transport_user"/>
+    <menuitem id="menu_ecs_transport" name="Operations" parent="menu_transport_root" sequence="10"/>
+    <menuitem id="menu_ecs_trips" name="Trips" parent="menu_ecs_transport"
+              action="action_ecs_trip" sequence="10"/>
+    <menuitem id="menu_ecs_route_templates" name="Standard Routes" parent="menu_ecs_transport"
+              action="action_ecs_route_template" sequence="20"/>
+    <menuitem id="menu_transport_vehicles" name="Vehicles" parent="menu_ecs_transport"
+              action="fleet.fleet_vehicle_action" sequence="30"/>
+    <menuitem id="menu_transport_reporting" name="Reporting" parent="menu_transport_root" sequence="50"/>
+    <menuitem id="menu_ecs_trip_analysis" name="Transport &amp; Hiring Analysis" parent="menu_transport_reporting"
+              action="action_ecs_trip_analysis" sequence="10"/>
+    <menuitem id="menu_ecs_hire" name="Hired Vehicles, Equipment &amp; Manpower" parent="menu_transport_reporting"
+              action="action_ecs_hire" sequence="20"/>
+</odoo>

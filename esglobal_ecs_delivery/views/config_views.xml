@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Company switch and thresholds -->
+    <record id="view_company_form_ecs" model="ir.ui.view">
+        <field name="name">res.company.form.ecs.delivery</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Delivery Planning" name="ecs_delivery">
+                    <group>
+                        <group string="Planning">
+                            <field name="ecs_delivery_enabled"/>
+                            <field name="ecs_tz" invisible="not ecs_delivery_enabled"/>
+                            <field name="ecs_mandate_cutoff" widget="float_time" invisible="not ecs_delivery_enabled"/>
+                            <field name="ecs_plan_horizon" invisible="not ecs_delivery_enabled"/>
+                            <field name="ecs_variance_pct" invisible="not ecs_delivery_enabled"/>
+                            <field name="ecs_proc_cycle_days" invisible="not ecs_delivery_enabled"/>
+                            <field name="ecs_proc_horizon_days" invisible="not ecs_delivery_enabled"/>
+                            <field name="ecs_proc_forecast_days" invisible="not ecs_delivery_enabled"/>
+                            <field name="ecs_proc_user_id" invisible="not ecs_delivery_enabled"/>
+                            <field name="ecs_ops_manager_id" invisible="not ecs_delivery_enabled"/>
+                            <field name="ecs_requisition_scope" invisible="not ecs_delivery_enabled"/>
+                            <field name="ecs_requisition_tolerance" invisible="not ecs_delivery_enabled"/>
+                        </group>
+                        <group string="Kitchen Staffing Ratios" invisible="not ecs_delivery_enabled">
+                            <field name="ecs_head_chefs"/>
+                            <field name="ecs_meals_per_cook"/>
+                            <field name="ecs_meals_per_helper"/>
+                            <field name="ecs_meals_per_packer"/>
+                        </group>
+                        <group string="Food Safety Limits" invisible="not ecs_delivery_enabled">
+                            <field name="ecs_cook_min"/>
+                            <field name="ecs_hot_min"/>
+                            <field name="ecs_cold_max"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Dish production standards -->
+    <record id="view_dish_form_ecs" model="ir.ui.view">
+        <field name="name">esg.catering.dish.form.ecs</field>
+        <field name="model">esg.catering.dish</field>
+        <field name="inherit_id" ref="custom_crm_sales.esg_catering_dish_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='notes']" position="before">
+                <group string="Production Standard" name="ecs_production_standard">
+                    <group>
+                        <field name="ecs_product_id" options="{'no_create': True}"/>
+                        <field name="ecs_hold_type"/>
+                    </group>
+                    <group>
+                        <field name="ecs_portions_per_pan"/>
+                        <field name="ecs_pan_size" placeholder="4-inch"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- The order carries its delivery baseline -->
+    <record id="view_sale_order_form_ecs" model="ir.ui.view">
+        <field name="name">sale.order.form.ecs.delivery</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="priority">150</field>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <field name="ecs_delivery_active" invisible="1"/>
+                <button name="action_ecs_view_mandates" type="object" class="oe_stat_button" icon="fa-calendar"
+                        invisible="not ecs_delivery_active or ecs_mandate_count == 0">
+                    <field name="ecs_mandate_count" widget="statinfo" string="Mandates"/>
+                </button>
+                <button name="action_ecs_view_notes" type="object" class="oe_stat_button" icon="fa-truck"
+                        invisible="not ecs_delivery_active or ecs_note_count == 0">
+                    <field name="ecs_note_count" widget="statinfo" string="Deliveries"/>
+                </button>
+                <button name="action_ecs_view_sheets" type="object" class="oe_stat_button" icon="fa-list-alt"
+                        invisible="not ecs_delivery_active or ecs_sheet_count == 0">
+                    <field name="ecs_sheet_count" widget="statinfo" string="Billing Sheets"/>
+                </button>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Delivery Plan" name="ecs_delivery_plan" invisible="not ecs_delivery_active">
+                    <field name="esg_cat_mode" invisible="1"/>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button name="action_ecs_prepare_baseline" type="object" string="Fill from Delivery Points"
+                                class="btn-secondary" invisible="ecs_baseline_ids"/>
+                        <button name="action_ecs_generate_mandates" type="object" string="Generate Daily Mandates"
+                                class="btn-primary" invisible="state != 'sale'"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="esg_expected_start_date" string="Service Start"/>
+                            <field name="ecs_service_end" invisible="esg_cat_mode == 'event'"/>
+                        </group>
+                        <group invisible="esg_cat_mode == 'event' or state != 'sale'">
+                            <field name="ecs_mandate_portal_url" widget="CopyClipboardChar"/>
+                            <div class="text-muted" colspan="2">Send this link to the client's site
+                                contact: they confirm or change each day's meals before the cut-off.</div>
+                        </group>
+                    </group>
+                    <separator string="Billing Months"/>
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-2" invisible="esg_cat_mode == 'event'">
+                        <field name="ecs_period_progress" readonly="1" class="fw-bold"/>
+                        <button name="action_ecs_generate_periods" type="object" string="Refresh months" class="btn-link"
+                                invisible="state != 'sale'"/>
+                    </div>
+                    <field name="ecs_period_ids" readonly="1" invisible="esg_cat_mode == 'event'">
+                        <list create="0" delete="0" decoration-success="state == 'invoiced'"
+                              decoration-warning="state == 'to_bill'" decoration-muted="state == 'upcoming'">
+                            <field name="name"/>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                            <field name="meals_signed" sum="Meals"/>
+                            <field name="amount" sum="Billed"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="state" widget="badge" decoration-success="state == 'invoiced'"
+                                   decoration-warning="state == 'to_bill'" decoration-info="state in ('sent', 'signed', 'running')"/>
+                            <field name="sheet_id"/>
+                            <field name="invoice_id"/>
+                            <button name="action_open_sheet" type="object" string="Billing sheet" icon="fa-list-alt"
+                                    invisible="state == 'upcoming'"/>
+                        </list>
+                    </field>
+                    <separator string="Daily Baseline per Delivery Point"/>
+                    <field name="ecs_baseline_ids">
+                        <list editable="bottom">
+                            <field name="site_name"/>
+                            <field name="meal"/>
+                            <field name="qty" sum="Meals / Day"/>
+                            <field name="window"/>
+                            <field name="sale_line_id" options="{'no_create': True}"/>
+                            <field name="price_unit"/>
+                            <field name="event_date" column_invisible="parent.esg_cat_mode != 'event'"/>
+                            <field name="mon" column_invisible="parent.esg_cat_mode == 'event'" optional="show"/>
+                            <field name="tue" column_invisible="parent.esg_cat_mode == 'event'" optional="show"/>
+                            <field name="wed" column_invisible="parent.esg_cat_mode == 'event'" optional="show"/>
+                            <field name="thu" column_invisible="parent.esg_cat_mode == 'event'" optional="show"/>
+                            <field name="fri" column_invisible="parent.esg_cat_mode == 'event'" optional="show"/>
+                            <field name="sat" column_invisible="parent.esg_cat_mode == 'event'" optional="show"/>
+                            <field name="sun" column_invisible="parent.esg_cat_mode == 'event'" optional="show"/>
+                            <field name="order_id" column_invisible="1"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Masters -->
+    <record id="view_ecs_rejection_reason_list" model="ir.ui.view">
+        <field name="name">ecs.rejection.reason.list</field>
+        <field name="model">ecs.rejection.reason</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="quality_incident"/>
+                <field name="billable"/>
+                <field name="default_action"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_ecs_rejection_reason" model="ir.actions.act_window">
+        <field name="name">Rejection Reasons</field>
+        <field name="res_model">ecs.rejection.reason</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <record id="view_ecs_hygiene_template_list" model="ir.ui.view">
+        <field name="name">ecs.hygiene.template.list</field>
+        <field name="model">ecs.hygiene.template</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_ecs_hygiene_template" model="ir.actions.act_window">
+        <field name="name">Hygiene Checklist</field>
+        <field name="res_model">ecs.hygiene.template</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <!-- Menus: visible only to the catering company's delivery roles -->
+    <menuitem id="menu_ecs_root" name="Delivery Planning" sequence="46"
+              web_icon="esglobal_ecs_delivery,static/description/icon.png"
+              groups="esglobal_ecs_delivery.group_ecs_user"/>
+
+    <menuitem id="menu_ecs_planning" name="Planning" parent="menu_ecs_root" sequence="10"/>
+    <record id="action_ecs_planning_board" model="ir.actions.client">
+        <field name="name">Client Numbers</field>
+        <field name="tag">ecs_planning_board</field>
+    </record>
+    <record id="action_ecs_kitchen_planner" model="ir.actions.client">
+        <field name="name">Kitchen Planner</field>
+        <field name="tag">ecs_kitchen_planner</field>
+    </record>
+    <menuitem id="menu_ecs_kitchen_planner" name="Kitchen Planner" parent="menu_ecs_planning"
+              action="action_ecs_kitchen_planner" sequence="1"/>
+    <menuitem id="menu_ecs_planning_board" name="Client Numbers" parent="menu_ecs_planning"
+              action="action_ecs_planning_board" sequence="5"/>
+    <record id="menu_ecs_root" model="ir.ui.menu">
+        <field name="action" ref="action_ecs_kitchen_planner"/>
+    </record>
+    <record id="action_ecs_planning_month" model="ir.actions.client">
+        <field name="name">Monthly Calendar</field>
+        <field name="tag">ecs_planning_board</field>
+        <field name="context">{'ecs_view': 'month'}</field>
+    </record>
+    <record id="action_ecs_planning_week" model="ir.actions.client">
+        <field name="name">Meal Grid</field>
+        <field name="tag">ecs_planning_board</field>
+        <field name="context">{'ecs_view': 'week'}</field>
+    </record>
+    <record id="action_ecs_delivery_board" model="ir.actions.client">
+        <field name="name">Deliveries</field>
+        <field name="tag">ecs_delivery_board</field>
+    </record>
+    <menuitem id="menu_ecs_planning_calendar" name="Monthly Calendar" parent="menu_ecs_planning"
+              action="action_ecs_planning_month" sequence="15"/>
+    <menuitem id="menu_ecs_meal_grid" name="Meal Grid (week)" parent="menu_ecs_planning"
+              action="action_ecs_planning_week" sequence="20"/>
+    <menuitem id="menu_ecs_mandates_confirm" name="Mandates to Confirm" parent="menu_ecs_planning"
+              action="action_ecs_mandate_list" sequence="30"/>
+
+    <menuitem id="menu_ecs_production" name="Production" parent="menu_ecs_root" sequence="20"/>
+    <menuitem id="menu_ecs_plans" name="Production Plans" parent="menu_ecs_production"
+              action="action_ecs_production_plan" sequence="10"/>
+    <menuitem id="menu_ecs_materials" name="Material Roll-up" parent="menu_ecs_production"
+              action="action_ecs_production_material" sequence="20"
+              groups="esglobal_ecs_delivery.group_ecs_manager"/>
+
+    <menuitem id="menu_ecs_delivery" name="Delivery" parent="menu_ecs_root" sequence="30"/>
+    <menuitem id="menu_ecs_today" name="Delivery Board" parent="menu_ecs_delivery"
+              action="action_ecs_delivery_board" sequence="10"/>
+    <menuitem id="menu_ecs_notes" name="Delivery Notes" parent="menu_ecs_delivery"
+              action="action_ecs_delivery_note" sequence="20"/>
+    <menuitem id="menu_ecs_adjustments" name="Rejections &amp; Adjustments" parent="menu_ecs_delivery"
+              action="action_ecs_adjustment" sequence="30"/>
+
+    <menuitem id="menu_ecs_billing" name="Billing" parent="menu_ecs_root" sequence="40"
+              groups="esglobal_ecs_delivery.group_ecs_manager"/>
+    <menuitem id="menu_ecs_sheets" name="Billing Sheets" parent="menu_ecs_billing"
+              action="action_ecs_billing_sheet" sequence="10"/>
+
+    <menuitem id="menu_ecs_config" name="Configuration" parent="menu_ecs_root" sequence="90"
+              groups="esglobal_ecs_delivery.group_ecs_manager"/>
+    <menuitem id="menu_ecs_dishes" name="Dishes &amp; Production Standards" parent="menu_ecs_config"
+              action="custom_crm_sales.esg_catering_dish_action" sequence="10"/>
+    <menuitem id="menu_ecs_reasons" name="Rejection Reasons" parent="menu_ecs_config"
+              action="action_ecs_rejection_reason" sequence="20"/>
+    <menuitem id="menu_ecs_hygiene" name="Hygiene Checklist" parent="menu_ecs_config"
+              action="action_ecs_hygiene_template" sequence="30"/>
+</odoo>

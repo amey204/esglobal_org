@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="service_line_list" model="ir.ui.view">
+        <field name="name">esg.crm.service.line.list</field>
+        <field name="model">esg.crm.service.line</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code" optional="hide"/>
+                <field name="company_ids" widget="many2many_tags" optional="show"/>
+                <field name="active" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="service_line_form" model="ir.ui.view">
+        <field name="name">esg.crm.service.line.form</field>
+        <field name="model">esg.crm.service.line</field>
+        <field name="arch" type="xml">
+            <form string="Service Line">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="code"/>
+                            <field name="sequence"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="company_ids" widget="many2many_tags"/>
+                            <div class="text-muted" colspan="2">Leave Companies empty to make this Service Line available everywhere. A Service Line's Code only matters for the four lines this module ships with — a brand-new line needs no code.</div>
+                        </group>
+                    </group>
+                    <separator string="When to Use This Service Line"/>
+                    <field name="description" nolabel="1" placeholder="Explain the business family and when Sales should select it."/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="service_line_search" model="ir.ui.view">
+        <field name="name">esg.crm.service.line.search</field>
+        <field name="model">esg.crm.service.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="company_ids"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="service_line_action" model="ir.actions.act_window">
+        <field name="name">Service Lines</field>
+        <field name="res_model">esg.crm.service.line</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create the business service families your companies offer.</p>
+            <p>Each Service Line groups the Service Types shown on an opportunity. Restrict it to specific companies, or leave Companies empty to share it with every company.</p>
+        </field>
+    </record>
+    <menuitem id="service_line_menu" name="Service Lines" parent="crm.crm_menu_config"
+        action="service_line_action" groups="sales_team.group_sale_manager" sequence="35"/>
+</odoo>

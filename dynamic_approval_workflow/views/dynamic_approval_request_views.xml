@@ -1,0 +1,415 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="dynamic_approval_request_view_list" model="ir.ui.view">
+        <field name="name">dynamic.approval.request.list</field>
+        <field name="model">dynamic.approval.request</field>
+        <field name="arch" type="xml">
+            <list
+                  decoration-success="state == 'approved'"
+                  decoration-danger="state == 'rejected' or is_overdue"
+                  decoration-warning="state == 'changes_required'"
+                  decoration-muted="state == 'cancelled'">
+                <field name="request_number" string="Request #"/>
+                <field name="name" string="Subject"/>
+                <field name="request_type" string="Request Type"/>
+                <field name="request_user_id" string="Requester"/>
+                <field name="department_id" optional="show"/>
+                <field name="res_model_id" string="Model" optional="hide"/>
+                <field name="current_level_name" string="Current Level"/>
+                <field name="approver_ids" string="Pending With"
+                       widget="many2many_tags"
+                       invisible="state != 'pending'"/>
+                <field name="request_date" string="Submitted"/>
+                <field name="due_date"/>
+                <field name="pending_days"/>
+                <field name="is_overdue" widget="boolean_toggle"
+                       optional="hide"/>
+                <field name="overall_status"
+                       widget="badge"
+                       decoration-success="overall_status in ('completed', 'approved')"
+                       decoration-info="overall_status in ('submitted', 'under_approval')"
+                       decoration-warning="overall_status in ('changes_required', 'pending_signature')"
+                       decoration-danger="overall_status == 'rejected'"
+                       decoration-muted="overall_status == 'cancelled'"/>
+                <field name="state" invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="dynamic_approval_request_view_form" model="ir.ui.view">
+        <field name="name">dynamic.approval.request.form</field>
+        <field name="model">dynamic.approval.request</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_approve"
+                            string="Approve"
+                            type="object"
+                            class="btn-primary"
+                            invisible="not can_approve or state != 'pending'"
+                            confirm="Are you sure you want to approve?"/>
+                    <button name="action_open_reject_wizard"
+                            string="Reject"
+                            type="object"
+                            class="btn-danger"
+                            invisible="not can_approve or state != 'pending'"/>
+                    <button name="action_open_changes_wizard"
+                            string="Request Changes"
+                            type="object"
+                            class="btn-warning"
+                            invisible="not can_approve or state != 'pending'"/>
+                    <button name="action_resubmit"
+                            string="Resubmit"
+                            type="object"
+                            class="btn-primary"
+                            invisible="state != 'changes_required'"/>
+                    <button name="action_send_for_signature"
+                            string="Send for Signature"
+                            type="object"
+                            class="btn-primary"
+                            invisible="state != 'approved' or not config_id.requires_signature"/>
+                    <button name="action_cancel"
+                            string="Cancel"
+                            type="object"
+                            invisible="state != 'pending'"/>
+                    <button name="action_reset"
+                            string="Reset to Pending"
+                            type="object"
+                            invisible="state not in ('rejected', 'cancelled')"
+                            groups="dynamic_approval_workflow.group_approval_manager"/>
+                    <button name="action_open_escalate_wizard"
+                            string="Escalate to Next Level"
+                            type="object"
+                            class="btn-warning"
+                            invisible="not can_escalate"/>
+                    <button name="action_open_delegate_wizard"
+                            string="Assign Delegate"
+                            type="object"
+                            class="btn-info"
+                            invisible="not can_delegate"/>
+                    <field name="overall_status" widget="statusbar"
+                           statusbar_visible="submitted,under_approval,changes_required,approved,pending_signature,completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_source_record"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-external-link">
+                            <span>View Record</span>
+                        </button>
+                        <button name="action_open_attachments"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-paperclip">
+                            <field name="attachment_count" widget="statinfo"
+                                   string="Attachments"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Overdue"
+                            bg_color="text-bg-danger"
+                            invisible="not is_overdue"/>
+                    <div class="oe_title">
+                        <span class="o_form_label text-muted"
+                              invisible="not request_number">
+                            <field name="request_number" readonly="1"
+                                   nolabel="1"/>
+                        </span>
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Request Details">
+                            <field name="config_id" readonly="1"/>
+                            <field name="request_type" invisible="1"/>
+                            <field name="res_model" readonly="1"/>
+                            <field name="res_id" readonly="1"/>
+                            <field name="res_model_id" invisible="1"/>
+                            <field name="state" invisible="1"/>
+                            <field name="is_overdue" invisible="1"/>
+                        </group>
+                        <group string="Status">
+                            <field name="request_user_id"/>
+                            <field name="department_id" string="Requester Department" readonly="1"/>
+                            <field name="request_date"/>
+                            <field name="due_date" readonly="1"/>
+                            <field name="pending_days" readonly="1"
+                                   invisible="state != 'pending'"/>
+                            <field name="current_level"
+                                   string="Level Progress"/>
+                            <field name="current_level_name"/>
+                            <field name="total_levels"/>
+                            <field name="can_approve" invisible="1"/>
+                            <field name="can_escalate" invisible="1"/>
+                            <field name="can_delegate" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Pending Approvers"
+                           invisible="state != 'pending'">
+                        <field name="current_approver_ids"
+                               widget="many2many_tags"
+                               nolabel="1" readonly="1"/>
+                    </group>
+                    <group string="Changes Required"
+                           invisible="state != 'changes_required'">
+                        <field name="changes_required_remark" readonly="1"
+                               nolabel="1" colspan="2"/>
+                    </group>
+                    <group string="Signature"
+                           invisible="not config_id.requires_signature or state == 'pending'">
+                        <field name="signature_status" readonly="1"/>
+                        <field name="signature_progress" readonly="1"/>
+                        <field name="sign_request_ids" nolabel="1" colspan="2"
+                               readonly="1">
+                            <list>
+                                <field name="reference"/>
+                                <field name="dyn_signature_status_label"
+                                       widget="badge"/>
+                                <field name="progress"/>
+                            </list>
+                        </field>
+                    </group>
+                    <group string="Escalation"
+                           invisible="not is_escalated">
+                        <group>
+                            <field name="is_escalated" readonly="1"/>
+                            <field name="escalated_at" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="escalation_approver_ids"
+                                   widget="many2many_tags"
+                                   readonly="1"/>
+                        </group>
+                        <field name="escalation_remark" readonly="1"
+                               nolabel="1" colspan="2"
+                               placeholder="No remark"/>
+                    </group>
+                    <group string="Rejection"
+                           invisible="state != 'rejected' or not rejection_remark">
+                        <field name="rejection_remark" readonly="1"
+                               nolabel="1" colspan="2"/>
+                    </group>
+                    <group string="Approval Timeline">
+                    <field name="timeline_status" readonly="1"/>
+                    <field name="timeline_deadline" readonly="1"/>
+                </group>
+                <field name="level_timeline_ids" nolabel="1" readonly="1">
+                    <list create="0" edit="0" delete="0" decoration-danger="level_due_status in ('overdue', 'escalated')" decoration-success="level_due_status == 'approved'">
+                        <field name="cycle" optional="hide"/>
+                        <field name="level_name"/>
+                        <field name="level_assigned_user_ids" widget="many2many_tags"/>
+                        <field name="approval_hours"/>
+                        <field name="escalation_delay_hours" optional="hide"/>
+                        <field name="started_at"/>
+                        <field name="deadline"/>
+                        <field name="escalation_at"/>
+                        <field name="level_due_status" widget="badge"/>
+                        <field name="level_pending_user_ids" widget="many2many_tags"/>
+                        <field name="handed_over_at" optional="hide"/>
+                        <field name="level_approved_user_ids" widget="many2many_tags"/>
+                    </list>
+                </field>
+                <notebook>
+                        <page string="Approval History" name="history">
+                            <field name="line_ids" readonly="1">
+                                <list
+                                      decoration-success="state == 'approved'"
+                                      decoration-danger="state == 'rejected'">
+                                    <field name="date"/>
+                                    <field name="level_name"/>
+                                    <field name="level"
+                                           string="Level #"/>
+                                    <field name="approver_id"/>
+                                    <field name="state"
+                                           widget="badge"
+                                           decoration-success="state == 'approved'"
+                                           decoration-danger="state == 'rejected'"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Delegates" name="delegates">
+                            <field name="delegate_ids" readonly="1">
+                                <list decoration-success="state == 'active'"
+                                      decoration-muted="state != 'active'">
+                                    <field name="level_name"/>
+                                    <field name="level" string="Level #"/>
+                                    <field name="delegated_by_id"/>
+                                    <field name="delegate_user_id"/>
+                                    <field name="reason"/>
+                                    <field name="state"
+                                           widget="badge"
+                                           decoration-success="state == 'active'"
+                                           decoration-warning="state == 'revoked'"
+                                           decoration-info="state == 'completed'"/>
+                                    <field name="create_date"
+                                           string="Assigned On"/>
+                                    <button name="action_revoke"
+                                            string="Revoke"
+                                            type="object"
+                                            class="btn-link text-danger"
+                                            icon="fa-times"
+                                            invisible="state != 'active'"
+                                            confirm="Revoke this delegate's approval rights?"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="dynamic_approval_request_view_search_active" model="ir.ui.view">
+        <field name="name">dynamic.approval.request.search.active</field>
+        <field name="model">dynamic.approval.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="request_number"/>
+                <field name="name" string="Subject"/>
+                <field name="config_id"/>
+                <field name="request_user_id"/>
+                <field name="department_id"/>
+                <field name="res_model_id"/>
+                <separator/>
+                <filter string="Pending My Approval"
+                        name="pending_my_approval"
+                        domain="[('state', '=', 'pending'), ('approver_ids', 'in', [uid])]"/>
+                <filter string="My Requests"
+                        name="my_requests"
+                        domain="[('request_user_id', '=', uid)]"/>
+                <filter string="Returned to Me"
+                        name="returned_to_me"
+                        domain="[('request_user_id', '=', uid), ('state', '=', 'changes_required')]"/>
+                <separator/>
+                <filter string="Pending" name="pending"
+                        domain="[('state', '=', 'pending')]"/>
+                <filter string="Changes Required" name="changes_required"
+                        domain="[('state', '=', 'changes_required')]"/>
+                <filter string="Approved" name="approved"
+                        domain="[('state', '=', 'approved')]"/>
+                <filter string="Pending Signature" name="pending_signature"
+                        domain="[('overall_status', '=', 'pending_signature')]"/>
+                <filter string="Completed" name="completed"
+                        domain="[('overall_status', '=', 'completed')]"/>
+                <filter string="Rejected" name="rejected"
+                        domain="[('state', '=', 'rejected')]"/>
+                <separator/>
+                <filter string="Overdue" name="overdue"
+                        domain="[('is_overdue', '=', True)]"/>
+                <group>
+                    <filter string="Overall Status" name="group_overall_status"
+                            context="{'group_by': 'overall_status'}"/>
+                    <filter string="Configuration" name="group_config"
+                            context="{'group_by': 'config_id'}"/>
+                    <filter string="Requested By" name="group_user"
+                            context="{'group_by': 'request_user_id'}"/>
+                    <filter string="Department" name="group_department"
+                            context="{'group_by': 'department_id'}"/>
+                    <filter string="Model" name="group_model"
+                            context="{'group_by': 'res_model_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!--
+    <record id="dynamic_approval_request_view_search" model="ir.ui.view">
+        <field name="name">dynamic.approval.request.search</field>
+        <field name="model">dynamic.approval.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="config_id"/>
+                <field name="request_user_id"/>
+                <field name="res_model"/>
+                <separator/>
+                <filter string="My Approvals"
+                        name="my_approvals"
+                        domain="[('config_id.line_ids.approver_ids', 'in', [uid])]"/>
+                <filter string="My Requests"
+                        name="my_requests"
+                        domain="[('request_user_id', '=', uid)]"/>
+                <separator/>
+                <filter string="Pending" name="pending"
+                        domain="[('state', '=', 'pending')]"/>
+                <filter string="Approved" name="approved"
+                        domain="[('state', '=', 'approved')]"/>
+                <filter string="Rejected" name="rejected"
+                        domain="[('state', '=', 'rejected')]"/>
+                <separator/>
+                <group>
+                    <filter string="Status" name="group_state"
+                            context="{'group_by': 'state'}"/>
+                    <filter string="Configuration" name="group_config"
+                            context="{'group_by': 'config_id'}"/>
+                    <filter string="Requested By" name="group_user"
+                            context="{'group_by': 'request_user_id'}"/>
+                    <filter string="Model" name="group_model"
+                            context="{'group_by': 'res_model'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    -->
+
+    <record id="dynamic_approval_request_action"
+            model="ir.actions.act_window">
+        <field name="name">All Approval Requests</field>
+        <field name="res_model">dynamic.approval.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="dynamic_approval_request_view_search_active"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No approval requests found
+            </p>
+        </field>
+    </record>
+
+    <record id="dynamic_approval_request_action_my_pending"
+            model="ir.actions.act_window">
+        <field name="name">My Pending Approvals</field>
+        <field name="res_model">dynamic.approval.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', '=', 'pending'), ('approver_ids', 'in', [uid])]</field>
+        <field name="search_view_id" ref="dynamic_approval_request_view_search_active"/>
+        <field name="context">{'search_default_pending_my_approval': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Nothing is pending your approval
+            </p>
+        </field>
+    </record>
+
+    <record id="dynamic_approval_request_action_my_requests"
+            model="ir.actions.act_window">
+        <field name="name">My Requests</field>
+        <field name="res_model">dynamic.approval.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('request_user_id', '=', uid)]</field>
+        <field name="search_view_id" ref="dynamic_approval_request_view_search_active"/>
+        <field name="context">{'search_default_my_requests': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                You haven't submitted any approval requests yet
+            </p>
+        </field>
+    </record>
+
+    <record id="sign_request_action_pending_my_signature"
+            model="ir.actions.act_window">
+        <field name="name">Pending My Signature</field>
+        <field name="res_model">sign.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('need_my_signature', '=', True)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Nothing is waiting for your signature
+            </p>
+        </field>
+    </record>
+
+</odoo>

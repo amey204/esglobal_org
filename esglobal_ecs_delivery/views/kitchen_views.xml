@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecs_kitchen_list" model="ir.ui.view">
+        <field name="name">ecs.kitchen.list</field>
+        <field name="model">ecs.kitchen</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="kitchen_type"/>
+                <field name="warehouse_id"/>
+                <field name="partner_id" optional="show"/>
+                <field name="manager_id" optional="show"/>
+                <field name="capacity_meals"/>
+                <field name="employee_count" string="Team"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecs_kitchen_form" model="ir.ui.view">
+        <field name="name">ecs.kitchen.form</field>
+        <field name="model">ecs.kitchen</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Central Kitchen – Al Quoz"/></h1>
+                    </div>
+                    <group>
+                        <group string="Kitchen">
+                            <field name="code"/>
+                            <field name="kitchen_type" widget="radio"/>
+                            <field name="partner_id" invisible="kitchen_type == 'central'"
+                                   required="kitchen_type != 'central'"/>
+                            <field name="manager_id"/>
+                            <field name="frontdesk_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Capacity &amp; Stock">
+                            <field name="capacity_meals"/>
+                            <field name="plan_lead_days" groups="esglobal_ecs_delivery.group_ecs_manager,base.group_system"/>
+                            <field name="warehouse_id"/>
+                            <field name="address"/>
+                            <field name="latitude"/>
+                            <field name="longitude"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Kitchen Team" name="team">
+                            <field name="employee_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="ecs_kitchen_role"/>
+                                    <field name="job_title"/>
+                                    <field name="work_phone" optional="show"/>
+                                </list>
+                            </field>
+                            <div class="text-muted">Set the kitchen on each employee (Employees › Work Information).</div>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" nolabel="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ecs_kitchen" model="ir.actions.act_window">
+        <field name="name">Kitchens</field>
+        <field name="res_model">ecs.kitchen</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your kitchens</p>
+            <p>Production, kitchen manpower and procurement are planned per kitchen. A central kitchen
+                can serve many clients; client-premises kitchens serve one site.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_ecs_kitchens" name="Kitchens" parent="menu_ecs_config"
+              action="action_ecs_kitchen" sequence="5"/>
+
+    <!-- Production plan: kitchen + capacity -->
+    <record id="view_ecs_production_plan_form_kitchen" model="ir.ui.view">
+        <field name="name">ecs.production.plan.form.kitchen</field>
+        <field name="model">ecs.production.plan</field>
+        <field name="inherit_id" ref="view_ecs_production_plan_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='variance_pct']" position="before">
+                <field name="kitchen_id" required="1" readonly="state != 'draft'"
+                       options="{'no_create': True}"/>
+            </xpath>
+            <xpath expr="//field[@name='shortfall_count']" position="before">
+                <field name="capacity_meals" invisible="not capacity_meals"/>
+                <field name="capacity_use" widget="progressbar" invisible="not capacity_meals"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_ecs_production_plan_list_kitchen" model="ir.ui.view">
+        <field name="name">ecs.production.plan.list.kitchen</field>
+        <field name="model">ecs.production.plan</field>
+        <field name="inherit_id" ref="view_ecs_production_plan_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='date']" position="after">
+                <field name="kitchen_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_ecs_production_plan_search_kitchen" model="ir.ui.view">
+        <field name="name">ecs.production.plan.search.kitchen</field>
+        <field name="model">ecs.production.plan</field>
+        <field name="inherit_id" ref="view_ecs_production_plan_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='date']" position="after">
+                <field name="kitchen_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Procurement plan: optional kitchen -->
+    <record id="view_ecs_procurement_plan_form_kitchen" model="ir.ui.view">
+        <field name="name">ecs.procurement.plan.form.kitchen</field>
+        <field name="model">ecs.procurement.plan</field>
+        <field name="inherit_id" ref="view_ecs_procurement_plan_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//label[@for='date_from']" position="before">
+                <field name="kitchen_id" placeholder="All kitchens (clubbed)" readonly="state != 'draft'"
+                       options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Employee: home kitchen -->
+    <record id="view_employee_form_kitchen" model="ir.ui.view">
+        <field name="name">hr.employee.form.ecs.kitchen.site</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="view_employee_form_kitchen_role"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='ecs_kitchen_role']" position="after">
+                <field name="ecs_kitchen_id" invisible="not ecs_kitchen_role" placeholder="Kitchen"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Industrial requirement sheet: which kitchen serves each delivery point -->
+    <record id="crm_lead_view_form_ecs_site_kitchen" model="ir.ui.view">
+        <field name="name">crm.lead.form.ecs.site.kitchen</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="custom_crm_sales.crm_lead_view_form_esg_catering"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='esg_cat_site_ids']/list/field[@name='distance_km']" position="after">
+                <field name="ecs_kitchen_id" optional="show" options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Product: usable yield for raw materials -->
+    <record id="product_template_form_ecs_yield" model="ir.ui.view">
+        <field name="name">product.template.form.ecs.yield</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='list_price']" position="after">
+                <field name="ecs_yield_pct" groups="esglobal_ecs_delivery.group_ecs_user"/>
+                <field name="ecs_storage" groups="esglobal_ecs_delivery.group_ecs_user"/>
+                <field name="ecs_shelf_life_days" groups="esglobal_ecs_delivery.group_ecs_user"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="company_default_kitchen" model="ir.ui.view">
+        <field name="name">res.company.form.ecs.kitchen</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="view_company_form_ecs"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='ecs_delivery_enabled']" position="after">
+                <field name="ecs_default_kitchen_id" invisible="not ecs_delivery_enabled"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <!-- Portal: verify e-mail code before signing -->
+  <template id="esg_sign_otp_box" name="Signing code box">
+    <t t-set="esg_otp_status" t-value="request.params.get('esg_otp')"/>
+    <t t-set="esg_otp_ok" t-value="request.env['esg.sign.otp'].sudo()._esg_verified_for(record)"/>
+    <div class="alert alert-light border p-2 mb-2 small" t-if="record.sudo().company_id.esg_sign_require_otp">
+      <t t-if="esg_otp_ok">
+        <i class="fa fa-check-circle text-success"/> E-mail verified. You can sign now.
+      </t>
+      <t t-else="">
+        <div class="fw-bold mb-1"><i class="fa fa-shield"/> Verify your e-mail to sign</div>
+        <div t-if="esg_otp_status == 'sent'" class="text-success mb-1">
+          Code sent to <t t-out="request.params.get('esg_otp_to')"/>. It is valid for 15 minutes.
+        </div>
+        <div t-if="esg_otp_status == 'wrong'" class="text-danger mb-1">That code is not right or has expired.</div>
+        <div t-if="esg_otp_status == 'noemail'" class="text-danger mb-1">No e-mail on file. Please contact us.</div>
+        <form method="POST" action="/esg/sign/otp/send" class="mb-1">
+          <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+          <input type="hidden" name="model" t-att-value="record._name"/>
+          <input type="hidden" name="res_id" t-att-value="record.id"/>
+          <input type="hidden" name="access_token" t-att-value="record.sudo().access_token"/>
+          <button type="submit" class="btn btn-sm btn-outline-primary w-100">E-mail me a code</button>
+        </form>
+        <form method="POST" action="/esg/sign/otp/verify" class="d-flex gap-1">
+          <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+          <input type="hidden" name="model" t-att-value="record._name"/>
+          <input type="hidden" name="res_id" t-att-value="record.id"/>
+          <input type="hidden" name="access_token" t-att-value="record.sudo().access_token"/>
+          <input type="text" name="code" inputmode="numeric" maxlength="6" placeholder="6-digit code"
+                 class="form-control form-control-sm" required="required"/>
+          <button type="submit" class="btn btn-sm btn-primary">Verify</button>
+        </form>
+      </t>
+    </div>
+    <div class="small mb-2 esg-geo-box">
+      <a href="#" class="esg-geo-share" t-att-data-model="record._name" t-att-data-id="record.id"
+         t-att-data-token="record.sudo().access_token"><i class="fa fa-map-marker"/> Add my location to the signature (optional)</a>
+      <span class="esg-geo-msg text-success d-none"><i class="fa fa-check"/> Location added</span>
+      <script>
+        (function () {
+          document.querySelectorAll('.esg-geo-share').forEach(function (a) {
+            if (a.dataset.bound) { return; }
+            a.dataset.bound = '1';
+            a.addEventListener('click', function (ev) {
+              ev.preventDefault();
+              if (!navigator.geolocation) { return; }
+              navigator.geolocation.getCurrentPosition(function (pos) {
+                fetch('/esg/sign/geo', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                  body: JSON.stringify({jsonrpc: '2.0', method: 'call', params: {model: a.dataset.model,
+                    res_id: a.dataset.id, access_token: a.dataset.token, lat: pos.coords.latitude,
+                    lng: pos.coords.longitude, acc: pos.coords.accuracy}})}).then(function () {
+                  a.classList.add('d-none');
+                  a.parentNode.querySelector('.esg-geo-msg').classList.remove('d-none');
+                });
+              });
+            });
+          });
+        })();
+      </script>
+    </div>
+  </template>
+
+  <template id="sale_order_portal_sign_otp" inherit_id="sale.sale_order_portal_template" name="Signing code on quotation">
+    <xpath expr="//a[@data-bs-target='#modalaccept']" position="before">
+      <t t-if="sale_order._has_to_be_signed()">
+        <t t-call="custom_crm_sales.esg_sign_otp_box"><t t-set="record" t-value="sale_order"/></t>
+      </t>
+    </xpath>
+  </template>
+
+  <!-- Portal: record where the quotation link is opened from -->
+  <template id="sale_order_portal_link_tracking" inherit_id="sale.sale_order_portal_template" name="Quotation link activity">
+    <xpath expr="//div[@id='quote_content']" position="inside">
+      <div class="esg-link-track small text-muted text-center mt-3 d-print-none"
+           t-att-data-model="sale_order._name" t-att-data-id="sale_order.id"
+           t-att-data-token="sale_order.sudo().access_token">
+        <i class="fa fa-lock"/> For your security, each opening and signature of this quotation is recorded
+        with its date, IP address, device and location.
+      </div>
+      <script>
+        (function () {
+          var box = document.querySelector('.esg-link-track');
+          if (!box || box.dataset.bound || !navigator.geolocation) { return; }
+          box.dataset.bound = '1';
+          navigator.geolocation.getCurrentPosition(function (pos) {
+            fetch('/esg/sign/geo', {method: 'POST', headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({jsonrpc: '2.0', method: 'call', params: {model: box.dataset.model,
+                res_id: box.dataset.id, access_token: box.dataset.token, lat: pos.coords.latitude,
+                lng: pos.coords.longitude, acc: pos.coords.accuracy}})});
+          }, function () {}, {enableHighAccuracy: true, timeout: 20000, maximumAge: 300000});
+        })();
+      </script>
+    </xpath>
+  </template>
+
+  <!-- Backend: evidence -->
+  <record id="esg_signature_evidence_list" model="ir.ui.view">
+    <field name="name">esg.signature.evidence.list</field>
+    <field name="model">esg.signature.evidence</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0">
+        <field name="signed_at"/>
+        <field name="document_name"/>
+        <field name="res_model" optional="hide"/>
+        <field name="partner_id"/>
+        <field name="signer_name"/>
+        <field name="signer_email" optional="show"/>
+        <field name="otp_verified"/>
+        <field name="ip_address"/>
+        <field name="ip_city" optional="show"/>
+        <field name="ip_country" optional="show"/>
+        <field name="user_agent" optional="hide"/>
+        <field name="channel" optional="show"/>
+        <field name="amount" optional="show"/>
+        <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+      </list>
+    </field>
+  </record>
+  <record id="esg_signature_evidence_form" model="ir.ui.view">
+    <field name="name">esg.signature.evidence.form</field>
+    <field name="model">esg.signature.evidence</field>
+    <field name="arch" type="xml">
+      <form create="0" edit="0" delete="0">
+        <sheet>
+          <div class="oe_title"><h2><field name="document_name"/></h2></div>
+          <group>
+            <group string="Signer">
+              <field name="signer_name"/>
+              <field name="signer_email"/>
+              <field name="partner_id"/>
+              <field name="signed_at"/>
+              <field name="channel"/>
+              <field name="otp_verified"/>
+              <field name="otp_email"/>
+            </group>
+            <group string="Device">
+              <field name="ip_address"/>
+              <field name="ip_city"/>
+              <field name="ip_region"/>
+              <field name="ip_country"/>
+              <field name="user_agent"/>
+              <field name="accept_language"/>
+              <field name="latitude" invisible="not latitude"/>
+              <field name="longitude" invisible="not longitude"/>
+              <field name="location_accuracy" invisible="not latitude"/>
+              <field name="map_url" widget="url" invisible="not map_url"/>
+            </group>
+          </group>
+          <group string="Integrity">
+            <field name="amount"/>
+            <field name="content_hash"/>
+            <field name="signature_hash"/>
+            <field name="res_model"/>
+            <field name="res_id"/>
+          </group>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="esg_signature_evidence_action" model="ir.actions.act_window">
+    <field name="name">Signature Evidence</field>
+    <field name="res_model">esg.signature.evidence</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="esg_signature_evidence_menu" name="Signature Evidence" parent="crm.crm_menu_config"
+            action="esg_signature_evidence_action" sequence="48" groups="sales_team.group_sale_manager"/>
+
+  <!-- Backend: client link activity -->
+  <record id="esg_portal_access_list" model="ir.ui.view">
+    <field name="name">esg.portal.access.list</field>
+    <field name="model">esg.portal.access</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0" decoration-muted="internal" decoration-success="event == 'signed'"
+            decoration-danger="event == 'declined'">
+        <field name="at"/>
+        <field name="document_name" optional="hide"/>
+        <field name="partner_id" optional="hide"/>
+        <field name="event" widget="badge" decoration-info="event == 'opened'" decoration-success="event == 'signed'"
+               decoration-danger="event == 'declined'" decoration-warning="event == 'changes'"/>
+        <field name="viewer"/>
+        <field name="internal" optional="show"/>
+        <field name="ip_address"/>
+        <field name="location"/>
+        <field name="location_source" optional="show"/>
+        <field name="map_url" widget="url" text="Map" optional="show"/>
+        <field name="device"/>
+        <field name="user_agent" optional="hide"/>
+        <field name="accept_language" optional="hide"/>
+        <field name="session_tag" optional="hide"/>
+        <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+      </list>
+    </field>
+  </record>
+  <record id="esg_portal_access_form" model="ir.ui.view">
+    <field name="name">esg.portal.access.form</field>
+    <field name="model">esg.portal.access</field>
+    <field name="arch" type="xml">
+      <form create="0" edit="0" delete="0">
+        <sheet>
+          <div class="oe_title"><h2><field name="document_name"/></h2><field name="event" widget="badge"/></div>
+          <group>
+            <group string="Visit">
+              <field name="at"/>
+              <field name="viewer"/>
+              <field name="internal"/>
+              <field name="partner_id"/>
+              <field name="sale_order_id" invisible="not sale_order_id"/>
+              <field name="session_tag"/>
+              <field name="referrer" invisible="not referrer"/>
+            </group>
+            <group string="Location">
+              <field name="ip_address"/>
+              <field name="location_source"/>
+              <field name="location"/>
+              <field name="map_url" widget="url" invisible="not map_url"/>
+              <field name="latitude" invisible="not latitude"/>
+              <field name="longitude" invisible="not longitude"/>
+              <field name="location_accuracy" invisible="not latitude"/>
+              <field name="ip_city"/>
+              <field name="ip_region"/>
+              <field name="ip_country"/>
+            </group>
+            <group string="Device">
+              <field name="device"/>
+              <field name="user_agent"/>
+              <field name="accept_language"/>
+            </group>
+          </group>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="esg_portal_access_search" model="ir.ui.view">
+    <field name="name">esg.portal.access.search</field>
+    <field name="model">esg.portal.access</field>
+    <field name="arch" type="xml">
+      <search>
+        <field name="document_name"/>
+        <field name="partner_id"/>
+        <field name="ip_address"/>
+        <field name="ip_city"/>
+        <filter name="client_only" string="Client Visits" domain="[('internal', '=', False)]"/>
+        <filter name="internal" string="Internal Previews" domain="[('internal', '=', True)]"/>
+        <separator/>
+        <filter name="opened" string="Opened" domain="[('event', '=', 'opened')]"/>
+        <filter name="signed" string="Signed" domain="[('event', '=', 'signed')]"/>
+        <group>
+          <filter name="by_document" string="Document" context="{'group_by': 'document_name'}"/>
+          <filter name="by_event" string="Event" context="{'group_by': 'event'}"/>
+          <filter name="by_country" string="Country" context="{'group_by': 'ip_country'}"/>
+        </group>
+      </search>
+    </field>
+  </record>
+  <record id="esg_portal_access_action" model="ir.actions.act_window">
+    <field name="name">Client Link Activity</field>
+    <field name="res_model">esg.portal.access</field>
+    <field name="view_mode">list,form</field>
+    <field name="context">{'search_default_client_only': 1}</field>
+  </record>
+  <menuitem id="esg_portal_access_menu" name="Client Link Activity" parent="crm.crm_menu_config"
+            action="esg_portal_access_action" sequence="49" groups="sales_team.group_sale_manager"/>
+
+  <record id="sale_order_form_esg_link_activity" model="ir.ui.view">
+    <field name="name">sale.order.form.esg.link.activity</field>
+    <field name="model">sale.order</field>
+    <field name="inherit_id" ref="sale.view_order_form"/>
+    <field name="priority">200</field>
+    <field name="arch" type="xml">
+      <xpath expr="//notebook" position="inside">
+        <page string="Link Activity" name="esg_link_activity">
+          <div class="text-muted small mb-2">
+            Every time the quotation link is opened, downloaded, signed or declined: date and time, IP address,
+            location (from the device when the client allows it, otherwise from the IP) and device.
+          </div>
+          <group>
+            <group>
+              <field name="esg_portal_open_count"/>
+              <field name="esg_portal_last_open"/>
+            </group>
+          </group>
+          <field name="esg_portal_access_ids" readonly="1" context="{'list_view_ref': 'custom_crm_sales.esg_portal_access_list'}"/>
+        </page>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="res_company_form_esg_sign_otp" model="ir.ui.view">
+    <field name="name">res.company.form.esg.sign.otp</field>
+    <field name="model">res.company</field>
+    <field name="inherit_id" ref="base.view_company_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//notebook" position="inside">
+        <page string="Client Signatures" name="esg_signatures">
+          <group>
+            <field name="esg_sign_require_otp"/>
+          </group>
+        </page>
+      </xpath>
+    </field>
+  </record>
+</odoo>

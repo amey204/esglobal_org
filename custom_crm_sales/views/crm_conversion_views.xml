@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="crm_lead_conversion_assigned_to" model="ir.ui.view">
+        <field name="name">crm.lead.conversion.assigned.to</field>
+        <field name="model">crm.lead2opportunity.partner</field>
+        <field name="inherit_id" ref="crm.view_crm_lead2opportunity_partner"/>
+        <field name="arch" type="xml">
+            <xpath expr="(//field[@name='user_id'])[1]" position="attributes">
+                <attribute name="string">Assigned To</attribute>
+                <attribute name="domain">[('share', '=', False), ('company_ids', 'in', [context.get('allowed_company_ids', [False])[0]])]</attribute>
+                <attribute name="readonly">True</attribute>
+            </xpath>
+            <xpath expr="(//field[@name='user_id'])[2]" position="attributes">
+                <attribute name="string">Assigned To</attribute>
+                <attribute name="domain">[('share', '=', False), ('company_ids', 'in', [context.get('allowed_company_ids', [False])[0]])]</attribute>
+                <attribute name="readonly">True</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+

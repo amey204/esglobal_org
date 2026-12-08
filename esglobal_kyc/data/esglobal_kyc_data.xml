@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="esg_kyc_activity_decision" model="mail.activity.type">
+        <field name="name">KYC Approval</field>
+        <field name="summary">KYC decision required</field>
+        <field name="icon">fa-gavel</field>
+    </record>
+
+    <record id="esg_kyc_activity_renewal" model="mail.activity.type">
+        <field name="name">KYC Renewal</field>
+        <field name="summary">KYC renewal required</field>
+        <field name="icon">fa-refresh</field>
+    </record>
+
+    <record id="esg_kyc_activity_escalation" model="mail.activity.type">
+        <field name="name">KYC Escalation</field>
+        <field name="summary">KYC escalation</field>
+        <field name="icon">fa-exclamation-triangle</field>
+    </record>
+
+    <record id="esg_kyc_activity_fix" model="mail.activity.type">
+        <field name="name">Fix KYC</field><field name="summary">Correct rejected KYC</field>
+        <field name="icon">fa-pencil</field>
+    </record>
+    <!-- Idempotent, company-aware scheduled job: marks expired KYC, schedules
+         renewal reminders (activity dedup enforced in code) and escalates ONLY
+         to configured recipients. It never approves anything. -->
+    <record id="esg_kyc_cron_validity" model="ir.cron">
+        <field name="name">Esglobal KYC: expiry, renewal reminders and escalation</field>
+        <field name="model_id" ref="model_esglobal_kyc_request"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_esg_kyc_validity()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+</odoo>

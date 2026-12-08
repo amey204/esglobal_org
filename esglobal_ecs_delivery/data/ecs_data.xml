@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_ecs_delivery_note" model="ir.sequence">
+            <field name="name">ECS Delivery Note</field>
+            <field name="code">ecs.delivery.note</field>
+            <field name="company_id" eval="False"/>
+            <field name="prefix">DN/ECS/%(year)s/</field>
+            <field name="padding">5</field>
+        </record>
+        <record id="seq_ecs_production_plan" model="ir.sequence">
+            <field name="name">ECS Production Plan</field>
+            <field name="code">ecs.production.plan</field>
+            <field name="company_id" eval="False"/>
+            <field name="prefix">PP/ECS/%(year)s/</field>
+            <field name="padding">4</field>
+        </record>
+        <record id="seq_ecs_billing_sheet" model="ir.sequence">
+            <field name="name">ECS Billing Sheet</field>
+            <field name="code">ecs.billing.sheet</field>
+            <field name="company_id" eval="False"/>
+            <field name="prefix">BS/ECS/%(year)s/</field>
+            <field name="padding">4</field>
+        </record>
+
+        <record id="seq_ecs_procurement_plan" model="ir.sequence">
+            <field name="name">ECS Procurement Plan</field>
+            <field name="code">ecs.procurement.plan</field>
+            <field name="company_id" eval="False"/>
+            <field name="prefix">PRC/ECS/%(year)s/</field>
+            <field name="padding">4</field>
+        </record>
+
+        <record id="reason_packaging" model="ecs.rejection.reason">
+            <field name="name">Packaging damaged</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="reason_temperature" model="ecs.rejection.reason">
+            <field name="name">Temperature out of range</field>
+            <field name="sequence">20</field>
+            <field name="quality_incident" eval="True"/>
+        </record>
+        <record id="reason_short" model="ecs.rejection.reason">
+            <field name="name">Short delivered</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="reason_quality" model="ecs.rejection.reason">
+            <field name="name">Quality complaint</field>
+            <field name="sequence">40</field>
+            <field name="quality_incident" eval="True"/>
+        </record>
+        <record id="reason_late" model="ecs.rejection.reason">
+            <field name="name">Late delivery</field>
+            <field name="sequence">50</field>
+        </record>
+
+        <record id="hygiene_handwash" model="ecs.hygiene.template">
+            <field name="name">Hand-wash stations stocked</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="hygiene_fit" model="ecs.hygiene.template">
+            <field name="name">Food handlers fit-to-work declared</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="hygiene_probe" model="ecs.hygiene.template">
+            <field name="name">Probe thermometers sanitised and calibrated</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="hygiene_segregation" model="ecs.hygiene.template">
+            <field name="name">Raw and cooked food segregated</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="hygiene_hotbox" model="ecs.hygiene.template">
+            <field name="name">Vehicle hot boxes cleaned</field>
+            <field name="sequence">50</field>
+        </record>
+    </data>
+
+    <record id="cron_ecs_daily" model="ir.cron">
+        <field name="name">ECS Delivery: roll mandates forward and apply cut-off</field>
+        <field name="model_id" ref="model_ecs_mandate"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_ecs_daily()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

@@ -1,0 +1,176 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+  <record id="crm_lead_enquiry_prequote_form" model="ir.ui.view">
+    <field name="name">crm.lead.enquiry.prequote</field><field name="model">crm.lead</field>
+    <field name="inherit_id" ref="crm.crm_lead_view_form"/><field name="priority">110</field>
+    <field name="arch" type="xml">
+      <xpath expr="//div[@name='button_box']" position="inside">
+        <button name="action_esg_open_prequote" type="object" class="oe_stat_button" icon="fa-tasks" invisible="type != 'opportunity' or not esg_prequote_started"><field name="esg_prequote_progress" widget="statinfo" string="Pre-quote Checks"/></button>
+      </xpath>
+      <xpath expr="//sheet/notebook" position="before">
+        <group name="esg_enquiry_registration" string="Enquiry" col="2" invisible="type != 'opportunity'">
+          <group string="Registration &amp; Service">
+            <field name="esg_enquiry_number" placeholder="Assigned when checks are launched"/>
+            <field name="service_type" invisible="1"/>
+            <field name="esg_service_line" string="Service Line" required="type == 'opportunity'" domain="[('company_ids', 'in', company_id)]" options="{'no_create': True}" help="Select the business service family for this enquiry. Only the lines allocated to this company are offered."/>
+            <!-- required="1" here leaked onto the lead's own Service Required node:
+                 Odoo merges duplicate nodes of one field into a single active-field
+                 entry. Expressed in terms of 'type' it stays on the opportunity,
+                 where pricing, margin bands and the end document depend on it. -->
+            <field name="esg_service_type_id" string="Service Type" required="type == 'opportunity'" domain="[('service_line.company_ids', 'in', company_id), ('service_line', '=?', esg_service_line)]" options="{'no_create': True}" help="Select the specific service offering within the chosen service line. Scoped to this company and, once a Service Line is chosen, to that line."/>
+            <field name="esg_enquiry_date"/>
+            <field name="enquiry_reference" string="Customer Enquiry Reference"/>
+          </group>
+          <group string="Schedule &amp; Quotation">
+            <field name="expected_start_date" string="Required Start"/>
+            <label for="duration" string="Duration"/>
+            <div class="o_row"><field name="duration" class="oe_inline"/><field name="duration_unit" nolabel="1" class="oe_inline"/></div>
+            <field name="contract_period"/>
+            <field name="esg_quote_template_id"/>
+            <field name="esg_quotation_form" readonly="1"/>
+          </group>
+        </group>
+      </xpath>
+      <xpath expr="//sheet/notebook" position="inside">
+        <page name="esg_enquiry_scope" string="Enquiry Details" invisible="type != 'opportunity'">
+          <group col="2"><group string="Source"><field name="source_id"/><field name="medium_id"/><field name="campaign_id"/></group>
+          <group string="Assignment"><field name="assignment_status"/><field name="assigned_by_id"/><field name="assigned_on"/>
+          <field name="esg_region"/><field name="esg_cc_partner_id" options="{'no_create': True}"/></group></group>
+          <separator string="Scope of Work"/>
+          <field name="esg_scope" nolabel="1" placeholder="Describe the services, positions, site requirements and delivery scope to be checked before quoting."/>
+          <div class="text-muted mt-2">Scope is required before creating a quotation once pre-quote checks have been launched.</div>
+        </page>
+        <page name="esg_prequote" string="Pre-quote Check" invisible="type != 'opportunity'">
+          <group col="2"><group><field name="esg_prequote_plan_id"/><field name="esg_prequote_status" widget="badge"/></group>
+          <group><field name="esg_prequote_started" invisible="1"/><field name="esg_prequote_progress"/></group></group>
+          <div class="alert alert-warning" role="alert" invisible="esg_prequote_status != 'changed'">
+            <strong>The requirements changed after these checks were launched.</strong>
+            No further result can be recorded against them. Press "Relaunch Checks"
+            to issue a fresh set against the current scope; the results already
+            completed stay under Previous Check Cycles.
+          </div>
+          <div class="alert alert-info" role="status">Checks are native Odoo activities. Any internal user with access to this opportunity can complete a check, not only the person it's assigned to. New Quotation becomes available once every check is complete.</div>
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <button name="action_esg_start_prequote" type="object" string="Register Enquiry &amp; Start Checks" class="btn-primary" invisible="esg_prequote_started"/>
+            <button name="action_esg_restart_prequote" type="object" string="Relaunch Checks" invisible="not esg_prequote_started" confirm="Relaunch the current plan? Existing results stay in history and pending review tasks are replaced."/>
+          </div>
+          <field name="esg_prequote_check_ids" nolabel="1" readonly="1">
+            <list create="0" delete="0" edit="0" decoration-success="state == 'done'">
+              <field name="sequence" column_invisible="1"/><field name="name" string="Required Check"/>
+              <field name="user_id" widget="many2one_avatar_user"/><field name="date_deadline"/>
+              <field name="state" widget="badge"/><field name="completed_by_id" optional="hide"/><field name="completed_on" optional="hide"/>
+              <field name="can_complete" column_invisible="1"/>
+              <field name="stage_event" optional="hide"/>
+              <field name="attachment_count" string="Docs"/>
+              <button name="action_open_documents" type="object" string="Documents" icon="fa-paperclip"/>
+              <button name="action_complete" type="object" string="Complete Check" icon="fa-check" invisible="not can_complete"/>
+            </list>
+          </field>
+          <separator string="Previous Check Cycles" invisible="not esg_prequote_history_ids"/>
+          <field name="esg_prequote_history_ids" nolabel="1" readonly="1" context="{'active_test': False}" invisible="not esg_prequote_history_ids">
+            <list create="0" delete="0" edit="0"><field name="name"/><field name="user_id"/><field name="state"/><field name="completed_by_id"/><field name="completed_on"/></list>
+          </field>
+        </page>
+      </xpath>
+    </field>
+  </record>
+  <record id="crm_lead_enquiry_history_form" model="ir.ui.view">
+    <field name="name">crm.lead.enquiry.history</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+    <field name="priority">170</field>
+    <field name="arch" type="xml">
+      <xpath expr="//page[@name='esg_prequote']" position="after">
+        <page name="esg_enquiry_history" string="Enquiry History" invisible="type != 'opportunity'">
+          <div class="text-muted mb-3">Previous registered enquiries for this customer, including archived opportunities you are allowed to access. The current enquiry is not listed.</div>
+          <field name="esg_enquiry_history_ids" nolabel="1" readonly="1" context="{'active_test': False}">
+            <list create="0" edit="0" delete="0" default_order="esg_enquiry_date desc, id desc" decoration-muted="not active">
+              <field name="active" column_invisible="1"/>
+              <field name="esg_enquiry_number" string="Enquiry Number"/>
+              <field name="name" string="Enquiry"/>
+              <field name="esg_enquiry_date" string="Enquiry Date"/>
+              <field name="esg_service_line" string="Service Line"/>
+              <field name="esg_service_type_id" string="Service Type"/>
+              <field name="company_id" optional="hide"/>
+              <field name="user_id" string="Salesperson" widget="many2one_avatar_user" optional="show"/>
+              <field name="stage_id" string="Stage" widget="badge"/>
+            </list>
+          </field>
+          <div class="alert alert-info mt-3" role="status" invisible="esg_enquiry_history_ids">No other registered enquiries are available for this customer.</div>
+        </page>
+      </xpath>
+    </field>
+  </record>
+  <record id="prequote_check_list" model="ir.ui.view"><field name="name">esg.crm.prequote.check.list</field><field name="model">esg.crm.prequote.check</field><field name="arch" type="xml"><list create="0" delete="0" edit="0"><field name="lead_id"/><field name="name"/><field name="user_id"/><field name="date_deadline"/><field name="state" widget="badge"/><field name="can_complete" column_invisible="1"/><button name="action_complete" type="object" string="Complete Check" invisible="not can_complete"/></list></field></record>
+  <record id="prequote_plan_form" model="ir.ui.view">
+    <field name="name">mail.activity.plan.prequote</field><field name="model">mail.activity.plan</field><field name="inherit_id" ref="mail.mail_activity_plan_view_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//group[@name='group_plan_fields']/group[1]" position="inside">
+        <field name="esg_prequote_service_type" invisible="res_model != 'crm.lead'"/>
+        <field name="esg_prequote_service_type_ids" widget="many2many_tags"
+               invisible="res_model != 'crm.lead'"
+               placeholder="Leave empty to cover the whole service line above"/>
+        <field name="esg_prequote_sequential" invisible="res_model != 'crm.lead'"/>
+      </xpath>
+      <xpath expr="//field[@name='template_ids']/list/field[@name='responsible_type']" position="before"><field name="esg_prequote_role"/><field name="esg_prequote_stage_event" optional="show"/></xpath>
+    </field>
+  </record>
+  <record id="prequote_settings_form" model="ir.ui.view">
+    <field name="name">crm.settings.prequote</field><field name="model">res.config.settings</field><field name="inherit_id" ref="crm.res_config_settings_view_form"/>
+    <field name="arch" type="xml"><xpath expr="//app[@name='crm']" position="inside">
+      <block title="Enquiry &amp; Pre-quote Checks" name="esg_prequote_settings">
+        <setting string="Launch pre-quote checks on new opportunities" help="New opportunity quotations always require completed checks; start checks manually when automatic launch is off. Existing quotations are preserved."><field name="esg_prequote_enabled"/></setting>
+      </block>
+    </xpath></field>
+  </record>
+  <record id="sale_order_enquiry_snapshot" model="ir.ui.view">
+    <field name="name">sale.order.enquiry.snapshot</field><field name="model">sale.order</field><field name="inherit_id" ref="sale.view_order_form"/>
+    <field name="arch" type="xml"><xpath expr="//notebook" position="inside"><page name="esg_enquiry_snapshot" string="Enquiry">
+      <group><group><field name="esg_enquiry_number"/><field name="esg_enquiry_date"/></group><group><field name="opportunity_id" readonly="1"/><field name="esg_service_line"/><field name="esg_service_type_id"/></group></group>
+      <separator string="Scope at Quotation Creation"/><field name="esg_scope" nolabel="1"/>
+    </page></xpath></field>
+  </record>
+<record id="prequote_plan_step_form" model="ir.ui.view"><field name="name">mail.activity.plan.template.prequote</field><field name="model">mail.activity.plan.template</field><field name="inherit_id" ref="mail.mail_activity_plan_template_view_form"/><field name="arch" type="xml"><xpath expr="//field[@name='responsible_type']" position="before"><field name="esg_prequote_role"/><field name="esg_prequote_stage_event"/></xpath></field></record>  <record id="esg_prequote_check_document_form" model="ir.ui.view">
+    <field name="name">esg.prequote.check.document.form</field>
+    <field name="model">esg.prequote.check.document</field>
+    <field name="arch" type="xml">
+      <form string="Check Documents">
+        <sheet>
+          <div class="text-muted mb-2">Attach the evidence for this check: the signed sampling sheet, the requirement sheet, a vendor quote. The files are also filed on the opportunity.</div>
+          <group>
+            <field name="check_name" string="Check" readonly="1"/>
+            <field name="state" string="Status" readonly="1" widget="badge"/>
+            <field name="attachment_ids" widget="many2many_binary" string="Documents"/>
+          </group>
+        </sheet>
+        <footer>
+          <button name="action_save" type="object" string="Save" class="btn-primary"/>
+          <button string="Cancel" special="cancel"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+  <!-- The checks gate the quotation and the BOQ is costed once the
+       requirements are signed off, so the checklist sits before the
+       Service Required and BOQ tab instead of after it. Priority 210 runs
+       after every view that adds or places either page. -->
+  <record id="crm_lead_prequote_before_boq" model="ir.ui.view">
+    <field name="name">crm.lead.prequote.before.boq</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+    <field name="priority">210</field>
+    <field name="arch" type="xml">
+      <xpath expr="//page[@name='esg_manpower']" position="before">
+        <xpath expr="//page[@name='esg_prequote']" position="move"/>
+      </xpath>
+      <!-- Catering runs its checks from the Catering Requirements tab. -->
+      <xpath expr="//page[@name='esg_prequote']" position="attributes">
+        <attribute name="invisible" add="esg_is_catering" separator=" or "/>
+      </xpath>
+      <!-- Catering Terms are quotation terms: after the BOQ they are priced from. -->
+      <xpath expr="//page[@name='esg_manpower']" position="after">
+        <xpath expr="//page[@name='esg_catering_terms']" position="move"/>
+      </xpath>
+    </field>
+  </record>
+</odoo>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="service_line_manpower" model="esg.crm.service.line">
+        <field name="name">Manpower Services</field>
+        <field name="code">manpower</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="service_line_facility_management" model="esg.crm.service.line">
+        <field name="name">Facility Management</field>
+        <field name="code">facility_management</field>
+        <field name="sequence">20</field>
+    </record>
+    <record id="service_line_camp_services" model="esg.crm.service.line">
+        <field name="name">Other / Camp Services</field>
+        <field name="code">camp_services</field>
+        <field name="sequence">30</field>
+    </record>
+    <record id="service_line_general_services" model="esg.crm.service.line">
+        <field name="name">General Services</field>
+        <field name="code">general_services</field>
+        <field name="sequence">40</field>
+    </record>
+</odoo>

@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_delivery_note" model="ir.actions.report">
+        <field name="name">Delivery Note (for signature)</field>
+        <field name="model">ecs.delivery.note</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">esglobal_ecs_delivery.report_delivery_note</field>
+        <field name="report_file">esglobal_ecs_delivery.report_delivery_note</field>
+        <field name="print_report_name">'Delivery Note - %s' % object.name.replace('/', '-')</field>
+        <field name="binding_model_id" ref="model_ecs_delivery_note"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_billing_sheet" model="ir.actions.report">
+        <field name="name">Billing Sheet (for signature)</field>
+        <field name="model">ecs.billing.sheet</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">esglobal_ecs_delivery.report_billing_sheet</field>
+        <field name="report_file">esglobal_ecs_delivery.report_billing_sheet</field>
+        <field name="print_report_name">'Billing Sheet - %s' % object.name.replace('/', '-')</field>
+        <field name="binding_model_id" ref="model_ecs_billing_sheet"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- Shared look: light rules, small labels, tabular numbers -->
+    <template id="report_ecs_styles">
+        <style>
+            .ecs-doc { font-size: 12px; color: #1d2421; }
+            .ecs-doc h2 { font-size: 20px; margin: 0 0 2px 0; font-weight: 700; }
+            .ecs-doc .ecs-sub { color: #5b6661; font-size: 12px; margin-bottom: 14px; }
+            .ecs-doc .ecs-meta { width: 100%; border: 1px solid #d9dedb; border-collapse: collapse; margin-bottom: 16px; }
+            .ecs-doc .ecs-meta td { padding: 6px 10px; vertical-align: top; width: 25%; border: 1px solid #e6eae7; }
+            .ecs-doc .ecs-k { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: .06em; color: #6b7570; }
+            .ecs-doc .ecs-v { font-size: 12px; font-weight: 600; }
+            .ecs-doc .ecs-h { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #0f5e52;
+                              font-weight: 700; margin: 14px 0 6px 0; }
+            .ecs-doc table.ecs-t { width: 100%; border-collapse: collapse; }
+            .ecs-doc table.ecs-t th { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: #6b7570;
+                                      font-weight: 600; text-align: left; padding: 5px 8px; border-bottom: 1.5px solid #1d2421; }
+            .ecs-doc table.ecs-t td { padding: 6px 8px; border-bottom: 1px solid #e6eae7; }
+            .ecs-doc table.ecs-t .r { text-align: right; }
+            .ecs-doc table.ecs-t tr.tot td { font-weight: 700; border-top: 1.5px solid #1d2421; border-bottom: 0; }
+            .ecs-doc .ok { color: #0f5e52; font-weight: 600; }
+            .ecs-doc .bad { color: #b42318; font-weight: 600; }
+            .ecs-doc .blank { display: inline-block; min-width: 60px; border-bottom: 1px solid #9aa29e; }
+            .ecs-doc .ecs-sign { width: 100%; margin-top: 28px; border-collapse: separate; border-spacing: 16px 0; page-break-inside: avoid; }
+            .ecs-doc .ecs-sign td { width: 50%; border: 1px solid #d9dedb; padding: 8px 10px; vertical-align: top; }
+            .ecs-doc .ecs-sign .space { height: 64px; }
+            .ecs-doc .ecs-sign .line { border-top: 1px solid #1d2421; padding-top: 4px; font-size: 10px; color: #5b6661; }
+            .ecs-doc .ecs-note { font-size: 10px; color: #6b7570; margin-top: 10px; }
+        </style>
+    </template>
+
+    <template id="report_ecs_sign_boxes">
+        <table class="ecs-sign">
+            <tr>
+                <td>
+                    <span class="ecs-k">Delivered by — <t t-out="doc.company_id.name"/></span>
+                    <div class="space"><t t-if="ecs_left" t-out="ecs_left"/></div>
+                    <div class="line">Name · signature · date</div>
+                </td>
+                <td>
+                    <span class="ecs-k">Received and accepted by the client</span>
+                    <div class="space">
+                        <img t-if="client_sig" t-att-src="image_data_uri(client_sig)" style="max-height: 60px;"/>
+                    </div>
+                    <div class="line">Name · signature · company stamp · date
+                        <t t-if="client_name"> — <b t-out="client_name"/></t></div>
+                </td>
+            </tr>
+        </table>
+    </template>
+
+    <template id="report_delivery_note">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <t t-call="esglobal_ecs_delivery.report_ecs_styles"/>
+                    <div class="page ecs-doc">
+                        <h2>Delivery Note <t t-out="doc.name"/></h2>
+                        <div class="ecs-sub"><span t-field="doc.meal"/> · <span t-field="doc.date" t-options="{'format': 'EEEE d MMMM y'}"/></div>
+                        <table class="ecs-meta">
+                            <tr>
+                                <td><span class="ecs-k">Client</span><span class="ecs-v" t-out="doc.partner_id.commercial_partner_id.name"/></td>
+                                <td><span class="ecs-k">Delivery point</span><span class="ecs-v" t-out="doc.site_name"/></td>
+                                <td><span class="ecs-k">Order</span><span class="ecs-v" t-out="doc.order_id.name"/></td>
+                                <td><span class="ecs-k">Delivery window</span><span class="ecs-v" t-out="doc.window or '—'"/></td>
+                            </tr>
+                            <tr>
+                                <td><span class="ecs-k">Driver</span><span class="ecs-v" t-out="(doc.third_party_driver if doc.vehicle_third_party else doc.driver_id.name) or '—'"/></td>
+                                <td><span class="ecs-k">Vehicle</span><span class="ecs-v" t-out="(doc.vehicle_id.license_plate or doc.vehicle_id.name or doc.vehicle) or '—'"/>
+                                    <t t-if="doc.vehicle_third_party"><br/><span style="font-size: 10px; color: #6b7570;">Hired from <t t-out="doc.vehicle_vendor_id.name"/></span></t></td>
+                                <td><span class="ecs-k">Dispatched</span>
+                                    <span class="ecs-v"><t t-if="doc.dispatched_at"><span t-field="doc.dispatched_at" t-options="{'format': 'd MMM, HH:mm'}"/></t><t t-else="">—</t></span></td>
+                                <td><span class="ecs-k">Arrived</span>
+                                    <span class="ecs-v"><t t-if="doc.arrived_at"><span t-field="doc.arrived_at" t-options="{'format': 'd MMM, HH:mm'}"/></t><t t-else="">—</t></span></td>
+                            </tr>
+                        </table>
+
+                        <div class="ecs-h">Quantities</div>
+                        <table class="ecs-t">
+                            <thead><tr><th>Meals</th><th class="r" style="width: 22%;">Count</th></tr></thead>
+                            <tbody>
+                                <tr><td>Ordered (daily mandate)</td><td class="r" t-out="doc.planned_qty"/></tr>
+                                <tr><td>Delivered</td><td class="r" t-out="doc.delivered_qty"/></tr>
+                                <tr>
+                                    <td>Rejected at handover
+                                        <t t-if="doc.rejection_reason_id"><br/><span style="color: #6b7570;"><t t-out="doc.rejection_reason_id.name"/><t t-if="doc.rejection_note"> — <t t-out="doc.rejection_note"/></t></span></t>
+                                    </td>
+                                    <td class="r"><t t-if="doc.state == 'signed' or doc.rejected_qty" t-out="doc.rejected_qty"/><span t-else="" class="blank"/></td>
+                                </tr>
+                                <tr class="tot"><td>Accepted</td>
+                                    <td class="r"><t t-if="doc.state == 'signed'" t-out="doc.accepted_qty"/><span t-else="" class="blank"/></td></tr>
+                            </tbody>
+                        </table>
+
+                        <div class="ecs-h">Food temperatures (°C)</div>
+                        <table class="ecs-t">
+                            <thead><tr><th>Item</th><th>Limit</th><th class="r">At dispatch</th><th class="r">At arrival</th><th>Result</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="doc.temperature_ids" t-as="t">
+                                    <td t-out="t.item"/>
+                                    <td><t t-out="'≤' if t.check_type == 'cold' else '≥'"/> <t t-out="'%g' % t.limit"/></td>
+                                    <td class="r"><t t-if="t.has_reading" t-out="'%g' % t.reading"/><span t-else="" class="blank"/></td>
+                                    <td class="r"><t t-if="t.has_arrival" t-out="'%g' % t.arrival_reading"/><span t-else="" class="blank"/></td>
+                                    <td><span t-if="t.status == 'ok'" class="ok">Within limit</span>
+                                        <span t-elif="t.status == 'fail'" class="bad">Out of range</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <t t-call="esglobal_ecs_delivery.report_ecs_sign_boxes">
+                            <t t-set="client_sig" t-value="doc.signature if doc.sign_channel in ('on_site', 'link') else False"/>
+                            <t t-set="client_name" t-value="doc.signed_by if doc.sign_channel in ('on_site', 'link') else False"/>
+                            <t t-set="ecs_left" t-value="doc.signed_by if doc.sign_channel == 'countersigned' else False"/>
+                        </t>
+                        <div class="ecs-note">Rejected meals are not billed. Quantity changes after handover need the client's approval.</div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_billing_sheet">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="daily" t-value="doc.ecs_daily_rows()"/>
+                <t t-call="web.external_layout">
+                    <t t-call="esglobal_ecs_delivery.report_ecs_styles"/>
+                    <div class="page ecs-doc">
+                        <h2>Billing Sheet <t t-out="doc.name"/></h2>
+                        <div class="ecs-sub">
+                            <span t-field="doc.date_from" t-options="{'format': 'd MMM y'}"/> to <span t-field="doc.date_to" t-options="{'format': 'd MMM y'}"/>
+                        </div>
+                        <table class="ecs-meta">
+                            <tr>
+                                <td><span class="ecs-k">Client</span><span class="ecs-v" t-out="doc.partner_id.commercial_partner_id.name"/></td>
+                                <td><span class="ecs-k">Order</span><span class="ecs-v" t-out="doc.order_id.name"/></td>
+                                <td><span class="ecs-k">Billable meals</span><span class="ecs-v" t-out="doc.total_meals"/></td>
+                                <td><span class="ecs-k">Amount before VAT</span><span class="ecs-v" t-field="doc.amount_untaxed"/></td>
+                            </tr>
+                        </table>
+
+                        <div class="ecs-h">Summary</div>
+                        <table class="ecs-t">
+                            <thead><tr><th>Meal</th><th class="r">Signed deliveries</th><th class="r">Adjustments</th>
+                                <th class="r">Minimum top-up</th><th class="r">Billable</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="doc.line_ids" t-as="line">
+                                    <td><span t-field="line.meal"/><t t-if="line.extra_id"> · <span t-out="line.extra_id.name"/></t></td>
+                                    <td class="r" t-out="line.delivered_qty"/>
+                                    <td class="r" t-out="line.adjust_qty or '—'"/>
+                                    <td class="r" t-out="line.topup_qty or '—'"/>
+                                    <td class="r"><b t-out="line.billable_qty"/></td>
+                                    <td class="r" t-out="'%.2f' % line.price_unit"/>
+                                    <td class="r"><span t-field="line.amount"/></td>
+                                </tr>
+                                <tr class="tot"><td>Total before VAT</td><td/><td/><td/>
+                                    <td class="r" t-out="doc.total_meals"/><td/>
+                                    <td class="r"><span t-field="doc.amount_untaxed"/></td></tr>
+                            </tbody>
+                        </table>
+
+                        <div class="ecs-h">Day by day</div>
+                        <table class="ecs-t">
+                            <thead><tr><th>Day</th><th t-foreach="daily[0]" t-as="label" class="r" t-out="label"/>
+                                <th class="r">Adjustments</th><th class="r">Total</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="daily[1]" t-as="row">
+                                    <td t-out="row['date'].strftime('%a %d %b')"/>
+                                    <td t-foreach="row['cells']" t-as="cell" class="r" t-out="cell"/>
+                                    <td class="r" t-out="row['adjust'] or '—'"/>
+                                    <td class="r"><b t-out="row['total']"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <t t-call="esglobal_ecs_delivery.report_ecs_sign_boxes">
+                            <t t-set="client_sig" t-value="doc.signature"/>
+                            <t t-set="client_name" t-value="doc.signed_by"/>
+                            <t t-set="ecs_left" t-value="False"/>
+                        </t>
+                        <div class="ecs-note">Quantities are the signed delivery notes and the adjustments the client approved for the period.</div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

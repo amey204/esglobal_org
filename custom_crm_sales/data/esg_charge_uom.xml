@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- The charge drivers from the client's charge master, as Units of
+         Measure so the client can add their own without a developer.
+
+         Every one is a ROOT unit: no Reference Unit, no conversion factor.
+         Odoo 19's UoM rework is what makes that possible - before it, every
+         unit had to sit in a category under a reference unit, so "per BL"
+         would have needed an invented ratio to something it has no ratio to.
+
+         noupdate="1" on purpose: once this is in, the client's own edits to a
+         unit survive every module upgrade.
+
+         No UN/ECE codes here on purpose: `unece_code` on uom.uom comes from an
+         EDI module that production has and this database does not, so setting
+         it would tie the charge master to a module we do not otherwise need.
+
+         Not seeded here because Odoo already ships them, and a duplicate would
+         be worse than a reuse: Units (per unit), Hours (per hour, incl. the
+         2 h overtime minimum), Days (a WORKING day of 8 h - note that camp
+         accommodation bills a CALENDAR day, which is why Calendar day below
+         is separate), kg, t, m, m2, L. -->
+
+    <!-- shipping & freight -->
+    <record id="esg_uom_bl" model="uom.uom" context="{'active_test': False}">
+        <field name="name">BL</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">101</field>
+    </record>
+    <record id="esg_uom_container" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Container</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">102</field>
+    </record>
+    <record id="esg_uom_teu" model="uom.uom" context="{'active_test': False}">
+        <field name="name">TEU</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">103</field>
+    </record>
+    <record id="esg_uom_shipment" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Shipment</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">104</field>
+    </record>
+    <record id="esg_uom_trip" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Trip</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">105</field>
+    </record>
+    <record id="esg_uom_truck" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Truck</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">106</field>
+    </record>
+
+    <!-- warehouse & logistics -->
+    <record id="esg_uom_cbm" model="uom.uom" context="{'active_test': False}">
+        <field name="name">CBM</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">107</field>
+    </record>
+    <record id="esg_uom_cbm_day" model="uom.uom" context="{'active_test': False}">
+        <field name="name">CBM/day</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">108</field>
+    </record>
+    <record id="esg_uom_case" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Case</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">109</field>
+    </record>
+    <record id="esg_uom_pallet" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Pallet</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">110</field>
+    </record>
+    <record id="esg_uom_piece" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Piece</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">111</field>
+    </record>
+    <record id="esg_uom_barcode" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Barcode</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">112</field>
+    </record>
+    <record id="esg_uom_order_line" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Order</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">113</field>
+    </record>
+    <record id="esg_uom_sku" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Product/SKU</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">114</field>
+    </record>
+
+    <!-- manpower -->
+    <record id="esg_uom_head" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Head</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">115</field>
+    </record>
+    <record id="esg_uom_head_month" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Head/month</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">116</field>
+    </record>
+    <record id="esg_uom_visa" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Visa</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">117</field>
+    </record>
+    <record id="esg_uom_ticket" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Ticket</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">118</field>
+    </record>
+
+    <!-- catering & camp -->
+    <record id="esg_uom_bed_night" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Bed-night</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">119</field>
+    </record>
+    <record id="esg_uom_meal" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Meal</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">120</field>
+    </record>
+
+    <!-- facilities management -->
+    <record id="esg_uom_asset" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Asset</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">121</field>
+    </record>
+    <record id="esg_uom_asset_year" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Asset/year</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">122</field>
+    </record>
+    <record id="esg_uom_calendar_day" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Calendar day</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">123</field>
+    </record>
+    <record id="esg_uom_month" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Month</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">124</field>
+    </record>
+
+    <!-- all companies -->
+    <record id="esg_uom_lump_sum" model="uom.uom" context="{'active_test': False}">
+        <field name="name">Lump sum</field>
+        <field name="relative_factor">1</field>
+        <field name="sequence">125</field>
+    </record>
+</odoo>

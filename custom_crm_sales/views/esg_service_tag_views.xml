@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <!-- The service on every pipeline card, and searchable / groupable. -->
+  <record id="crm_lead_kanban_esg_service_badge" model="ir.ui.view">
+    <field name="name">crm.lead.kanban.esg.service.badge</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="crm.crm_case_kanban_view_leads"/>
+    <field name="priority">240</field>
+    <field name="arch" type="xml">
+      <xpath expr="//div[hasclass('o_kanban_card_crm_lead_revenue')]" position="after">
+        <div class="d-flex flex-wrap gap-1 my-1" invisible="not esg_service_type_id and not esg_service_line">
+          <span class="badge rounded-pill text-bg-info" invisible="not esg_service_type_id">
+            <field name="esg_service_type_id"/>
+          </span>
+          <span class="badge rounded-pill text-bg-light border"
+                invisible="not esg_service_line or esg_service_type_id">
+            <field name="esg_service_line"/>
+          </span>
+        </div>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="crm_lead_search_esg_service_opportunities" model="ir.ui.view">
+    <field name="name">crm.lead.search.esg.service.opportunities</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="crm.view_crm_case_opportunities_filter"/>
+    <field name="arch" type="xml">
+      <xpath expr="//search" position="inside">
+        <field name="esg_service_type_id" string="Service Type"/>
+        <field name="esg_service_line" string="Service Line"/>
+        <separator/>
+        <filter string="Service Type" name="group_esg_service_type" context="{'group_by': 'esg_service_type_id'}"/>
+        <filter string="Service Line" name="group_esg_service_line" context="{'group_by': 'esg_service_line'}"/>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="crm_lead_search_esg_service_leads" model="ir.ui.view">
+    <field name="name">crm.lead.search.esg.service.leads</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="crm.view_crm_case_leads_filter"/>
+    <field name="arch" type="xml">
+      <xpath expr="//search" position="inside">
+        <field name="esg_service_type_id" string="Service Type"/>
+        <field name="esg_service_line" string="Service Line"/>
+        <separator/>
+        <filter string="Service Type" name="group_esg_service_type" context="{'group_by': 'esg_service_type_id'}"/>
+        <filter string="Service Line" name="group_esg_service_line" context="{'group_by': 'esg_service_line'}"/>
+      </xpath>
+    </field>
+  </record>
+</odoo>

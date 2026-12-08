@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_company_form_commercial_offer" model="ir.ui.view">
+        <field name="name">res.company.form.commercial.offer</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Commercial Offer" name="esg_commercial_offer">
+                    <group>
+                        <group string="Portal template">
+                            <field name="esg_portal_offer_template"/>
+                            <field name="esg_commercial_offer_enabled" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Common proposal details" invisible="esg_portal_offer_template == 'standard'">
+                        <group>
+                            <field name="esg_offer_validity_days"/>
+                            <field name="esg_offer_validity_unit"/>
+                            <field name="esg_offer_greeting" placeholder="Dear customer"/>
+                        </group>
+                        <group>
+                            <field name="esg_offer_signatory_name"/>
+                            <field name="esg_offer_signatory_title"/>
+                            <field name="esg_offer_closing"/>
+                            <field name="esg_offer_acceptance_text"/>
+                        </group>
+                    </group>
+                    <group string="Manpower proposal content" invisible="esg_portal_offer_template != 'manpower'">
+                        <group string="Company information">
+                            <field name="esg_offer_vision" placeholder="Company vision shown in the offer"/>
+                            <field name="esg_offer_introduction" placeholder="Introduction shown to the customer"/>
+                            <field name="esg_offer_services" placeholder="Services offered by this company"/>
+                        </group>
+                        <group>
+                            <field name="esg_offer_billing_hours"/>
+                            <field name="esg_offer_billing_terms"/>
+                            <field name="esg_offer_price_includes"/>
+                            <field name="esg_offer_ramadan_terms"/>
+                            <field name="esg_offer_site_safety"/>
+                            <field name="esg_offer_mobilization"/>
+                        </group>
+                        <group>
+                            <field name="esg_offer_training"/>
+                            <field name="esg_offer_supervision"/>
+                            <field name="esg_offer_termination"/>
+                            <field name="esg_offer_tax_terms"/>
+                            <field name="esg_offer_payment_terms"/>
+                            <field name="esg_offer_demobilization"/>
+                            <field name="esg_offer_gate_pass"/>
+                            <field name="esg_offer_credentials" placeholder="One customer document per line"/>
+                        </group>
+                    </group>
+                    <group string="Catering proposal content" invisible="esg_portal_offer_template != 'catering'">
+                        <group>
+                            <field name="esg_catering_offer_introduction"/>
+                            <field name="esg_catering_description_of_work"/>
+                            <field name="esg_catering_caterer_obligations"/>
+                            <field name="esg_catering_client_obligations"/>
+                        </group>
+                        <group>
+                            <field name="esg_catering_billing_terms"/>
+                            <field name="esg_catering_packing_terms"/>
+                            <field name="esg_catering_price_revision_terms"/>
+                            <field name="esg_catering_special_events_terms"/>
+                            <field name="esg_catering_payment_terms"/>
+                            <field name="esg_catering_tax_terms"/>
+                            <field name="esg_catering_jurisdiction_terms"/>
+                            <field name="esg_catering_timeline_terms"/>
+                        </group>
+                    </group>
+                    <group string="Logistics proposal content" invisible="esg_portal_offer_template != 'air_import'">
+                        <group>
+                            <field name="esg_logistics_offer_introduction" placeholder="Optional reusable introduction for logistics quotations"/>
+                            <field name="esg_logistics_terms" placeholder="Enter one reusable company term or exclusion per line"/>
+                        </group>
+                        <div class="text-muted">
+                            Shipment details, customer identity, quotation lines, prices, taxes, totals and validity date
+                            are read from each sale order. Configure only standard company wording here.
+                        </div>
+                    </group>
+                    <group string="Shipping PDA and pro forma" invisible="esg_portal_offer_template != 'shipping_pda'">
+                        <group string="Reusable document wording">
+                            <field name="esg_shipping_pda_terms" placeholder="One approved remark per line"/>
+                            <field name="esg_shipping_proforma_note"/>
+                        </group>
+                        <group string="Shipping payment accounts">
+                            <field name="esg_offer_bank_id" string="AED bank account" options="{'no_create': True}"/>
+                            <field name="esg_shipping_usd_bank_id" options="{'no_create': True}"/>
+                        </group>
+                        <div class="text-muted">Vessel, port, dates, job number, line items, taxes and exchange rate come from the sale order. Leave the USD account blank if it should not print.</div>
+                    </group>
+                    <group string="Payment profile" invisible="esg_portal_offer_template in ('standard', 'shipping_pda')">
+                        <group>
+                            <field name="esg_offer_payment_methods"/>
+                            <field name="esg_offer_bank_id" options="{'no_create': True}"/>
+                            <field name="esg_offer_bank_name"/>
+                            <field name="esg_offer_bank_branch"/>
+                            <field name="esg_offer_bank_country"/>
+                            <field name="esg_offer_bank_account"/>
+                            <field name="esg_offer_bank_iban"/>
+                        </group>
+                    </group>
+                    <div class="text-muted">
+                        Select a template for this company. Customer, quote number/date, location, meal or service
+                        items, quantities, rates, taxes, totals, payment term and salesperson are read from each
+                        quotation. These fields contain reusable company wording only. Leave optional terms blank
+                        to omit them from the customer offer.
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="esg_discount_band_list" model="ir.ui.view">
+    <field name="name">esg.discount.band.list</field>
+    <field name="model">esg.discount.band</field>
+    <field name="arch" type="xml">
+      <list editable="bottom">
+        <field name="company_id" groups="base.group_multi_company"/>
+        <field name="service_type_id" placeholder="All services"/>
+        <field name="max_pct"/>
+        <field name="min_amount" optional="hide"/>
+        <field name="currency_id" column_invisible="1"/>
+        <field name="approver_ids" widget="many2many_avatar_user"/>
+        <field name="active" widget="boolean_toggle"/>
+      </list>
+    </field>
+  </record>
+  <record id="esg_discount_band_action" model="ir.actions.act_window">
+    <field name="name">Discount Approval Bands</field>
+    <field name="res_model">esg.discount.band</field>
+    <field name="view_mode">list</field>
+    <field name="help" type="html">
+      <p class="o_view_nocontent_smiling_face">Set who approves which discount</p>
+      <p>e.g. up to 5% no approval, up to 20% Sales Manager, up to 30% General Manager, up to 40% CEO.
+        A discount above the last band cannot be quoted.</p>
+    </field>
+  </record>
+  <menuitem id="esg_discount_band_menu" name="Discount Approval Bands" parent="crm.crm_menu_config"
+            action="esg_discount_band_action" sequence="47" groups="sales_team.group_sale_manager"/>
+
+  <record id="crm_lead_boq_discount_band" model="ir.ui.view">
+    <field name="name">crm.lead.boq.discount.band</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="custom_crm_sales.crm_lead_opportunity_boq_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='esg_approval_requirement']" position="after">
+        <field name="esg_discount_blocked" invisible="1"/>
+        <span class="badge text-bg-warning" invisible="not esg_discount_approvers">
+          Discount <field name="esg_discount_pct" readonly="1" class="oe_inline"/>% · approval:
+          <field name="esg_discount_approvers" readonly="1" class="oe_inline"/>
+        </span>
+        <span class="badge text-bg-danger" invisible="not esg_discount_blocked">
+          Discount above the highest band: not allowed
+        </span>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="sale_order_discount_band" model="ir.ui.view">
+    <field name="name">sale.order.discount.band</field>
+    <field name="model">sale.order</field>
+    <field name="inherit_id" ref="sale.view_order_form"/>
+    <field name="priority">160</field>
+    <field name="arch" type="xml">
+      <xpath expr="//header" position="inside">
+        <field name="esg_discount_needs_approval" invisible="1"/>
+        <button name="action_esg_request_discount_approval" type="object" string="Request Discount Approval"
+                invisible="not esg_discount_needs_approval"/>
+        <button name="action_esg_approve_discount" type="object" string="Approve Discount" class="btn-warning"
+                invisible="not esg_discount_needs_approval"/>
+      </xpath>
+      <xpath expr="//sheet" position="before">
+        <field name="esg_discount_blocked" invisible="1"/>
+        <div class="alert alert-warning mb-0" role="alert" invisible="not esg_discount_needs_approval">
+          Discount <field name="esg_discount_pct" readonly="1" class="oe_inline"/>% needs approval
+          (<field name="esg_discount_band_id" readonly="1" class="oe_inline"/>) before this price can be sent or confirmed.
+        </div>
+        <div class="alert alert-danger mb-0" role="alert" invisible="not esg_discount_blocked">
+          This discount is above the highest approval band and cannot be quoted.
+        </div>
+      </xpath>
+    </field>
+  </record>
+</odoo>

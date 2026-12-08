@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_tx_duplicate_scan_user,tx.duplicate.scan.user,model_tx_duplicate_scan,base.group_user,1,1,1,1
+access_tx_duplicate_group_user,tx.duplicate.group.user,model_tx_duplicate_group,base.group_user,1,1,1,1

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+  <!-- The single customer-facing line of an event quoted as one package. -->
+  <record id="product_esg_event_package" model="product.product">
+    <field name="name">Event Catering Package</field>
+    <field name="type">service</field>
+    <field name="sale_ok" eval="True"/>
+    <field name="purchase_ok" eval="False"/>
+    <field name="list_price">0.0</field>
+    <field name="description_sale">All-inclusive event catering: food, service staff, equipment and transport.</field>
+  </record>
+</odoo>

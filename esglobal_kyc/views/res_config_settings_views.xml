@@ -1,0 +1,97 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+  <!-- Settings under CRM settings (verified external ID:
+         crm.res_config_settings_view_form). Policy points that the business
+         must decide are required here; unset values block with actionable
+         messages instead of assuming a rule. -->
+  <record id="esg_kyc_res_config_settings_view_form" model="ir.ui.view">
+    <field name="name">res.config.settings.view.form.esg.kyc</field>
+    <field name="model">res.config.settings</field>
+    <field name="inherit_id" ref="crm.res_config_settings_view_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//app[@name='crm']" position="inside">
+        <block title="Customer KYC — 1. Customer checks" name="esg_kyc_settings">
+          <setting string="Require KYC before confirming sales orders" id="esg_kyc_gate" help="Draft quotations can be prepared and sent for customer signature before KYC is complete. If signed before approval, the quotation remains KYC Pending and cannot be confirmed or linked to an operational job until KYC clears." class="col-lg-12">
+            <field name="esg_kyc_gate_enabled" string="Require KYC before confirming sales orders"/>
+          </setting>
+          <setting string="Allow your own group companies without KYC" id="esg_kyc_intercompany" help="Applies only to customer contacts that represent an Odoo company in your organisation. This exception applies when the KYC requirement is enabled." class="col-lg-12">
+            <field name="esg_kyc_intercompany_exempt" string="Exempt internal group-company customers"/>
+          </setting>
+          <setting string="Check KYC when converting a lead" id="esg_kyc_verification" help="When the KYC requirement is enabled, check approval before converting a lead into an opportunity." class="col-lg-12">
+            <field name="esg_kyc_block_conversion" string="Check KYC before lead conversion"/>
+          </setting>
+          <setting string="Reuse uploaded documents across your companies" id="esg_kyc_reuse" help="Reuse available evidence from the same customer in another accessible company. Each company still needs its own KYC approval and credit decision." class="col-lg-12">
+            <field name="esg_kyc_reuse_group" string="Reuse customer documents across companies"/>
+          </setting>
+        </block>
+        <block title="Customer KYC — 2. Finance reviewer" name="esg_kyc_finance_settings">
+          <setting string="Who reviews the first KYC submission?" id="esg_kyc_finance" help="Choose one Finance reviewer, or leave the person empty and choose a reviewer team. If both are entered, the selected person takes priority." class="col-lg-12">
+            <div class="text-muted mb-2">Reviewers must have access to this company and the Sales / KYC Approver permission. Selecting a team does not grant permissions.</div>
+            <group col="2" class="mt-3">
+              <field name="esg_kyc_primary_approver_id" string="Finance reviewer (person)" domain="[('share', '=', False), ('company_ids', 'in', [company_id])]" options="{'no_create': True}"/>
+              <field name="esg_kyc_primary_approver_group_id" string="Finance reviewer team (if no person)" options="{'no_create': True}"/>
+              <field name="esg_kyc_activity_due_days" string="Review task due after (days)"/>
+            </group>
+          </setting>
+        </block>
+        <block title="Customer KYC — 3. Extra approval for credit" name="esg_kyc_credit_settings">
+          <setting string="When is a second approval needed?" id="esg_kyc_routing" help="Choose the approval rule, the credit amount to compare, and the maximum amount Finance may approve alone. Amounts use the current company currency." class="col-lg-12">
+            <group col="2" class="mt-3">
+              <field name="esg_kyc_second_approval_mode" string="Second approval rule"/>
+              <field name="esg_kyc_threshold_basis" string="Credit amount to compare" invisible="esg_kyc_second_approval_mode != 'over_limit'"/>
+              <field name="esg_kyc_authority_limit" string="Finance approval limit" invisible="esg_kyc_second_approval_mode != 'over_limit'"/>
+              <field name="esg_kyc_second_approver_id" string="Second reviewer (person)" invisible="esg_kyc_second_approval_mode != 'over_limit'" options="{'no_create': True}"/>
+              <field name="esg_kyc_second_approver_group_id" string="Second reviewer team (if no person)" invisible="esg_kyc_second_approval_mode != 'over_limit'" options="{'no_create': True}"/>
+            </group>
+            <div invisible="esg_kyc_second_approval_mode != 'over_limit'" class="text-muted">Example: with a limit of 50,000, credit above 50,000 needs a second approval; exactly 50,000 does not. A limit of 0 requires a second approval for any positive amount. Choose a person, or leave the person empty and choose a team.</div>
+          </setting>
+          <setting string="Prevent people from approving their own requests" id="esg_kyc_self_approval" help="Keep enabled to separate the person submitting KYC from the person approving it." class="col-lg-12">
+            <field name="esg_kyc_block_self_approval" string="Prevent self-approval"/>
+          </setting>
+          <setting string="Update the customer credit limit after approval" id="esg_kyc_credit_sync" help="After final approval, copy the approved credit amount to the customer credit limit for this company. Currency conversion uses the approval date; a zero limit follows standard Odoo accounting rules." class="col-lg-12">
+            <field name="esg_kyc_sync_credit_limit" string="Update customer credit limit after approval"/>
+          </setting>
+          <setting id="esg_kyc_native_credit_warnings" string="Use Odoo customer credit warnings" help="This is the standard Odoo Accounting option. When enabled, quotations and invoices warn when customer exposure exceeds the Odoo credit limit. These warnings do not automatically block sales or replace KYC approval." groups="account.group_account_manager" class="col-lg-12">
+            <field name="account_use_credit_limit" string="Enable Odoo customer credit warnings"/>
+            <group col="2" invisible="not account_use_credit_limit" class="mt-3">
+              <field name="account_default_credit_limit" string="Default Odoo limit for customers without their own limit"/>
+            </group>
+            <div class="text-muted mt-2">The default applies to customers without a specific limit. Final KYC approval updates the customer-specific native limit when synchronization is enabled. A limit of 0 turns off the native credit-limit check. Finance Approval Limit is only a second-reviewer threshold.</div>
+          </setting>
+        </block>
+        <block title="Customer KYC — 4. Expiry and reminders" name="esg_kyc_validity_settings">
+          <setting string="How long is KYC valid?" id="esg_kyc_validity" help="Documents with an expiry date determine KYC validity. Choose the policy below for KYC evidence without an expiry date, such as some government or foreign-company documents." class="col-lg-12">
+            <group col="2" class="mt-3">
+              <field name="esg_kyc_no_expiry_policy" string="Policy for documents without expiry"/>
+              <field name="esg_kyc_fixed_term_months" string="Validity from submission (months)" invisible="esg_kyc_no_expiry_policy != 'fixed_term'"/>
+              <field name="esg_kyc_renewal_reminder_days" string="Send renewal reminder before expiry (days)"/>
+            </group>
+          </setting>
+          <setting string="Who follows up on overdue approvals?" id="esg_kyc_escalation" help="Set how many days a request can await a decision before follow-up. Choose a recipient person, or leave the person empty and choose a team. Follow-up requires both a positive delay and a recipient." class="col-lg-12">
+            <group col="2" class="mt-3">
+              <field name="esg_kyc_escalation_after_days" string="Follow up after waiting (days)"/>
+              <field name="esg_kyc_escalation_user_id" string="Follow-up recipient (person)" options="{'no_create': True}"/>
+              <field name="esg_kyc_escalation_group_id" string="Follow-up team (if no person)" options="{'no_create': True}"/>
+            </group>
+          </setting>
+        </block>
+        <block title="Customer KYC — 5. Company overview" name="esg_kyc_company_settings" groups="base.group_multi_company">
+          <setting string="Review settings across your companies" id="esg_kyc_company_approvers" help="Each row belongs to the named company. Edits here update that company directly. For its full KYC policy, switch the current company and use sections 1–4 above." class="col-lg-12">
+            <div class="text-muted mb-2">The sections above apply to your current company. In this table, the limit uses each row’s company currency. Optional team and follow-up columns are available in the column menu.</div>
+            <field name="esg_kyc_company_ids" string="Company approval overview" nolabel="1">
+              <list editable="bottom" create="0" delete="0">
+                <field name="name" string="Company" readonly="1"/>
+                <field name="esg_kyc_primary_approver_id" string="Finance Reviewer"/>
+                <field name="esg_kyc_primary_approver_group_id" string="Finance Team" optional="hide"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="esg_kyc_authority_limit" string="Finance Approval Limit"/>
+                <field name="esg_kyc_second_approver_id" string="Second Reviewer"/>
+                <field name="esg_kyc_escalation_after_days" string="Follow-up After (Days)" optional="hide"/>
+              </list>
+            </field>
+          </setting>
+        </block>
+      </xpath>
+    </field>
+  </record>
+</odoo>

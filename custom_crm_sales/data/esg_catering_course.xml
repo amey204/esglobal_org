@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+  <record id="esg_catering_course_main" model="esg.catering.course">
+    <field name="name">Main</field>
+    <field name="code">main</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="esg_catering_course_side" model="esg.catering.course">
+    <field name="name">Side / curry</field>
+    <field name="code">side</field>
+    <field name="sequence">20</field>
+  </record>
+  <record id="esg_catering_course_rice_bread" model="esg.catering.course">
+    <field name="name">Rice / bread</field>
+    <field name="code">rice_bread</field>
+    <field name="sequence">30</field>
+  </record>
+  <record id="esg_catering_course_soup" model="esg.catering.course">
+    <field name="name">Soup</field>
+    <field name="code">soup</field>
+    <field name="sequence">5</field>
+  </record>
+  <record id="esg_catering_course_salad" model="esg.catering.course">
+    <field name="name">Salad</field>
+    <field name="code">salad</field>
+    <field name="sequence">8</field>
+  </record>
+  <record id="esg_catering_course_dessert" model="esg.catering.course">
+    <field name="name">Dessert / fruit</field>
+    <field name="code">dessert</field>
+    <field name="sequence">40</field>
+  </record>
+  <record id="esg_catering_course_beverage" model="esg.catering.course">
+    <field name="name">Beverage</field>
+    <field name="code">beverage</field>
+    <field name="sequence">50</field>
+  </record>
+  <record id="esg_catering_course_veg_option" model="esg.catering.course">
+    <field name="name">Vegetarian option</field>
+    <field name="code">veg_option</field>
+    <field name="sequence">15</field>
+  </record>
+  <record id="esg_catering_course_welcome" model="esg.catering.course">
+    <field name="name">Welcome drink</field>
+    <field name="code">welcome</field>
+    <field name="service_kind">event</field>
+    <field name="sequence">1</field>
+  </record>
+  <record id="esg_catering_course_starter" model="esg.catering.course">
+    <field name="name">Starter</field>
+    <field name="code">starter</field>
+    <field name="service_kind">event</field>
+    <field name="sequence">3</field>
+  </record>
+</odoo>

@@ -1,0 +1,259 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo noupdate="1">
+    <record id="esg_kyc_doc_trade_licence" model="esglobal.kyc.document.type">
+        <field name="name">Trade Licence</field>
+        <field name="code">trade_licence</field>
+        <field name="applicability">company</field>
+        <field name="has_expiry" eval="True"/>
+        <field name="defines_validity" eval="True"/>
+    </record>
+    <record id="esg_kyc_doc_vat_certificate" model="esglobal.kyc.document.type">
+        <field name="name">VAT / TRN Certificate</field>
+        <field name="code">vat_certificate</field>
+        <field name="applicability">all</field>
+    </record>
+    <record id="esg_kyc_doc_incorporation_certificate" model="esglobal.kyc.document.type">
+        <field name="name">Certificate of Incorporation</field>
+        <field name="code">incorporation_certificate</field>
+        <field name="applicability">all</field>
+    </record>
+    <record id="esg_kyc_doc_government_authorization" model="esglobal.kyc.document.type">
+        <field name="name">Government Authorization / Decree</field>
+        <field name="code">government_authorization</field>
+        <field name="applicability">all</field>
+    </record>
+    <record id="esg_kyc_doc_passport_copy" model="esglobal.kyc.document.type">
+        <field name="name">Passport Copy (component)</field>
+        <field name="code">passport_copy</field>
+        <field name="applicability">all</field>
+    </record>
+    <record id="esg_kyc_doc_photo" model="esglobal.kyc.document.type">
+        <field name="name">Photo (component)</field>
+        <field name="code">photo</field>
+        <field name="applicability">all</field>
+    </record>
+    <record id="esg_kyc_doc_application_form" model="esglobal.kyc.document.type">
+        <field name="name">Application Form (component)</field>
+        <field name="code">application_form</field>
+        <field name="applicability">all</field>
+    </record>
+    <record id="esg_kyc_doc_establishment_card" model="esglobal.kyc.document.type">
+        <field name="name">Establishment Card (composite)</field>
+        <field name="code">establishment_card</field>
+        <field name="applicability">company</field>
+        <field name="has_expiry" eval="True"/>
+        <field name="component_ids" eval="[(6, 0, [ref('esg_kyc_doc_passport_copy'), ref('esg_kyc_doc_photo'), ref('esg_kyc_doc_application_form')])]"/>
+    </record>
+    <record id="esg_kyc_doc_holder_passport" model="esglobal.kyc.document.type">
+        <field name="name">Passport of the licence holder</field>
+        <field name="code">holder_passport</field>
+    </record>
+    <record id="esg_kyc_doc_manager_passport" model="esglobal.kyc.document.type">
+        <field name="name">Shareholder / manager passport</field>
+        <field name="code">manager_passport</field>
+    </record>
+    <record id="esg_kyc_doc_director_passport" model="esglobal.kyc.document.type">
+        <field name="name">Director passport</field>
+        <field name="code">director_passport</field>
+    </record>
+    <record id="esg_kyc_doc_poa" model="esglobal.kyc.document.type">
+        <field name="name">Power of attorney</field>
+        <field name="code">poa</field>
+    </record>
+    <record id="esg_kyc_doc_board_or_poa" model="esglobal.kyc.document.type">
+        <field name="name">Board resolution or power of attorney</field>
+        <field name="code">board_or_poa</field>
+    </record>
+    <record id="esg_kyc_doc_emirates_id" model="esglobal.kyc.document.type">
+        <field name="name">Emirates ID</field>
+        <field name="code">emirates_id</field>
+    </record>
+    <record id="esg_kyc_doc_credit_application" model="esglobal.kyc.document.type">
+        <field name="name">Credit application form, signed</field>
+        <field name="code">credit_application</field>
+    </record>
+    <record id="esg_kyc_doc_vendor_registration" model="esglobal.kyc.document.type">
+        <field name="name">Vendor registration form, completed</field>
+        <field name="code">vendor_registration</field>
+    </record>
+    <record id="esg_kyc_doc_signatory_letter" model="esglobal.kyc.document.type">
+        <field name="name">Authorised signatory letter</field>
+        <field name="code">signatory_letter</field>
+    </record>
+    <record id="esg_kyc_doc_tax_registration" model="esglobal.kyc.document.type">
+        <field name="name">Tax registration (home country)</field>
+        <field name="code">tax_registration</field>
+    </record>
+    <record id="esg_kyc_doc_bank_reference" model="esglobal.kyc.document.type">
+        <field name="name">Bank reference letter</field>
+        <field name="code">bank_reference</field>
+    </record>
+    <record id="esg_kyc_doc_freezone_bundle" model="esglobal.kyc.document.type">
+        <field name="name">Free zone licence and certificate of incorporation</field>
+        <field name="code">freezone_bundle</field>
+        <field name="component_ids" eval="[(6, 0, [ref('esg_kyc_doc_trade_licence'), ref('esg_kyc_doc_incorporation_certificate')])]"/>
+    </record>
+    <record id="esg_kyc_doc_mainland_signatory" model="esglobal.kyc.document.type">
+        <field name="name">Authorised signatory: POA, passport, Emirates ID</field>
+        <field name="code">mainland_signatory</field>
+        <field name="component_ids" eval="[(6, 0, [ref('esg_kyc_doc_poa'), ref('esg_kyc_doc_passport_copy'), ref('esg_kyc_doc_emirates_id')])]"/>
+    </record>
+    <record id="esg_kyc_doc_freezone_signatory" model="esglobal.kyc.document.type">
+        <field name="name">Authorised signatory: board resolution or POA, Emirates ID</field>
+        <field name="code">freezone_signatory</field>
+        <field name="component_ids" eval="[(6, 0, [ref('esg_kyc_doc_board_or_poa'), ref('esg_kyc_doc_emirates_id')])]"/>
+    </record>
+    <record id="esg_kyc_type_mainland" model="esglobal.kyc.type">
+        <field name="name">UAE mainland company</field>
+        <field name="code">mainland</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="esg_kyc_type_free_zone" model="esglobal.kyc.type">
+        <field name="name">UAE free zone company</field>
+        <field name="code">free_zone</field>
+        <field name="sequence">20</field>
+    </record>
+    <record id="esg_kyc_type_government" model="esglobal.kyc.type">
+        <field name="name">Government / semi-government entity</field>
+        <field name="code">government</field>
+        <field name="sequence">30</field>
+    </record>
+    <record id="esg_kyc_type_foreign" model="esglobal.kyc.type">
+        <field name="name">Foreign company</field>
+        <field name="code">foreign</field>
+        <field name="sequence">40</field>
+    </record>
+    <record id="esg_kyc_req_mainland_licence" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_mainland"/>
+        <field name="document_type_id" ref="esg_kyc_doc_trade_licence"/>
+        <field name="sequence">10</field>
+        <field name="required" eval="True"/>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_mainland_vat" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_mainland"/>
+        <field name="document_type_id" ref="esg_kyc_doc_vat_certificate"/>
+        <field name="sequence">20</field>
+        <field name="required" eval="True"/>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_freezone_licence" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_free_zone"/>
+        <field name="document_type_id" ref="esg_kyc_doc_freezone_bundle"/>
+        <field name="sequence">10</field>
+        <field name="required" eval="True"/>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_freezone_vat" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_free_zone"/>
+        <field name="document_type_id" ref="esg_kyc_doc_vat_certificate"/>
+        <field name="sequence">20</field>
+        <field name="required" eval="True"/>
+        <field name="required_condition">if_vat_registered</field>
+    </record>
+    <record id="esg_kyc_req_freezone_card" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_free_zone"/>
+        <field name="document_type_id" ref="esg_kyc_doc_manager_passport"/>
+        <field name="sequence">30</field>
+        <field name="required" eval="True"/>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_government_auth" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_government"/>
+        <field name="document_type_id" ref="esg_kyc_doc_government_authorization"/>
+        <field name="sequence">10</field>
+        <field name="required" eval="True"/>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_foreign_incorporation" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_foreign"/>
+        <field name="document_type_id" ref="esg_kyc_doc_incorporation_certificate"/>
+        <field name="sequence">10</field>
+        <field name="required" eval="True"/>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_foreign_vat" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_foreign"/>
+        <field name="document_type_id" ref="esg_kyc_doc_tax_registration"/>
+        <field name="sequence">20</field>
+        <field name="required" eval="True"/>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_mainland_passport" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_mainland"/>
+        <field name="document_type_id" ref="esg_kyc_doc_holder_passport"/>
+        <field name="required" eval="True"/>
+        <field name="sequence">30</field>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_mainland_signatory" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_mainland"/>
+        <field name="document_type_id" ref="esg_kyc_doc_mainland_signatory"/>
+        <field name="required" eval="True"/>
+        <field name="sequence">40</field>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_mainland_credit" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_mainland"/>
+        <field name="document_type_id" ref="esg_kyc_doc_credit_application"/>
+        <field name="required" eval="True"/>
+        <field name="sequence">50</field>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_freezone_signatory" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_free_zone"/>
+        <field name="document_type_id" ref="esg_kyc_doc_freezone_signatory"/>
+        <field name="required" eval="True"/>
+        <field name="sequence">40</field>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_freezone_credit" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_free_zone"/>
+        <field name="document_type_id" ref="esg_kyc_doc_credit_application"/>
+        <field name="required" eval="True"/>
+        <field name="sequence">50</field>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_government_vat" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_government"/>
+        <field name="document_type_id" ref="esg_kyc_doc_vat_certificate"/>
+        <field name="required" eval="True"/>
+        <field name="sequence">20</field>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_government_vendor" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_government"/>
+        <field name="document_type_id" ref="esg_kyc_doc_vendor_registration"/>
+        <field name="required" eval="True"/>
+        <field name="sequence">30</field>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_government_signatory" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_government"/>
+        <field name="document_type_id" ref="esg_kyc_doc_signatory_letter"/>
+        <field name="required" eval="True"/>
+        <field name="sequence">40</field>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_foreign_passport" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_foreign"/>
+        <field name="document_type_id" ref="esg_kyc_doc_director_passport"/>
+        <field name="required" eval="True"/>
+        <field name="sequence">30</field>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_foreign_bank" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_foreign"/>
+        <field name="document_type_id" ref="esg_kyc_doc_bank_reference"/>
+        <field name="required" eval="True"/>
+        <field name="sequence">40</field>
+        <field name="required_condition">always</field>
+    </record>
+    <record id="esg_kyc_req_foreign_credit" model="esglobal.kyc.type.requirement">
+        <field name="kyc_type_id" ref="esg_kyc_type_foreign"/>
+        <field name="document_type_id" ref="esg_kyc_doc_credit_application"/>
+        <field name="required" eval="True"/>
+        <field name="sequence">50</field>
+        <field name="required_condition">always</field>
+    </record>
+</odoo>

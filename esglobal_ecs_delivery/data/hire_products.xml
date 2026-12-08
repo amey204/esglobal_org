@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="product_ecs_hire_manpower" model="product.template">
+        <field name="name">Hired Manpower (third-party staff)</field>
+        <field name="type">service</field>
+        <field name="sale_ok" eval="False"/>
+        <field name="purchase_ok" eval="True"/>
+    </record>
+    <record id="product_ecs_hire_vehicle" model="product.template">
+        <field name="name">Vehicle Hire</field>
+        <field name="type">service</field>
+        <field name="sale_ok" eval="False"/>
+        <field name="purchase_ok" eval="True"/>
+    </record>
+    <record id="product_ecs_hire_equipment" model="product.template">
+        <field name="name">Equipment Hire</field>
+        <field name="type">service</field>
+        <field name="sale_ok" eval="False"/>
+        <field name="purchase_ok" eval="True"/>
+    </record>
+</odoo>

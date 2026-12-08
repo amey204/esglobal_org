@@ -1,0 +1,29 @@
+.o_dyn_approval_dashboard_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+}
+
+.o_dyn_approval_tile {
+    cursor: pointer;
+    transition: transform 0.1s ease-in-out, box-shadow 0.1s ease-in-out;
+
+    &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+    }
+}
+
+.o_dyn_approval_tile_count {
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.o_dyn_approval_tile_label {
+    font-size: 0.9rem;
+}
+
+.o_dyn_approval_tile_icon {
+    opacity: 0.85;
+}

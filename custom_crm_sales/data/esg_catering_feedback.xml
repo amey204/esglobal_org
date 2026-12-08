@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+  <record id="esg_catering_feedback_approved_as_presented" model="esg.catering.feedback">
+    <field name="name">Approved as presented</field>
+    <field name="outcome">approved</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="esg_catering_feedback_passed" model="esg.catering.feedback">
+    <field name="name">Passed</field>
+    <field name="outcome">approved</field>
+    <field name="sequence">20</field>
+  </record>
+  <record id="esg_catering_feedback_approved_minor_tweak_at_production" model="esg.catering.feedback">
+    <field name="name">Approved, minor tweak at production</field>
+    <field name="outcome">approved</field>
+    <field name="sequence">30</field>
+  </record>
+  <record id="esg_catering_feedback_adjust_spice_level" model="esg.catering.feedback">
+    <field name="name">Adjust spice level</field>
+    <field name="outcome">change</field>
+    <field name="sequence">40</field>
+  </record>
+  <record id="esg_catering_feedback_adjust_salt" model="esg.catering.feedback">
+    <field name="name">Adjust salt</field>
+    <field name="outcome">change</field>
+    <field name="sequence">50</field>
+  </record>
+  <record id="esg_catering_feedback_increase_portion" model="esg.catering.feedback">
+    <field name="name">Increase portion</field>
+    <field name="outcome">change</field>
+    <field name="sequence">60</field>
+  </record>
+  <record id="esg_catering_feedback_reduce_portion" model="esg.catering.feedback">
+    <field name="name">Reduce portion</field>
+    <field name="outcome">change</field>
+    <field name="sequence">70</field>
+  </record>
+  <record id="esg_catering_feedback_serve_hotter" model="esg.catering.feedback">
+    <field name="name">Serve hotter</field>
+    <field name="outcome">change</field>
+    <field name="sequence">80</field>
+  </record>
+  <record id="esg_catering_feedback_improve_presentation" model="esg.catering.feedback">
+    <field name="name">Improve presentation</field>
+    <field name="outcome">change</field>
+    <field name="sequence">90</field>
+  </record>
+  <record id="esg_catering_feedback_change_recipe_or_ingredient" model="esg.catering.feedback">
+    <field name="name">Change recipe or ingredient</field>
+    <field name="outcome">change</field>
+    <field name="sequence">100</field>
+  </record>
+  <record id="esg_catering_feedback_replace_with_another_dish" model="esg.catering.feedback">
+    <field name="name">Replace with another dish</field>
+    <field name="outcome">rejected</field>
+    <field name="sequence">110</field>
+  </record>
+  <record id="esg_catering_feedback_not_preferred_by_client" model="esg.catering.feedback">
+    <field name="name">Not preferred by client</field>
+    <field name="outcome">rejected</field>
+    <field name="sequence">120</field>
+  </record>
+  <record id="esg_catering_feedback_dietary_or_allergen_concern" model="esg.catering.feedback">
+    <field name="name">Dietary or allergen concern</field>
+    <field name="outcome">rejected</field>
+    <field name="sequence">130</field>
+  </record>
+</odoo>

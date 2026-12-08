@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Combos on the dish -->
+    <record id="view_dish_form_ecs_combo" model="ir.ui.view">
+        <field name="name">esg.catering.dish.form.ecs.combo</field>
+        <field name="model">esg.catering.dish</field>
+        <field name="inherit_id" ref="view_dish_form_ecs"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='ecs_production_standard']" position="before">
+                <group string="Combo" name="ecs_combo">
+                    <field name="ecs_is_combo"/>
+                    <field name="ecs_combo_line_ids" invisible="not ecs_is_combo" nolabel="1" colspan="2">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="dish_id" options="{'no_create': True}"/>
+                            <field name="portions"/>
+                        </list>
+                    </field>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Allowed alternatives on the ingredient -->
+    <record id="product_template_form_ecs_alternatives" model="ir.ui.view">
+        <field name="name">product.template.form.ecs.alternatives</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Kitchen Alternatives" name="ecs_alternatives" groups="esglobal_ecs_delivery.group_ecs_user">
+                    <field name="ecs_alternative_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="alternative_id" options="{'no_create': True}"/>
+                            <field name="factor"/>
+                            <field name="note"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Menu replacements -->
+    <record id="view_ecs_menu_replacement_list" model="ir.ui.view">
+        <field name="name">ecs.menu.replacement.list</field>
+        <field name="model">ecs.menu.replacement</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="order_id"/>
+                <field name="partner_id"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="meal"/>
+                <field name="dish_from_id"/>
+                <field name="dish_to_id"/>
+                <field name="reason"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'"
+                       decoration-warning="state == 'to_approve'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_ecs_menu_replacement_form" model="ir.ui.view">
+        <field name="name">ecs.menu.replacement.form</field>
+        <field name="model">ecs.menu.replacement</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_submit" type="object" string="Submit for Approval" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary"
+                            invisible="state not in ('draft', 'to_approve')" groups="esglobal_ecs_delivery.group_ecs_manager"/>
+                    <button name="action_refuse" type="object" string="Refuse" invisible="state != 'to_approve'"
+                            groups="esglobal_ecs_delivery.group_ecs_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('cancelled', 'refused')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,to_approve,approved"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="order_id" options="{'no_create': True}"/>
+                            <field name="partner_id"/>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                            <field name="meal" placeholder="All meals"/>
+                        </group>
+                        <group>
+                            <field name="dish_from_id" options="{'no_create': True}"/>
+                            <field name="dish_to_id" options="{'no_create': True}"/>
+                            <field name="reason"/>
+                            <field name="client_informed"/>
+                            <field name="approved_by" invisible="not approved_by"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_ecs_menu_replacement" model="ir.actions.act_window">
+        <field name="name">Menu Replacements</field>
+        <field name="res_model">ecs.menu.replacement</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Replace a dish on a client's menu</p>
+            <p>For a period and meal, once approved, production plans and purchasing use the new dish.</p>
+        </field>
+    </record>
+
+    <!-- Ingredient substitutions -->
+    <record id="view_ecs_ingredient_substitution_list" model="ir.ui.view">
+        <field name="name">ecs.ingredient.substitution.list</field>
+        <field name="model">ecs.ingredient.substitution</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="product_id"/>
+                <field name="alternative_id"/>
+                <field name="factor"/>
+                <field name="listed"/>
+                <field name="kitchen_id"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="reason"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'"
+                       decoration-warning="state == 'to_approve'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_ecs_ingredient_substitution_form" model="ir.ui.view">
+        <field name="name">ecs.ingredient.substitution.form</field>
+        <field name="model">ecs.ingredient.substitution</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_submit" type="object" string="Submit to GM" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary"
+                            invisible="state not in ('draft', 'to_approve')" groups="esglobal_ecs_delivery.group_ecs_manager"/>
+                    <button name="action_refuse" type="object" string="Refuse" invisible="state != 'to_approve'"
+                            groups="esglobal_ecs_delivery.group_ecs_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('cancelled', 'refused')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,to_approve,approved"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="product_id" options="{'no_create': True}"/>
+                            <field name="alternative_id" options="{'no_create': True}"/>
+                            <field name="factor"/>
+                            <field name="listed"/>
+                        </group>
+                        <group>
+                            <field name="kitchen_id" placeholder="All kitchens" options="{'no_create': True}"/>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                            <field name="reason"/>
+                            <field name="approved_by" invisible="not approved_by"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_ecs_ingredient_substitution" model="ir.actions.act_window">
+        <field name="name">Ingredient Substitutions</field>
+        <field name="res_model">ecs.ingredient.substitution</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Use another ingredient for a period</p>
+            <p>After GM approval, procurement plans buy the alternative and manufacturing orders consume it.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_ecs_menu_replacements" name="Menu Replacements" parent="menu_ecs_production"
+              action="action_ecs_menu_replacement" sequence="30"/>
+    <menuitem id="menu_ecs_ingredient_substitutions" name="Ingredient Substitutions" parent="menu_ecs_production"
+              action="action_ecs_ingredient_substitution" sequence="40"/>
+</odoo>

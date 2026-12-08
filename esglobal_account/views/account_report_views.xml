@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="account_report_form_inherit_undistributed_pl" model="ir.ui.view">
+        <field name="name">account.report.form.inherit.undistributed.pl</field>
+        <field name="model">account.report</field>
+        <field name="inherit_id" ref="account_reports.account_report_form"/>
+        <field name="arch" type="xml">
+            <field name="filter_hide_0_lines" position="after">
+                <field name="filter_undistributed_pl"
+                       help="This option lets the user show or hide the Undistributed Profits/Losses line"/>
+            </field>
+        </field>
+    </record>
+</odoo>

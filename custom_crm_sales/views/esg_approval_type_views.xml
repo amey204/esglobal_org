@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="dynamic_approval_request_list_type" model="ir.ui.view">
+    <field name="name">dynamic.approval.request.list.type</field>
+    <field name="model">dynamic.approval.request</field>
+    <field name="inherit_id" ref="dynamic_approval_workflow.dynamic_approval_request_view_list"/>
+    <field name="arch" type="xml">
+      <field name="request_number" position="after">
+        <field name="esg_approval_type" widget="badge"
+               decoration-info="esg_approval_type == 'quotation'"
+               decoration-warning="esg_approval_type in ('kyc', 'credit')"/>
+      </field>
+    </field>
+  </record>
+  <record id="dynamic_approval_request_form_type" model="ir.ui.view">
+    <field name="name">dynamic.approval.request.form.type</field>
+    <field name="model">dynamic.approval.request</field>
+    <field name="inherit_id" ref="dynamic_approval_workflow.dynamic_approval_request_view_form"/>
+    <field name="arch" type="xml">
+      <field name="config_id" position="before">
+        <field name="esg_approval_type" widget="badge"/>
+      </field>
+    </field>
+  </record>
+  <record id="dynamic_approval_request_search_type" model="ir.ui.view">
+    <field name="name">dynamic.approval.request.search.type</field>
+    <field name="model">dynamic.approval.request</field>
+    <field name="inherit_id" ref="dynamic_approval_workflow.dynamic_approval_request_view_search_active"/>
+    <field name="arch" type="xml">
+      <field name="config_id" position="before">
+        <field name="esg_approval_type"/>
+      </field>
+      <filter name="pending_my_approval" position="before">
+        <filter string="Quotations" name="type_quotation" domain="[('esg_approval_type', '=', 'quotation')]"/>
+        <filter string="KYC" name="type_kyc" domain="[('esg_approval_type', '=', 'kyc')]"/>
+        <filter string="Credit limit" name="type_credit" domain="[('esg_approval_type', '=', 'credit')]"/>
+        <separator/>
+        <filter string="Approval Type" name="group_type" context="{'group_by': 'esg_approval_type'}"/>
+        <separator/>
+      </filter>
+    </field>
+  </record>
+</odoo>

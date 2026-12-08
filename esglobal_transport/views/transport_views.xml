@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecs_trip_list" model="ir.ui.view">
+        <field name="name">ecs.trip.list</field>
+        <field name="model">ecs.trip</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state in ('done', 'cancelled')" decoration-info="state == 'on_route'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="trip_type"/>
+                <field name="meal" optional="show"/>
+                <field name="start_name" optional="show"/>
+                <field name="vehicle_id"/>
+                <field name="vehicle_third_party" optional="show"/>
+                <field name="driver_id"/>
+                <field name="start_at" optional="show"/>
+                <field name="stop_count" string="Stops"/>
+                <field name="progress" widget="progressbar"/>
+                <field name="hire_cost" sum="Hire" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-info="state == 'on_route'"
+                       decoration-success="state == 'done'" decoration-warning="state == 'loading'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecs_trip_form" model="ir.ui.view">
+        <field name="name">ecs.trip.form</field>
+        <field name="model">ecs.trip</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_load" type="object" string="Loading" invisible="state != 'planned'"/>
+                    <button name="action_start" type="object" string="Depart" class="btn-primary"
+                            invisible="state not in ('planned', 'loading')"/>
+                    <button name="action_done" type="object" string="Trip Completed" class="btn-primary"
+                            invisible="state != 'on_route'"/>
+                    <button name="action_substitute_vehicle" type="object" string="Change Vehicle"
+                            invisible="state in ('done', 'cancelled')"/>
+                    <button name="action_open_route" type="object" string="Open Route Map" icon="fa-map"
+                            invisible="not route_url"/>
+                    <button name="action_reset" type="object" string="Reset" invisible="state != 'cancelled'"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state in ('done', 'cancelled')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="planned,loading,on_route,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Trip">
+                            <field name="trip_type"/>
+                            <field name="date"/>
+                            <field name="meal"/>
+                            <field name="start_name"/>
+                            <field name="start_address"/>
+                            <field name="start_at"/>
+                            <field name="end_at"/>
+                            <field name="template_id" invisible="not template_id"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="1"/>
+                        </group>
+                        <group string="Vehicle &amp; Driver">
+                            <field name="vehicle_id" options="{'no_create': True}"
+                                   readonly="state in ('on_route', 'done')"/>
+                            <field name="vehicle_third_party" invisible="not vehicle_id"/>
+                            <field name="vehicle_vendor_id" invisible="not vehicle_third_party"/>
+                            <field name="driver_id" invisible="vehicle_third_party"/>
+                            <field name="third_party_driver" invisible="not vehicle_third_party"/>
+                            <field name="driver_phone" widget="phone"/>
+                            <field name="hire_cost" invisible="not vehicle_third_party"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="distance_km"/>
+                            <field name="route_url" widget="url" invisible="not route_url"/>
+                        </group>
+                    </group>
+                    <div class="mb-2"><field name="progress" widget="progressbar"/></div>
+                    <notebook>
+                        <page string="Stops (in order)" name="stops">
+                            <field name="stop_ids">
+                                <list editable="bottom" decoration-muted="state in ('done', 'skipped')"
+                                      decoration-info="state == 'arrived'">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="stop_no"/>
+                                    <field name="kind"/>
+                                    <field name="name"/>
+                                    <field name="partner_id" optional="show"/>
+                                    <field name="address" optional="show"/>
+                                    <field name="latitude" optional="hide"/>
+                                    <field name="longitude" optional="hide"/>
+                                    <field name="qty_note" optional="show"/>
+                                    <field name="picking_id" optional="hide"/>
+                                    <field name="purchase_id" optional="hide"/>
+                                    <field name="eta"/>
+                                    <field name="arrived_at" optional="show"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'done'"
+                                           decoration-info="state == 'arrived'"/>
+                                    <button name="action_arrived" type="object" icon="fa-map-marker" title="Arrived"
+                                            invisible="state != 'todo' or parent.state != 'on_route'"/>
+                                    <button name="action_done" type="object" icon="fa-check" title="Done"
+                                            invisible="state not in ('todo', 'arrived') or parent.state != 'on_route'"/>
+                                    <button name="action_skip" type="object" icon="fa-forward" title="Skip"
+                                            invisible="state != 'todo'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Vehicle Changes" name="subs" invisible="not substitution_ids">
+                            <field name="substitution_ids" readonly="1">
+                                <list>
+                                    <field name="changed_at"/>
+                                    <field name="from_vehicle_id"/>
+                                    <field name="to_vehicle_id"/>
+                                    <field name="reason"/>
+                                    <field name="note"/>
+                                    <field name="changed_by"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" nolabel="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ecs_trip_search" model="ir.ui.view">
+        <field name="name">ecs.trip.search</field>
+        <field name="model">ecs.trip</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <filter name="today" string="Today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="open" string="Open" domain="[('state', 'not in', ('done', 'cancelled'))]"/>
+                <filter name="hired" string="Hired Vehicles" domain="[('vehicle_third_party', '=', True)]"/>
+                <separator/>
+                <filter name="food" string="Food Delivery" domain="[('trip_type', '=', 'food_delivery')]"/>
+                <filter name="vessel" string="Vessel Return" domain="[('trip_type', '=', 'vessel_return')]"/>
+                <filter name="pickup" string="Supplier Pickup" domain="[('trip_type', '=', 'supplier_pickup')]"/>
+                <filter name="transfer" string="Warehouse Transfer" domain="[('trip_type', '=', 'warehouse_transfer')]"/>
+                <group>
+                    <filter name="by_vehicle" string="Vehicle" context="{'group_by': 'vehicle_id'}"/>
+                    <filter name="by_type" string="Type" context="{'group_by': 'trip_type'}"/>
+                    <filter name="by_date" string="Date" context="{'group_by': 'date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_ecs_trip_calendar" model="ir.ui.view">
+        <field name="name">ecs.trip.calendar</field>
+        <field name="model">ecs.trip</field>
+        <field name="arch" type="xml">
+            <calendar date_start="start_at" date_stop="end_at" color="vehicle_id" mode="day" quick_create="0">
+                <field name="vehicle_id" filters="1"/>
+                <field name="trip_type"/>
+                <field name="stop_count"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_ecs_trip_gantt_pivot" model="ir.ui.view">
+        <field name="name">ecs.trip.pivot</field>
+        <field name="model">ecs.trip</field>
+        <field name="arch" type="xml">
+            <pivot string="Transport Analysis">
+                <field name="vehicle_id" type="row"/>
+                <field name="trip_type" type="col"/>
+                <field name="hire_cost" type="measure"/>
+                <field name="distance_km" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_ecs_trip" model="ir.actions.act_window">
+        <field name="name">Trips</field>
+        <field name="res_model">ecs.trip</field>
+        <field name="view_mode">list,form,calendar,pivot</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Plan a trip</p>
+            <p>One vehicle, ordered stops: food drops, vessel collection, supplier pick-ups, transfers between
+                stores. The route map link can be sent to the driver. Select delivery notes and use
+                <b>Plan Trip</b> (from the documents of other apps, e.g. delivery notes) to build a trip in one step.</p>
+        </field>
+    </record>
+
+    <record id="action_ecs_trip_analysis" model="ir.actions.act_window">
+        <field name="name">Transport &amp; Hiring Analysis</field>
+        <field name="res_model">ecs.trip</field>
+        <field name="view_mode">pivot,list</field>
+        <field name="context">{'search_default_hired': 1}</field>
+    </record>
+
+    <record id="view_ecs_trip_substitution_form" model="ir.ui.view">
+        <field name="name">ecs.trip.substitution.form</field>
+        <field name="model">ecs.trip.substitution</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="trip_id" readonly="1"/>
+                    <field name="from_vehicle_id" readonly="1"/>
+                    <field name="to_vehicle_id" options="{'no_create': True}"/>
+                    <field name="reason"/>
+                    <field name="note"/>
+                </group>
+                <footer>
+                    <button name="action_save" type="object" string="Change Vehicle" class="btn-primary"/>
+                    <button special="cancel" string="Discard"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ecs_route_template_form" model="ir.ui.view">
+        <field name="name">ecs.route.template.form</field>
+        <field name="model">ecs.route.template</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_generate_trips" type="object" string="Create Tomorrow's Trip"
+                            class="btn-primary"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" placeholder="e.g. Jebel Ali lunch run"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="trip_type"/>
+                            <field name="meal"/>
+                            <field name="start_name"/>
+                            <field name="start_address"/>
+                            <field name="vehicle_id"/>
+                            <field name="driver_id"/>
+                        </group>
+                        <group>
+                            <field name="departure" widget="float_time"/>
+                            <field name="duration" widget="float_time"/>
+                            <label for="mon" string="Runs on"/>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span>Mon <field name="mon" nolabel="1"/></span>
+                                <span>Tue <field name="tue" nolabel="1"/></span>
+                                <span>Wed <field name="wed" nolabel="1"/></span>
+                                <span>Thu <field name="thu" nolabel="1"/></span>
+                                <span>Fri <field name="fri" nolabel="1"/></span>
+                                <span>Sat <field name="sat" nolabel="1"/></span>
+                                <span>Sun <field name="sun" nolabel="1"/></span>
+                            </div>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <field name="stop_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="kind"/>
+                            <field name="name"/>
+                            <field name="partner_id"/>
+                            <field name="address"/>
+                            <field name="latitude" optional="hide"/>
+                            <field name="longitude" optional="hide"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ecs_route_template_list" model="ir.ui.view">
+        <field name="name">ecs.route.template.list</field>
+        <field name="model">ecs.route.template</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="trip_type"/>
+                <field name="meal"/>
+                <field name="vehicle_id"/>
+                <field name="departure" widget="float_time"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_ecs_route_template" model="ir.actions.act_window">
+        <field name="name">Standard Routes</field>
+        <field name="res_model">ecs.route.template</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>

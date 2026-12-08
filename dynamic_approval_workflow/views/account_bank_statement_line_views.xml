@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Bank Statement Line — Kanban (Bank Matching) -->
+    <record id="bank_statement_line_kanban_dyn_approval" model="ir.ui.view">
+        <field name="name">account.bank.statement.line.kanban.dyn.approval</field>
+        <field name="model">account.bank.statement.line</field>
+        <field name="inherit_id"
+               ref="account_accountant.bank_statement_line_kanban_view_bank_rec_widget"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban" position="inside">
+                <field name="stmt_dyn_approval_state"/>
+                <field name="stmt_is_dyn_approval_required"/>
+                <field name="stmt_can_submit_dyn_approval"/>
+                <field name="stmt_can_dyn_approve_current"/>
+            </xpath>
+
+            <xpath expr="//templates" position="before">
+                <field name="stmt_dyn_approval_state"/>
+                <field name="stmt_is_dyn_approval_required"/>
+                <field name="stmt_can_submit_dyn_approval"/>
+                <field name="stmt_can_dyn_approve_current"/>
+            </xpath>
+
+            <xpath expr="//kanban/templates//div[hasclass('oe_kanban_content')]"
+                   position="inside">
+                <div class="mt-1"
+                     t-if="record.stmt_is_dyn_approval_required.raw_value">
+                    <!-- Approval Status Badge -->
+                    <span t-if="record.stmt_dyn_approval_state.raw_value == 'draft'"
+                          class="badge text-bg-secondary">Draft</span>
+                    <span t-if="record.stmt_dyn_approval_state.raw_value == 'pending'"
+                          class="badge text-bg-warning">Pending Approval</span>
+                    <span t-if="record.stmt_dyn_approval_state.raw_value == 'approved'"
+                          class="badge text-bg-success">Approved</span>
+                    <span t-if="record.stmt_dyn_approval_state.raw_value == 'rejected'"
+                          class="badge text-bg-danger">Rejected</span>
+
+                    <!-- Action Buttons -->
+                    <button t-if="record.stmt_can_submit_dyn_approval.raw_value"
+                            name="action_stmt_submit_for_approval"
+                            type="object"
+                            class="btn btn-sm btn-primary ms-1">
+                        Submit
+                    </button>
+                    <button t-if="record.stmt_can_dyn_approve_current.raw_value"
+                            name="action_stmt_approve"
+                            type="object"
+                            class="btn btn-sm btn-success ms-1">
+                        Approve
+                    </button>
+                    <button t-if="record.stmt_can_dyn_approve_current.raw_value"
+                            name="action_stmt_reject"
+                            type="object"
+                            class="btn btn-sm btn-danger ms-1">
+                        Reject
+                    </button>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Bank Statement Line — List View -->
+    <record id="bank_statement_line_list_dyn_approval" model="ir.ui.view">
+        <field name="name">account.bank.statement.line.list.dyn.approval</field>
+        <field name="model">account.bank.statement.line</field>
+        <field name="inherit_id"
+               ref="account_accountant.view_bank_statement_line_tree_bank_rec"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="stmt_is_dyn_approval_required" column_invisible="1"/>
+                <field name="stmt_can_submit_dyn_approval" column_invisible="1"/>
+                <field name="stmt_can_dyn_approve_current" column_invisible="1"/>
+                <field name="stmt_dyn_approval_state"
+                       string="Statement Approval"
+                       widget="badge"
+                       decoration-info="stmt_dyn_approval_state == 'pending'"
+                       decoration-success="stmt_dyn_approval_state == 'approved'"
+                       decoration-danger="stmt_dyn_approval_state == 'rejected'"
+                       optional="show"/>
+                <button name="action_stmt_submit_for_approval"
+                        string="Submit"
+                        type="object"
+                        class="btn-link text-primary"
+                        icon="fa-paper-plane"
+                        invisible="not stmt_can_submit_dyn_approval"/>
+                <button name="action_stmt_approve"
+                        string="Approve"
+                        type="object"
+                        class="btn-link text-success"
+                        icon="fa-check"
+                        invisible="not stmt_can_dyn_approve_current"
+                        confirm="Approve the parent bank statement?"/>
+                <button name="action_stmt_reject"
+                        string="Reject"
+                        type="object"
+                        class="btn-link text-danger"
+                        icon="fa-times"
+                        invisible="not stmt_can_dyn_approve_current"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

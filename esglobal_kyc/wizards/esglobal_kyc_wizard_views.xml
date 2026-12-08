@@ -1,0 +1,129 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <!-- ============ Verify Customer wizard ============ -->
+    <record id="esg_kyc_verify_view_form" model="ir.ui.view">
+        <field name="name">esglobal.kyc.verify.form</field>
+        <field name="model">esglobal.kyc.verify</field>
+        <field name="arch" type="xml">
+            <form string="Customer Verification">
+                <group>
+                    <group>
+                        <field name="lead_id" invisible="1"/>
+                        <field name="partner_id" readonly="1"/>
+                        <field name="name"/>
+                        <field name="vat"/>
+                        <field name="company_registry"/><field name="licensing_authority"/>
+                    </group>
+                    <group>
+                        <field name="email"/>
+                        <field name="phone"/>
+                        <field name="customer_kind"/>
+                        <field name="parent_partner_id" invisible="customer_kind != 'individual'"/>
+                    </group>
+                <field name="exact_match_ids" invisible="1"/></group>
+                <group string="Matching Customers"><field name="candidate_ids" readonly="1"><list create="0" delete="0">
+<field name="partner_id"/><field name="vat"/><field name="company_registry"/>
+<field name="matched_on"/><field name="match_kind" widget="badge"/><field name="kyc_status"/>
+<field name="currency_id" column_invisible="True"/><field name="credit_limit"/>
+<field name="active_customer"/><button name="action_select" string="Use this Customer" type="object" class="btn-link"/>
+</list></field><field name="selected_partner_id" options="{'no_create': True}"/><field name="searched" invisible="1"/><field name="esg_can_create_now" invisible="1"/>
+<div class="alert alert-info" role="status" invisible="not searched or exact_match_ids or esg_can_create_now">
+  <field name="esg_create_hint" nolabel="1" readonly="1"/>
+</div></group><field name="esg_gate1_convert_locked" invisible="1"/>
+<footer>
+                    <button name="action_search" string="Search Customers" type="object" class="oe_highlight"/>
+                    <!-- Nothing matched on name, tax ID, licence, email or phone:
+                         this really is a new customer, so creating one is the
+                         action offered. As soon as anything matches, the choice
+                         is to verify against what is already there instead. -->
+                    <button name="action_create_customer" string="Create Customer" type="object"
+                            class="oe_highlight"
+                            invisible="not searched or exact_match_ids or not esg_can_create_now"/>
+                    <button name="action_confirm_prospect" string="Confirm New Prospect" type="object"
+                            class="oe_highlight"
+                            invisible="not searched or exact_match_ids or esg_can_create_now"/>
+                    <button name="action_link_and_convert" string="Save &amp; Convert to Opportunity"
+                            type="object" invisible="not searched or esg_gate1_convert_locked"/>
+                    <button name="action_merge_duplicates" string="Merge Customers" type="object" invisible="not candidate_ids"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <!-- ============ Submit KYC wizard ============ -->
+    <record id="esg_kyc_submit_view_form" model="ir.ui.view">
+        <field name="name">esglobal.kyc.submit.form</field>
+        <field name="model">esglobal.kyc.submit</field>
+        <field name="arch" type="xml">
+            <form string="Submit KYC">
+                <group>
+                    <group>
+                        <field name="partner_id"/>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                        <field name="origin_lead_id" invisible="1"/>
+                    </group>
+                    <group>
+                        <field name="kyc_type_id"/>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="requested_credit"/>
+                    </group>
+                </group>
+                <field name="line_ids">
+                    <list editable="bottom" create="0" delete="0">
+                        <field name="sequence" widget="handle"/>
+                        <field name="document_type_id" readonly="1"/>
+                        <field name="is_component" column_invisible="True"/>
+                        <field name="parent_document_type_id" column_invisible="True"/>
+                        <field name="required" readonly="1"/>
+                        <field name="attachment_ids" widget="many2many_binary"/>
+                        <field name="has_expiry" column_invisible="True"/>
+                        <field name="issuer" optional="show"/>
+                        <field name="reference" optional="show"/>
+                        <field name="expiry_date" optional="show"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_submit" string="Submit KYC" type="object" class="oe_highlight"/>
+                    <button name="action_save_draft" string="Save Draft" type="object"/><button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="esg_kyc_submit_action" model="ir.actions.act_window">
+        <field name="name">Submit KYC</field>
+        <field name="res_model">esglobal.kyc.submit</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- ============ Decision wizard ============ -->
+    <record id="esg_kyc_decision_view_form" model="ir.ui.view">
+        <field name="name">esglobal.kyc.decision.form</field>
+        <field name="model">esglobal.kyc.decision</field>
+        <field name="arch" type="xml">
+            <form string="KYC Decision">
+                <group>
+                    <field name="request_id"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="decision"/>
+                    <field name="proposed_credit" invisible="decision != 'approve' or request_state == 'pending_second'" string="Credit Limit Approved"/>
+                    <field name="approved_credit" invisible="decision != 'approve' or request_state != 'pending_second'" readonly="1" string="Credit Limit Approved"/>
+                    <field name="rejection_reason" invisible="decision != 'reject'" required="decision == 'reject'"/><field name="reason" placeholder="Mandatory reason for rejection..."/>
+                <field name="request_state" invisible="1"/></group>
+                <footer>
+                    <button name="action_confirm" string="Confirm Decision" type="object" class="oe_highlight"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="esg_kyc_decision_action" model="ir.actions.act_window">
+        <field name="name">KYC Decision</field>
+        <field name="res_model">esglobal.kyc.decision</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

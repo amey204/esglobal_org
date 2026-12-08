@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="esg_catering_custom_group_form_ecs" model="ir.ui.view">
+    <field name="name">esg.catering.custom.group.form.ecs</field>
+    <field name="model">esg.catering.custom.group</field>
+    <field name="inherit_id" ref="custom_crm_sales.esg_catering_custom_group_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//list[@name='options']/field[@name='price_per_head']" position="after">
+        <field name="ecs_action"/>
+        <field name="ecs_product_id" options="{'no_create': True}" invisible="ecs_action == 'none'"
+               required="ecs_action != 'none'"/>
+        <field name="ecs_new_product_id" options="{'no_create': True}" invisible="ecs_action != 'replace'"
+               required="ecs_action == 'replace'"/>
+        <field name="ecs_qty" invisible="ecs_action != 'add'"/>
+        <field name="ecs_factor" invisible="ecs_action not in ('replace', 'scale')"/>
+      </xpath>
+    </field>
+  </record>
+  <record id="product_template_form_client_addable" model="ir.ui.view">
+    <field name="name">product.template.form.esg.client.addable</field>
+    <field name="model">product.template</field>
+    <field name="inherit_id" ref="product.product_template_form_view"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='categ_id']" position="after">
+        <field name="esg_client_addable" invisible="type == 'service'"/>
+        <field name="esg_client_add_qty" invisible="not esg_client_addable"/>
+      </xpath>
+    </field>
+  </record>
+</odoo>

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecs_order_planning_form_ops" model="ir.ui.view">
+        <field name="name">ecs.order.planning.form.ops</field>
+        <field name="model">ecs.order.planning</field>
+        <field name="inherit_id" ref="view_ecs_order_planning_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('oe_title')]" position="after">
+                <div class="alert alert-danger" role="alert" invisible="not replan_reason">
+                    <i class="fa fa-refresh"/> <b>Re-plan needed:</b> <field name="replan_reason" readonly="1" class="oe_inline"/>
+                    <div class="small">Production and procurement keep running on the last plan until you mark it Planned again.</div>
+                </div>
+            </xpath>
+            <xpath expr="//page[@name='team']/field[@name='team_line_ids']" position="before">
+                <field name="team_alerts" nolabel="1" readonly="1" invisible="not team_alerts"/>
+            </xpath>
+            <xpath expr="//page[@name='team']//field[@name='employee_ids']" position="after">
+                <field name="availability" widget="html" readonly="1" string="Availability"/>
+            </xpath>
+            <xpath expr="//page[@name='boq']" position="after">
+                <page string="Recipe Sheet" name="recipe" invisible="kind != 'event'">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <button name="action_load_recipes" type="object" class="btn-secondary" icon="fa-book"
+                                string="Load / refresh from recipes" invisible="state not in ('new', 'planning')"/>
+                        <span class="text-muted small">Full ingredient list from each dish's recipe (bill of materials): per head for contracts, totals for events.
+                            Change a quantity, tick Remove, or add an ingredient: procurement buys from this sheet and the
+                            manufacturing orders are adjusted to it. <b><field name="recipe_changes" class="oe_inline"/></b> change(s).</span>
+                    </div>
+                    <field name="recipe_line_ids" readonly="state not in ('new', 'planning')"
+                           context="{'default_planning_id': id}">
+                        <list editable="bottom" decoration-muted="change == 'removed'" decoration-info="change == 'added'"
+                               decoration-warning="change == 'changed'">
+                            <field name="dish_product_id" options="{'no_create': True}"/>
+                            <field name="product_id" options="{'no_create': True}"/>
+                            <field name="std_qty"/>
+                            <field name="qty"/>
+                            <field name="uom_id"/>
+                            <field name="removed" widget="boolean_toggle"/>
+                            <field name="change" widget="badge" decoration-info="change == 'added'"
+                                   decoration-warning="change == 'changed'" decoration-danger="change == 'removed'"/>
+                            <field name="note"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+            <xpath expr="//page[@name='logistics']" position="replace">
+                <page string="Equipment" name="equipment">
+                    <div class="text-muted mb-2" invisible="not equipment">From the brief: <field name="equipment" readonly="1" class="oe_inline"/></div>
+                    <field name="equipment_line_ids" readonly="state not in ('new', 'planning')">
+                        <list editable="bottom" decoration-danger="short &gt; 0">
+                            <field name="sequence" widget="handle"/>
+                            <field name="vessel_type"/>
+                            <field name="name" placeholder="e.g. Chafing dish full size"/>
+                            <field name="qty"/>
+                            <field name="source"/>
+                            <field name="kitchen_id" options="{'no_create': True}"/>
+                            <field name="out_at"/>
+                            <field name="back_at"/>
+                            <field name="available" invisible="source != 'own'"/>
+                            <field name="short" decoration-danger="short &gt; 0" invisible="source != 'own'"/>
+                            <field name="vessel_ids" widget="many2many_tags" optional="show" options="{'no_create': True}"/>
+                            <field name="hire_id" optional="show"/>
+                            <field name="state" optional="hide"/>
+                            <field name="company_id" column_invisible="1"/>
+                            <button name="action_hire_shortfall" type="object" string="Hire" icon="fa-handshake-o"
+                                    invisible="hire_id or (short == 0 and source != 'hire')"/>
+                        </list>
+                    </field>
+                </page>
+                <page string="Transport" name="transport">
+                    <div class="text-muted mb-2" invisible="not transport">From the brief: <field name="transport" readonly="1" class="oe_inline"/></div>
+                    <field name="transport_line_ids" readonly="state not in ('new', 'planning', 'handed_over')">
+                        <list editable="bottom">
+                            <field name="purpose"/>
+                            <field name="vehicle_id" options="{'no_create': True}"/>
+                            <field name="hired" optional="show"/>
+                            <field name="driver_id" options="{'no_create': True}"/>
+                            <field name="from_name"/>
+                            <field name="to_name"/>
+                            <field name="depart_at"/>
+                            <field name="arrive_at" optional="show"/>
+                            <field name="back_at" optional="hide"/>
+                            <field name="load_note"/>
+                            <field name="trip_id"/>
+                            <field name="trip_state" optional="show"/>
+                        </list>
+                    </field>
+                    <button name="action_create_trips" type="object" string="Create trips in Transport" class="btn-secondary" icon="fa-truck"/>
+                </page>
+                <page string="Hired Resources" name="hire">
+                    <div class="text-muted small mb-2">Third-party waiters, drivers, vehicles or equipment for this order. One purchase request per vendor.</div>
+                    <field name="hire_ids" context="{'default_planning_id': id, 'default_order_id': order_id, 'default_company_id': company_id, 'default_date_from': service_date, 'default_date_to': service_end}">
+                        <list editable="bottom">
+                            <field name="hire_type"/>
+                            <field name="name" placeholder="e.g. Waiters (agency)"/>
+                            <field name="vendor_id" context="{'res_partner_search_mode': 'supplier'}"/>
+                            <field name="qty"/>
+                            <field name="unit"/>
+                            <field name="rate"/>
+                            <field name="amount" sum="Total"/>
+                            <field name="date_from"/>
+                            <field name="date_to" optional="show"/>
+                            <field name="purchase_id" readonly="1"/>
+                            <field name="state"/>
+                            <field name="company_id" column_invisible="1"/>
+                            <field name="currency_id" column_invisible="1"/>
+                        </list>
+                    </field>
+                    <div class="d-flex align-items-center gap-3">
+                        <button name="action_hire_purchase" type="object" string="Create purchase requests" class="btn-secondary" icon="fa-file-text-o"/>
+                        <span>Hire cost: <field name="hire_amount" class="oe_inline fw-bold"/></span>
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

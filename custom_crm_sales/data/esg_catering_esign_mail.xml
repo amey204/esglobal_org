@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+  <!-- Message sent with each catering step's sign-off sheet (Odoo Sign).
+       Editable under Settings > Technical > Email Templates. -->
+  <record id="mail_template_esg_cat_esign_requirements" model="mail.template">
+    <field name="name">Catering: sign-off request, event brief / site visit</field>
+    <field name="model_id" ref="crm.model_crm_lead"/>
+    <field name="subject">Please sign: {{ 'Event brief' if object.esg_cat_mode == 'event' else 'Site visit and requirement sheet' }} - {{ object.name }}</field>
+    <field name="body_html" type="html">
+<div style="font-size: 13px;">
+  <p>Dear <t t-out="object.contact_name or object.partner_id.name or 'Sir / Madam'"/>,</p>
+  <p>Thank you for your time with our team. As agreed, please find attached the
+    <t t-if="object.esg_cat_mode == 'event'"><strong>event brief</strong> for your event</t>
+    <t t-else=""><strong>site visit and requirement sheet</strong> for your catering requirement</t>
+    (<t t-out="object.name"/>, enquiry <t t-out="object.esg_enquiry_number or ''"/>).</p>
+  <t t-if="object.esg_cat_mode == 'event'">
+    <ul>
+      <li>Event date: <t t-out="object.esg_evt_date" t-options="{'widget': 'datetime'}"/></li>
+      <li>Venue: <t t-out="object.esg_evt_venue or ''"/></li>
+      <li>Guests: <t t-out="object.esg_evt_guests"/>, <t t-out="{'buffet': 'buffet', 'plated': 'plated', 'packed': 'packed-meal'}.get(object.esg_evt_style, '')"/> service</li>
+    </ul>
+  </t>
+  <t t-else="">
+    <ul>
+      <li>Headcount: <t t-out="object.esg_cat_headcount"/></li>
+      <li>Meals per day: <t t-out="object.esg_cat_meals_per_day"/></li>
+      <li>Contract start: <t t-out="object.expected_start_date or ''"/></li>
+    </ul>
+  </t>
+  <p>Please review the details and sign the document electronically using the button in this email.
+    Once it is signed, we will proceed with the <t t-if="object.esg_cat_mode == 'event'">venue check and menu proposal</t><t t-else="">food sampling at your site</t>.</p>
+  <p>If anything needs to change, simply reply to this email.</p>
+  <p>Kind regards,<br/>
+    <t t-out="object.user_id.name or user.name"/><br/>
+    <t t-out="object.company_id.name"/>
+    <t t-if="object.user_id.phone"><br/><t t-out="object.user_id.phone"/></t></p>
+</div>
+    </field>
+  </record>
+
+  <record id="mail_template_esg_cat_esign_proposal" model="mail.template">
+    <field name="name">Catering: sign-off request, venue check and menu proposal</field>
+    <field name="model_id" ref="crm.model_crm_lead"/>
+    <field name="subject">Please sign: Venue check and menu proposal - {{ object.name }}</field>
+    <field name="body_html" type="html">
+<div style="font-size: 13px;">
+  <p>Dear <t t-out="object.contact_name or object.partner_id.name or 'Sir / Madam'"/>,</p>
+  <p>Following our visit to <t t-out="object.esg_evt_venue or 'the venue'"/>, please find attached our
+    <strong>venue check and proposed menu</strong> for your event (<t t-out="object.name"/>).</p>
+  <p>The proposal covers <t t-out="len(object.esg_cat_menu_line_ids)"/> dishes. Please review it and sign
+    electronically using the button in this email; we will then arrange the tasting session so you can
+    try the menu before we finalise it.</p>
+  <p>If you would like to change any dish, simply reply to this email.</p>
+  <p>Kind regards,<br/>
+    <t t-out="object.user_id.name or user.name"/><br/>
+    <t t-out="object.company_id.name"/>
+    <t t-if="object.user_id.phone"><br/><t t-out="object.user_id.phone"/></t></p>
+</div>
+    </field>
+  </record>
+
+  <record id="mail_template_esg_cat_esign_sampling" model="mail.template">
+    <field name="name">Catering: sign-off request, tasting / food sampling</field>
+    <field name="model_id" ref="crm.model_crm_lead"/>
+    <field name="subject">Please sign: {{ 'Tasting session' if object.esg_cat_mode == 'event' else 'Food sampling' }} sign-off - {{ object.name }}</field>
+    <field name="body_html" type="html">
+<div style="font-size: 13px;">
+  <p>Dear <t t-out="object.contact_name or object.partner_id.name or 'Sir / Madam'"/>,</p>
+  <p>Thank you for attending the <t t-if="object.esg_cat_mode == 'event'">tasting session</t><t t-else="">food sampling</t>
+    <t t-if="object.esg_cat_sampling_date">on <t t-out="object.esg_cat_sampling_date"/></t>.
+    Please find attached the sign-off sheet recording each dish and your feedback.</p>
+  <p>Dishes you rejected are removed from the menu, and the changes you asked for are noted. Please review
+    the sheet and sign electronically using the button in this email; our quotation will follow on the
+    final menu.</p>
+  <p>Kind regards,<br/>
+    <t t-out="object.user_id.name or user.name"/><br/>
+    <t t-out="object.company_id.name"/>
+    <t t-if="object.user_id.phone"><br/><t t-out="object.user_id.phone"/></t></p>
+</div>
+    </field>
+  </record>
+</odoo>

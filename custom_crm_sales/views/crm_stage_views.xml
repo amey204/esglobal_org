@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="crm_stage_view_form_esg" model="ir.ui.view">
+        <field name="name">crm.stage.form.esg</field>
+        <field name="model">crm.stage</field>
+        <field name="inherit_id" ref="crm.crm_stage_form"/>
+        <field name="arch" type="xml">
+            <field name="is_won" position="after">
+                <field name="esg_opportunity_entry"/>
+                <field name="esg_probability"/>
+                <field name="esg_stage_event"/>
+                <field name="esg_service_type_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                <field name="esg_stage_enforce" invisible="not esg_stage_event"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- Checks progress on each pipeline card. -->
+    <record id="crm_lead_kanban_esg_prequote_progress" model="ir.ui.view">
+        <field name="name">crm.lead.kanban.esg.prequote.progress</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_kanban_view_leads"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('o_kanban_card_crm_lead_revenue')]" position="after">
+                <field name="esg_prequote_started" invisible="1"/>
+                <div class="small text-muted" invisible="not esg_prequote_started">
+                    <i class="fa fa-list-ol me-1" title="Pre-quote checks"/>Checks <field name="esg_prequote_progress"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

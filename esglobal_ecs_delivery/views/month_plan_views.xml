@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecs_order_planning_form_month" model="ir.ui.view">
+        <field name="name">ecs.order.planning.form.month</field>
+        <field name="model">ecs.order.planning</field>
+        <field name="inherit_id" ref="view_ecs_order_planning_form_menu_weeks"/>
+        <field name="arch" type="xml">
+            <!-- Menu tab: Month + Week dropdowns -->
+            <xpath expr="//field[@name='menu_grid_html']" position="before">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2" invisible="kind != 'industrial'">
+                    <span class="text-muted">Show</span>
+                    <field name="view_month" nolabel="1" class="oe_inline" style="min-width: 180px"/>
+                    <field name="view_week" nolabel="1" class="oe_inline" style="min-width: 110px"/>
+                    <span class="text-muted small">Menu cycle = the menu weeks; a month = its weeks with the menu each one serves.</span>
+                </div>
+            </xpath>
+            <!-- Coming Weeks becomes Month Plan -->
+            <xpath expr="//page[@name='weeks']" position="attributes">
+                <attribute name="string">Month Plan</attribute>
+            </xpath>
+            <xpath expr="//page[@name='weeks']/div[1]" position="replace">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span class="text-muted">Month</span>
+                    <field name="view_month" nolabel="1" class="oe_inline" style="min-width: 180px"/>
+                    <field name="view_week" nolabel="1" class="oe_inline" style="min-width: 110px"/>
+                    <field name="month_plan_open" invisible="1"/>
+                    <button name="action_plan_month" type="object" string="Plan this month" icon="fa-calendar-plus-o"
+                            class="btn-primary" invisible="not month_plan_open"/>
+                    <span class="text-success small" invisible="month_plan_open">
+                        <i class="fa fa-check-circle"/> Every week of this month is planned.</span>
+                </div>
+                <field name="month_plan_html" nolabel="1" readonly="1"/>
+                <div class="text-muted small mt-3 mb-1">Weeks run on their own; hold a week from its card (Open week) if
+                    something is off. All week plans:</div>
+            </xpath>
+            <xpath expr="//button[@name='action_view_week_plans']//span[hasclass('o_stat_text')]" position="replace">
+                <span class="o_stat_text">Weeks held</span>
+            </xpath>
+        </field>
+    </record>
+</odoo>

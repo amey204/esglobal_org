@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_user_access_rights_form" model="ir.ui.view">
+        <field name="name">user.access.rights.form</field>
+        <field name="model">user.access.rights</field>
+        <field name="arch" type="xml">
+            <form string="User Access Restrictions">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title"><label for="name"/><h1><field name="name" placeholder="e.g. Sales Read-only"/></h1></div>
+                    <div class="alert alert-info" role="alert">
+                        These profiles add restrictions to native Odoo permissions. Settings administrators retain maintenance access.
+                    </div>
+                    <notebook>
+                        <page string="Users" name="users">
+                            <field name="user_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        </page>
+                        <page string="Model Selection Groups" name="groups">
+                            <p>Select groups to add their models below. This does not assign groups or grant permissions to users.</p>
+                            <field name="group_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        </page>
+                        <page string="Hidden Menus" name="menus">
+                            <p>Selected menus and their descendants are hidden. Record access remains governed by Odoo permissions.</p>
+                            <field name="menu_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        </page>
+                        <page string="Model Restrictions" name="model_restrictions">
+                            <field name="model_access">
+                                <list editable="bottom">
+                                    <field name="model_id" options="{'no_create': True}"/>
+                                    <field name="model_readonly"/>
+                                    <field name="hide_create"/>
+                                    <field name="hide_edit"/>
+                                    <field name="hide_delete"/>
+                                    <field name="hide_archive_unarchive" optional="show"/>
+                                    <field name="hide_duplicate" optional="show"/>
+                                    <field name="hide_export" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_user_access_rights_list" model="ir.ui.view">
+        <field name="name">user.access.rights.list</field>
+        <field name="model">user.access.rights</field>
+        <field name="arch" type="xml">
+            <list><field name="name"/><field name="user_ids" widget="many2many_tags"/><field name="active" optional="hide"/></list>
+        </field>
+    </record>
+    <record id="view_user_access_rights_search" model="ir.ui.view">
+        <field name="name">user.access.rights.search</field>
+        <field name="model">user.access.rights</field>
+        <field name="arch" type="xml">
+            <search><field name="name"/><field name="user_ids"/><filter name="archived" string="Archived" domain="[('active', '=', False)]"/></search>
+        </field>
+    </record>
+    <record id="action_user_access_rights" model="ir.actions.act_window">
+        <field name="name">User Access Rights</field>
+        <field name="res_model">user.access.rights</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{}</field>
+    </record>
+    <menuitem id="menu_user_access_rights" action="action_user_access_rights" parent="base.menu_users" sequence="15" groups="base.group_system"/>
+</odoo>

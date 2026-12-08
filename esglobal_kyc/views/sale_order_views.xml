@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Quotation/order form: KYC status of the actual chosen customer -->
+    <record id="esg_kyc_sale_order_view_form" model="ir.ui.view">
+        <field name="name">sale.order.form.esg.kyc</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="esg_partner_kyc_flag" widget="badge" nolabel="1" readonly="1"
+                           invisible="not esg_partner_kyc_flag"
+                           decoration-danger="esg_partner_kyc_flag in ('unverified', 'rejected', 'expired')"
+                           decoration-warning="esg_partner_kyc_flag == 'pending'"/>
+                <field name="esg_kyc_status" readonly="1"/>
+                <field name="esg_kyc_valid_until" readonly="1" optional="hide"/>
+            </xpath>
+            <xpath expr="//header" position="inside">
+                <field name="esg_kyc_order_stage" widget="statusbar"
+                       statusbar_visible="pending" readonly="1"
+                       invisible="not esg_kyc_order_stage"/>
+            </xpath>
+            <xpath expr="//group[@name='sale_header']" position="before">
+                <field name="esg_kyc_order_on_bypass" invisible="1"/>
+                <div class="alert alert-warning mt-2" role="alert"
+                     invisible="esg_kyc_order_stage != 'pending' or esg_kyc_order_on_bypass">
+                    <strong>Customer signed; KYC is still pending.</strong>
+                    This quotation is not confirmed yet. Complete KYC approval,
+                    then confirm the order from the backend.
+                </div>
+                <div class="alert alert-warning mt-2" role="alert"
+                     invisible="not esg_kyc_order_on_bypass">
+                    <strong>Raised on a Gate 1 KYC bypass.</strong>
+                    Quoting is allowed, confirming is not. Get KYC approved for
+                    this customer before you press Confirm, or the order will be
+                    refused.
+                </div>
+            </xpath>
+        </field>
+    </record>
+  <record id="sale_order_kyc_override" model="ir.ui.view">
+    <field name="name">sale.order.kyc.override</field>
+    <field name="model">sale.order</field>
+    <field name="inherit_id" ref="sale.view_order_form"/>
+    <field name="priority">250</field>
+    <field name="arch" type="xml">
+      <xpath expr="//header" position="inside">
+        <field name="esg_kyc_blocks_confirm" invisible="1"/>
+        <field name="esg_kyc_override" invisible="1"/>
+        <button name="action_esg_kyc_override" type="object" string="Override KYC" icon="fa-unlock"
+                groups="base.group_system" class="btn-secondary"
+                invisible="not esg_kyc_blocks_confirm"
+                help="Administrator only: allow this one order to be confirmed before the customer's KYC is approved. The reason is logged."/>
+      </xpath>
+      <xpath expr="//sheet" position="before">
+        <div class="alert alert-danger mb-0" role="alert" invisible="not esg_kyc_blocks_confirm">
+          <strong>KYC not approved.</strong> This quotation cannot be confirmed as a sales or service order
+          until Finance approves the customer's KYC. Only an administrator can override it, for this order only.
+        </div>
+        <div class="alert alert-info mb-0" role="status" invisible="not esg_kyc_override">
+          <strong>KYC overridden</strong> by <field name="esg_kyc_override_by" readonly="1" class="d-inline"/>
+          on <field name="esg_kyc_override_on" readonly="1" class="d-inline"/>:
+          <field name="esg_kyc_override_reason" readonly="1" class="d-inline"/>
+        </div>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="esg_kyc_override_wizard_form" model="ir.ui.view">
+    <field name="name">esg.kyc.override.wizard.form</field>
+    <field name="model">esg.kyc.override.wizard</field>
+    <field name="arch" type="xml">
+      <form>
+        <div class="alert alert-warning" role="alert">
+          The order will be confirmable without an approved KYC. This applies to this order only and is logged.
+        </div>
+        <group>
+          <field name="order_id"/>
+          <field name="reason" placeholder="Why this order may proceed before KYC is approved"/>
+        </group>
+        <footer>
+          <button name="action_apply" type="object" string="Override KYC" class="btn-primary"/>
+          <button string="Cancel" special="cancel" class="btn-secondary"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+  <record id="sale_order_convert_button" model="ir.ui.view">
+    <field name="name">sale.order.convert.button</field>
+    <field name="model">sale.order</field>
+    <field name="inherit_id" ref="sale.view_order_form"/>
+    <field name="priority">260</field>
+    <field name="arch" type="xml">
+      <xpath expr="//header" position="inside">
+        <field name="esg_end_document_type" invisible="1"/>
+        <field name="signed_on" invisible="1"/>
+        <button name="action_esg_convert_order" type="object" class="btn-primary" icon="fa-check-circle"
+                invisible="not signed_on or state not in ('draft', 'sent') or esg_end_document_type != 'sales_order'"
+                string="Convert to Sales Order"/>
+        <button name="action_esg_convert_order" type="object" class="btn-primary" icon="fa-check-circle"
+                invisible="not signed_on or state not in ('draft', 'sent') or esg_end_document_type == 'sales_order'"
+                string="Convert to Service Order"/>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="esg_kyc_pending_wizard_form" model="ir.ui.view">
+    <field name="name">esg.kyc.pending.wizard.form</field>
+    <field name="model">esg.kyc.pending.wizard</field>
+    <field name="arch" type="xml">
+      <form>
+        <div class="alert alert-warning" role="alert">
+          <strong>KYC pending.</strong> The client has signed, but this customer's KYC is not approved
+          for this company, so the quotation cannot become an order yet. Submit the KYC documents and
+          have Finance approve them in Approvals, then convert again.
+        </div>
+        <group>
+          <field name="order_id"/>
+          <field name="partner_id"/>
+          <field name="kyc_status" widget="badge"/>
+        </group>
+        <footer>
+          <button name="action_open_kyc" type="object" string="Open customer KYC" class="btn-primary"/>
+          <button string="Close" special="cancel" class="btn-secondary"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+</odoo>

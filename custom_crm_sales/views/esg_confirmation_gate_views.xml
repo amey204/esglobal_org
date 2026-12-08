@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="esg_service_type_confirmation_gate_form" model="ir.ui.view">
+    <field name="name">esg.crm.service.type.confirmation.gate</field>
+    <field name="model">esg.crm.service.type</field>
+    <field name="inherit_id" ref="custom_crm_sales.service_type_form"/>
+    <field name="arch" type="xml">
+      <field name="esg_confirmation_documents" position="after">
+        <group>
+          <group><field name="esg_confirmation_doc_required"/></group>
+          <group><field name="esg_catering_mode"/></group>
+        </group>
+      </field>
+    </field>
+  </record>
+
+  <!-- Gate 3: the contract or PO goes on the quotation before it is confirmed. -->
+  <record id="sale_order_view_form_esg_confirmation_gate" model="ir.ui.view">
+    <field name="name">sale.order.form.esg.confirmation.gate</field>
+    <field name="model">sale.order</field>
+    <field name="inherit_id" ref="sale.view_order_form"/>
+    <field name="priority">130</field>
+    <field name="arch" type="xml">
+      <xpath expr="//div[hasclass('oe_title')]" position="after">
+        <field name="esg_confirmation_required" invisible="1"/>
+        <div class="alert alert-warning" role="alert"
+             invisible="not esg_confirmation_required or esg_confirmation_attachment_ids or state not in ('draft', 'sent')">
+          <strong>Confirmation document required.</strong>
+          Attach the <field name="esg_confirmation_expected_line" class="d-inline fw-bold" readonly="1"/>
+          in <em>Confirmation Documents</em> before confirming this order.
+        </div>
+      </xpath>
+      <xpath expr="//field[@name='payment_term_id']" position="after">
+        <field name="esg_confirmation_attachment_ids" widget="many2many_binary"
+               invisible="not esg_confirmation_required"/>
+      </xpath>
+    </field>
+  </record>
+  <!-- New Quotation only once the process allows one (all pre-checks done). -->
+  <record id="crm_lead_view_form_esg_quote_readiness" model="ir.ui.view">
+    <field name="name">crm.lead.form.esg.quote.readiness</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="sale_crm.crm_case_form_view_oppor"/>
+    <field name="priority">220</field>
+    <field name="arch" type="xml">
+      <xpath expr="//button[@name='action_sale_quotations_new']" position="attributes">
+        <attribute name="invisible" add="not esg_can_quote" separator=" or "/>
+      </xpath>
+      <xpath expr="//div[hasclass('oe_title')]" position="before">
+        <field name="esg_can_quote" invisible="1"/>
+        <div class="alert alert-info py-2 mb-2" role="status"
+             invisible="type != 'opportunity' or not active or not esg_quote_blocker">
+          <strong>Quotation not yet available.</strong> <field name="esg_quote_blocker" class="oe_inline" readonly="1"/>
+        </div>
+      </xpath>
+    </field>
+  </record>
+  <!-- The deal is won when the client accepts the quotation and the order is
+       confirmed, which the system records itself; a manual Won skipped the
+       whole process. Enrich (paid company-data lookup) is not used. -->
+  <record id="crm_lead_view_form_esg_hide_won_enrich" model="ir.ui.view">
+    <field name="name">crm.lead.form.esg.hide.won.enrich</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+    <field name="priority">230</field>
+    <field name="arch" type="xml">
+      <xpath expr="//button[@name='action_set_won_rainbowman']" position="attributes">
+        <attribute name="invisible">True</attribute>
+      </xpath>
+      <xpath expr="//button[@name='%(crm.crm_lead_lost_action)d'][1]" position="attributes">
+        <attribute name="invisible" add="esg_won_phase" separator=" or "/>
+      </xpath>
+      <xpath expr="//header" position="inside">
+        <field name="esg_won_phase" invisible="1"/>
+      </xpath>
+      <xpath expr="//button[@name='iap_enrich'][1]" position="attributes">
+        <attribute name="invisible">True</attribute>
+      </xpath>
+      <xpath expr="//button[@name='iap_enrich'][2]" position="attributes">
+        <attribute name="invisible">True</attribute>
+      </xpath>
+    </field>
+  </record>
+</odoo>

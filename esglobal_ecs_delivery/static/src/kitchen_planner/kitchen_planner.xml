@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="esglobal_ecs_delivery.KitchenPlanner">
+        <div class="o_action o_ecs_board o_ecs_kp h-100 overflow-auto">
+            <t t-set="d" t-value="state.data"/>
+            <div class="o_ecs_wrap" t-if="d">
+                <div class="o_ecs_head">
+                    <div>
+                        <div class="o_ecs_crumb"><t t-esc="d.company"/></div>
+                        <h1 class="o_ecs_title">Kitchen Planner</h1>
+                    </div>
+                    <div class="o_ecs_tools">
+                        <div class="o_ecs_nav">
+                            <button class="btn btn-light" t-on-click="() => this.move('prev')" aria-label="Previous week"><i class="fa fa-chevron-left"/></button>
+                            <button class="btn btn-light" t-on-click="() => this.move('today')">Today</button>
+                            <button class="btn btn-light" t-on-click="() => this.move('next')" aria-label="Next week"><i class="fa fa-chevron-right"/></button>
+                            <span class="o_ecs_range"><t t-esc="d.label"/></span>
+                        </div>
+                        <button class="btn btn-secondary" t-on-click="openClientNumbers">Client numbers</button>
+                    </div>
+                </div>
+
+                <!-- Needs attention -->
+                <div class="o_kp_attn">
+                    <div class="o_kp_attn_h">
+                        <span>Needs attention</span>
+                        <span class="o_kp_count" t-esc="d.attention.length"/>
+                    </div>
+                    <div t-if="!d.attention.length" class="o_kp_clear"><i class="fa fa-check-circle"/> Nothing waiting for a decision.</div>
+                    <ul t-else="" class="o_kp_attn_list">
+                        <t t-foreach="state.allAttn ? d.attention : d.attention.slice(0, 4)" t-as="a" t-key="a_index">
+                            <li t-att-class="'o_kp_attn_i k-' + a.kind" t-on-click="() => this.attention(a)" role="button" tabindex="0">
+                                <i t-att-class="'fa ' + FLAG_ICON[a.kind]"/>
+                                <span class="o_kp_when"><t t-esc="a.when"/> · <t t-esc="a.kitchen"/></span>
+                                <span class="o_kp_text" t-esc="a.text"/>
+                                <i class="fa fa-angle-right o_kp_go"/>
+                            </li>
+                        </t>
+                    </ul>
+                    <button t-if="d.attention.length &gt; 4" class="btn btn-link btn-sm px-0 mt-1"
+                            t-on-click="() => this.state.allAttn = !this.state.allAttn">
+                        <t t-if="state.allAttn">Show fewer</t><t t-else="">Show all <t t-esc="d.attention.length"/></t></button>
+                </div>
+
+                <!-- Kitchens x days -->
+                <div class="o_kp_grid_wrap">
+                    <table class="o_kp_grid">
+                        <thead>
+                            <tr>
+                                <th class="o_kp_kh">Kitchen</th>
+                                <t t-foreach="d.days" t-as="day" t-key="day.date">
+                                    <th t-att-class="day.is_today ? 'today' : ''"><span class="o_kp_wd" t-esc="day.weekday"/> <t t-esc="day.label"/></th>
+                                </t>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="d.rows" t-as="row" t-key="row.id">
+                                <tr>
+                                    <th class="o_kp_kh">
+                                        <div class="o_kp_kname"><t t-esc="row.code"/> <span t-esc="row.name"/></div>
+                                        <div class="o_kp_kmeta">
+                                            <t t-if="row.capacity">Capacity <t t-esc="fmt(row.capacity)"/> · </t>lead time <t t-esc="row.lead"/> d
+                                        </div>
+                                    </th>
+                                    <t t-foreach="row.cells" t-as="c" t-key="c.date">
+                                        <td t-att-class="'o_kp_cell st-' + c.stage + (c.is_today ? ' today' : '') + (state.day and state.day.kitchen_id == row.id and state.day.date == c.date ? ' sel' : '')"
+                                            t-on-click="() => c.stage != 'empty' and this.openDay(row.id, c.date)">
+                                            <t t-if="c.stage != 'empty'">
+                                                <div class="o_kp_meals"><t t-esc="fmt(c.meals)"/><span class="o_kp_unit">meals</span></div>
+                                                <div class="o_kp_use" t-if="c.use">
+                                                    <div class="o_kp_bar"><div t-att-class="'o_kp_fill' + (c.use &gt; 100 ? ' over' : '')" t-att-style="'width:' + Math.min(c.use, 100) + '%'"/></div>
+                                                    <span><t t-esc="c.use"/>%</span>
+                                                </div>
+                                                <div class="o_kp_stage" t-esc="c.stage_label"/>
+                                                <div class="o_kp_flags" t-if="c.flags.length">
+                                                    <t t-foreach="c.flags" t-as="f" t-key="f">
+                                                        <i t-att-class="'fa ' + FLAG_ICON[f] + ' k-' + f" t-att-title="FLAG_NAME[f]"/>
+                                                    </t>
+                                                </div>
+                                            </t>
+                                            <span t-else="" class="o_kp_none">–</span>
+                                        </td>
+                                    </t>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="o_kp_legend">
+                    <span>Day stage:</span>
+                    <span class="o_kp_lg st-upcoming">Upcoming</span><span class="o_ecs_arrow">→</span>
+                    <span class="o_kp_lg st-prepared">Prepared</span><span class="o_ecs_arrow">→</span>
+                    <span class="o_kp_lg st-locked">Numbers locked</span><span class="o_ecs_arrow">→</span>
+                    <span class="o_kp_lg st-released">Released</span><span class="o_ecs_arrow">→</span>
+                    <span class="o_kp_lg st-cooking">Cooking</span><span class="o_ecs_arrow">→</span>
+                    <span class="o_kp_lg st-dispatched">Dispatched</span><span class="o_ecs_arrow">→</span>
+                    <span class="o_kp_lg st-delivered">Delivered</span>
+                </div>
+
+                <!-- One day -->
+                <t t-set="x" t-value="state.day"/>
+                <div class="o_kp_day" t-if="x">
+                    <div class="o_kp_day_h">
+                        <div>
+                            <div class="o_ecs_crumb"><t t-esc="x.kitchen"/></div>
+                            <h2><t t-esc="x.label"/> · <t t-esc="fmt(x.meals)"/> meals</h2>
+                            <span t-att-class="'o_kp_lg st-' + x.stage" t-esc="x.stage_label"/>
+                            <a t-if="x.plan_id" href="#" class="ms-2" t-on-click.prevent="() => this.open('ecs.production.plan', x.plan_id)"><t t-esc="x.plan"/></a>
+                        </div>
+                        <div class="o_kp_actions">
+                            <button t-if="x.can_prepare" class="btn btn-primary" t-on-click="prepare">Prepare now</button>
+                            <button t-if="x.can_recompute" class="btn btn-secondary" t-on-click="recompute">Recompute</button>
+                            <button t-if="x.can_release" class="btn btn-primary" t-on-click="release">Release to kitchen</button>
+                            <button t-if="x.can_mos" class="btn btn-primary" t-on-click="createMos">Create manufacturing orders</button>
+                            <button class="btn btn-light" t-on-click="closeDay" aria-label="Close"><i class="fa fa-times"/></button>
+                        </div>
+                    </div>
+                    <ul class="o_kp_dflags" t-if="x.flags.length">
+                        <t t-foreach="x.flags" t-as="f" t-key="f_index"><li><i class="fa fa-exclamation-triangle"/> <t t-esc="f"/></li></t>
+                    </ul>
+                    <div class="o_kp_cols">
+                        <section>
+                            <h3><i class="fa fa-fire"/> Cook</h3>
+                            <div t-if="!x.cook.length" class="o_kp_empty">No plan yet. It is prepared automatically within the lead time, or use Prepare now.</div>
+                            <table t-else="" class="o_kp_t">
+                                <thead><tr><th>Dish</th><th class="n">Portions</th><th class="n">Pans</th><th>MO</th></tr></thead>
+                                <tbody>
+                                    <t t-foreach="x.cook" t-as="l" t-key="l_index">
+                                        <tr><td><span class="o_kp_meal" t-esc="l.meal"/> <t t-esc="l.name"/></td>
+                                            <td class="n" t-esc="fmt(l.qty)"/><td class="n" t-esc="l.pans || ''"/>
+                                            <td><a t-if="l.mo_id" href="#" t-on-click.prevent="() => this.open('mrp.production', l.mo_id)"><t t-esc="l.mo"/></a>
+                                                <span class="o_kp_sub" t-esc="l.mo_state"/></td></tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </section>
+                        <section>
+                            <h3><i class="fa fa-shopping-cart"/> Buy</h3>
+                            <div t-if="!x.buy.length" class="o_kp_empty">Nothing to buy: stock and open orders cover this day.</div>
+                            <table t-else="" class="o_kp_t">
+                                <thead><tr><th>Item</th><th class="n">Qty</th><th>Vendor / order</th></tr></thead>
+                                <tbody>
+                                    <t t-foreach="x.buy" t-as="b" t-key="b_index">
+                                        <tr><td t-esc="b.product"/><td class="n"><t t-esc="b.qty"/> <span class="o_kp_sub" t-esc="b.uom"/></td>
+                                            <td><t t-if="b.po_id"><a href="#" t-on-click.prevent="() => this.open('purchase.order', b.po_id)"><t t-esc="b.po"/></a> <span class="o_kp_sub" t-esc="b.po_state"/></t>
+                                                <t t-elif="b.vendor"><t t-esc="b.vendor"/> <span class="o_kp_sub">not ordered</span></t>
+                                                <span t-else="" class="o_kp_warn">No vendor</span></td></tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </section>
+                        <section>
+                            <h3><i class="fa fa-truck"/> Deliver</h3>
+                            <div t-if="!x.deliver.length" class="o_kp_empty">No deliveries.</div>
+                            <table t-else="" class="o_kp_t">
+                                <thead><tr><th>Client · point</th><th>Time</th><th class="n">Meals</th><th>Note · trip</th></tr></thead>
+                                <tbody>
+                                    <t t-foreach="x.deliver" t-as="m" t-key="m.id">
+                                        <tr t-on-click="() => this.open('ecs.mandate', m.id)" class="o_kp_click">
+                                            <td><div t-esc="m.client"/><div class="o_kp_sub"><t t-esc="m.site"/> · <t t-esc="m.meal"/>
+                                                <span t-if="m.advance" class="o_kp_warn ms-1">advance pending</span></div></td>
+                                            <td t-esc="m.window"/>
+                                            <td class="n"><t t-esc="fmt(m.qty)"/> <span t-if="m.change" class="o_kp_chg" t-esc="signed(m.change)"/></td>
+                                            <td><t t-if="m.note"><t t-esc="m.note"/> <span class="o_kp_sub" t-esc="m.note_state"/>
+                                                    <span t-if="m.ready" class="o_kp_ok ms-1">food ready</span></t>
+                                                <div t-if="m.trip" class="o_kp_sub"><i class="fa fa-truck"/> <t t-esc="m.trip"/></div></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- one item row (used by By item and By group) -->
+    <t t-name="esglobal_ecs_delivery.ProcurementBoard.ItemRow">
+        <tr t-att-class="'s-' + r.s.status + (isSel(r.s) ? ' sel' : '') + (r.s.ids.length ? '' : ' o_pb_locked')" t-on-click="() => this.toggle(r.s)">
+            <td class="o_pb_chk"><input type="checkbox" t-att-checked="isSel(r.s)" t-att-title="r.s.ids.length ? 'Select' : 'Not available: click to see why'"/></td>
+            <td class="o_pb_item"><div class="o_pb_name" t-esc="r.p.name"/>
+                <div class="o_pb_meta" t-att-title="r.s.orders"><t t-esc="r.s.orders"/><t t-if="r.s.stock"> · <t t-esc="fmt(r.s.stock)"/> from stock</t></div></td>
+            <td class="o_pb_vendor"><div class="o_pb_vname"><t t-esc="r.s.vendors or 'No vendor yet'"/>
+                    <span class="o_pb_price" t-if="r.p.price"> · <t t-esc="fmt(r.p.price)"/>/<t t-esc="r.p.uom"/>
+                    <i t-if="r.p.trend === 'up'" class="fa fa-arrow-up text-danger" title="Higher than the last purchase"/>
+                    <i t-if="r.p.trend === 'down'" class="fa fa-arrow-down text-success" title="Lower than the last purchase"/></span></div>
+                <div class="o_pb_meta">
+                    <t t-if="r.p.shelf"><i class="fa fa-hourglass-o"/> <t t-esc="r.p.shelf"/> d<t t-if="r.s.buyFrom"> · buy from <t t-esc="shortDate(r.s.buyFrom)"/></t></t>
+                    <span t-else="" class="text-warning">shelf life not set</span>
+                    · <a href="#" t-att-title="r.p.history" t-on-click.stop.prevent="() => this.priceHistory(r.pid)"><i class="fa fa-line-chart"/> prices</a></div></td>
+            <t t-foreach="days" t-as="day" t-key="day.key">
+                <t t-set="c" t-value="r.cells[day.key]"/>
+                <td t-att-class="'text-end o_pb_q ' + (c ? 'q-' + c.k : '')"
+                    t-att-title="c ? (c.k === 'requested' ? 'Requested / in purchase' : c.k === 'awaiting' ? 'Awaiting planning' : 'To buy') : ''"><t t-esc="c ? fmt(c.q) : ''"/></td>
+            </t>
+            <td class="text-end o_pb_tot"><div class="fw-bold"><t t-esc="fmt(r.s.openQty) or '–'"/> <span class="o_kp_unit" t-esc="r.p.uom"/></div>
+                <div class="o_pb_meta" t-if="r.s.awaitingQty or r.s.requestedQty"><t t-if="r.s.awaitingQty">+<t t-esc="fmt(r.s.awaitingQty)"/> awaiting </t><t t-if="r.s.requestedQty">+<t t-esc="fmt(r.s.requestedQty)"/> requested</t></div></td>
+            <td class="text-end" t-esc="money(r.s.value || r.s.totalValue)"/>
+            <td t-esc="shortDate(r.s.orderBy)"/>
+            <td><span t-att-class="'o_pb_chip c-' + r.s.status" t-esc="r.s.label"/>
+                <div class="small text-muted" t-if="r.s.docs" t-esc="r.s.docs"/></td>
+        </tr>
+    </t>
+
+    <!-- a card (By order / By vendor / By kitchen) -->
+    <t t-name="esglobal_ecs_delivery.ProcurementBoard.Card">
+        <div t-att-class="'o_pb_card s-' + c.s.status + (isSel(c.s) ? ' sel' : '')">
+            <div class="o_pb_card_h">
+                <input type="checkbox" t-att-checked="isSel(c.s)" t-on-change="() => this.toggle(c.s)"/>
+                <div class="flex-grow-1 min-w-0"><div class="fw-bold" t-esc="c.name"/>
+                    <div class="small"><i class="fa fa-truck text-muted"/> Next delivery <b t-esc="shortDate(c.s.firstDate)"/></div>
+                    <div class="small text-muted"><t t-esc="c.dates"/><t t-if="c.meta and c.meta.kind"> · <t t-esc="c.meta.kind"/></t></div></div>
+                <span t-att-class="'o_pb_chip c-' + c.s.status" t-esc="c.s.label"/>
+            </div>
+            <div class="o_pb_card_b">
+                <div><b t-esc="c.s.items"/> item(s) · to buy now <b t-esc="money(c.s.value)"/></div>
+                <div class="small text-muted" t-if="c.s.orderBy">Order by <t t-esc="shortDate(c.s.orderBy)"/></div>
+                <div class="small" t-if="c.s.awaiting.length"><i class="fa fa-hourglass-half"/> <t t-esc="c.s.awaiting.length"/> line(s) awaiting planning</div>
+                <div class="small" t-if="c.s.requested.length"><i class="fa fa-check"/> <t t-esc="c.s.requested.length"/> line(s) requested <t t-if="c.s.docs">(<t t-esc="c.s.docs"/>)</t></div>
+                <div class="small text-muted" t-if="c.s.noVendor"><t t-esc="c.s.noVendor"/> line(s) without vendor (chosen at RFQ)</div>
+            </div>
+            <div class="o_pb_card_f">
+                <span class="small text-muted" t-if="c.meta and c.meta.planning_state">Planning: <t t-esc="c.meta.planning_state"/></span>
+                <button class="btn btn-sm btn-light" t-if="c.meta and c.meta.planning_id" t-on-click="() => this.open('ecs.order.planning', c.meta.planning_id)">Planning</button>
+                <button class="btn btn-sm btn-primary" t-if="c.s.ids.length" t-on-click="() => this.create(c.s.ids)">Request these</button>
+                <button class="btn btn-sm btn-light" t-if="!c.s.ids.length" t-on-click="() => this.explain(c.s)">Why not?</button>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="esglobal_ecs_delivery.ProcurementBoard">
+        <div class="o_action o_ecs_board o_ecs_kp o_ecs_pb h-100 overflow-auto">
+            <t t-set="d" t-value="state.data"/>
+            <div class="o_ecs_wrap" t-if="d">
+                <div class="o_ecs_head">
+                    <div>
+                        <div class="o_ecs_crumb"><t t-esc="d.company"/> · refreshed <t t-esc="d.refreshed"/></div>
+                        <h1 class="o_ecs_title">Procurement Forecast</h1>
+                    </div>
+                    <div class="o_ecs_tools">
+                        <label class="o_pb_days">Plan for
+                            <select class="form-select form-select-sm" t-on-change="setDays">
+                                <t t-foreach="[[3, 'next 3 days'], [5, 'next 5 days'], [7, 'next 7 days (week)'], [14, 'next 2 weeks'], [30, 'next month'], [60, 'next 2 months'], [120, 'contract (4 months)']]" t-as="n" t-key="n[0]">
+                                    <option t-att-value="n[0]" t-att-selected="n[0] === d.days_n" t-esc="n[1]"/>
+                                </t>
+                            </select></label>
+                        <button class="btn btn-light" t-on-click="() => this.load(true)" t-att-disabled="state.busy">
+                            <i t-att-class="'fa fa-refresh' + (state.busy ? ' fa-spin' : '')"/> Refresh</button>
+                        <button class="btn btn-light" t-on-click="openList">Line list</button>
+                        <button class="btn btn-light" t-on-click="openRequests">Purchase Requests</button>
+                        <button class="btn btn-secondary" t-on-click="openPurchases">RFQs / POs</button>
+                    </div>
+                </div>
+
+                <div class="o_pb_kpis">
+                    <t t-foreach="d.kpis" t-as="k" t-key="k_index">
+                        <div t-att-class="'o_pb_kpi ' + (k.tone ? 't-' + k.tone : '')">
+                            <div class="o_pb_kl" t-esc="k.label"/>
+                            <div class="o_pb_kv" t-esc="k.value"/>
+                            <div class="o_pb_ks" t-if="k.sub" t-esc="k.sub"/>
+                        </div>
+                    </t>
+                </div>
+
+                <div class="o_kp_attn o_pb_actions">
+                    <div class="o_kp_attn_h"><span>What to do now</span><span class="o_kp_count" t-esc="d.actions.length"/></div>
+                    <div t-if="!d.actions.length" class="o_kp_clear"><i class="fa fa-check-circle"/> Nothing due: every released need is requested or not due yet.</div>
+                    <ul t-else="" class="o_kp_attn_list">
+                        <t t-foreach="d.actions" t-as="a" t-key="a_index">
+                            <li t-att-class="'o_pb_act k-' + a.kind">
+                                <i t-att-class="'fa ' + a.icon"/>
+                                <div class="o_pb_act_t"><div class="fw-bold" t-esc="a.title"/><div class="small text-muted" t-esc="a.detail"/></div>
+                                <button t-att-class="'btn btn-sm ' + (a.kind === 'due' ? 'btn-primary' : 'btn-light')"
+                                        t-on-click="() => this.runAction(a)" t-att-disabled="state.busy" t-esc="a.button"/>
+                            </li>
+                        </t>
+                    </ul>
+                </div>
+
+                <div class="o_pb_bar">
+                    <div class="btn-group flex-wrap" role="tablist">
+                        <t t-foreach="[['item','By item'],['group','By item · per order'],['order','By order'],['vendor','By vendor'],['kitchen','By kitchen']]" t-as="t" t-key="t[0]">
+                            <button t-att-class="'btn ' + (state.tab === t[0] ? 'btn-dark' : 'btn-light')" t-on-click="() => this.setTab(t[0])" t-esc="t[1]"/>
+                        </t>
+                    </div>
+                </div>
+                <div class="o_pb_filters">
+                    <input class="form-control form-control-sm" placeholder="Search item, order, client, vendor…" t-att-value="state.f.q" t-on-input="(ev) => this.setFilter('q', ev)"/>
+                    <t t-foreach="filterDefs" t-as="def" t-key="def.key">
+                        <div class="o_pb_dd">
+                            <button t-att-class="'btn btn-sm ' + (count(def.key) ? 'btn-dark' : 'btn-light')" t-on-click="() => this.toggleOpen(def.key)">
+                                <t t-esc="def.label"/><t t-if="count(def.key)"> (<t t-esc="count(def.key)"/>)</t> <i class="fa fa-caret-down"/></button>
+                            <div class="o_pb_dd_menu" t-if="state.open === def.key">
+                                <div t-if="!def.options.length" class="text-muted small p-1">Nothing to choose</div>
+                                <t t-foreach="def.options" t-as="o" t-key="o[0]">
+                                    <label class="o_pb_dd_opt"><input type="checkbox" t-att-checked="has(def.key, o[0])" t-on-change="() => this.toggleValue(def.key, o[0])"/> <t t-esc="o[1]"/></label>
+                                </t>
+                            </div>
+                        </div>
+                    </t>
+                    <button class="btn btn-sm btn-link" t-on-click="clearFilters">Clear all</button>
+                    <div class="o_pb_selbar">
+                        <span t-if="selectedIds.length" class="text-muted"><t t-esc="selectedIds.length"/> line(s) · <t t-esc="money(selectedValue)"/></span>
+                        <button class="btn btn-primary" t-att-disabled="!selectedIds.length or state.busy" t-on-click="() => this.create(selectedIds)">
+                            <i class="fa fa-file-text-o"/> Create Purchase Request</button>
+                    </div>
+                </div>
+
+                <div class="o_pb_chips" t-if="activeChips.length">
+                    <t t-foreach="activeChips" t-as="c" t-key="c.key + c.value">
+                        <span class="o_pb_fchip"><t t-esc="c.label"/> <i class="fa fa-times" role="button" title="Remove" t-on-click="() => this.toggleValue(c.key, c.value)"/></span>
+                    </t>
+                </div>
+                <!-- BY ITEM / BY GROUP -->
+                <div class="o_kp_grid_wrap" t-if="state.tab === 'item' or state.tab === 'group' or state.tab === 'vendor'">
+                    <table class="o_kp_grid o_pb_grid">
+                        <thead><tr>
+                            <th class="o_pb_chk"><input type="checkbox" t-on-change="toggleAll" aria-label="Select all to buy"/></th>
+                            <th>Item</th><th>Vendor · price</th>
+                            <t t-foreach="days" t-as="day" t-key="day.key">
+                                <th t-att-class="'text-end ' + (day.today ? 'today' : '')"><div class="o_kp_wd" t-esc="day.wd"/><t t-esc="day.label"/></th>
+                            </t>
+                            <th class="text-end">To buy now</th><th class="text-end">Value</th><th>Order by</th><th>Status</th>
+                        </tr></thead>
+                        <tbody t-if="state.tab === 'item'">
+                            <tr t-if="!itemRows.length"><td t-att-colspan="days.length + 7" class="text-muted p-3">Nothing matches these filters.</td></tr>
+                            <t t-foreach="itemRows" t-as="r" t-key="r.key"><t t-call="esglobal_ecs_delivery.ProcurementBoard.ItemRow"/></t>
+                        </tbody>
+                        <tbody t-elif="state.tab === 'vendor'">
+                            <tr t-if="!vendorGroups.length"><td t-att-colspan="days.length + 7" class="text-muted p-3">Nothing matches these filters.</td></tr>
+                            <t t-foreach="vendorGroups" t-as="g" t-key="g.key">
+                                <tr class="o_pb_group" t-on-click="() => this.toggle(g.s)">
+                                    <td class="o_pb_chk"><input type="checkbox" t-att-checked="isSel(g.s)"/></td>
+                                    <td t-att-colspan="days.length + 3"><i class="fa fa-truck me-1"/><b t-esc="g.name"/>
+                                        <span class="text-muted small"> · <t t-esc="g.s.items"/> item(s) · for <t t-esc="g.s.orders"/></span></td>
+                                    <td class="text-end fw-bold" t-esc="money(g.s.value || g.s.totalValue)"/>
+                                    <td t-esc="shortDate(g.s.orderBy)"/>
+                                    <td><span t-att-class="'o_pb_chip c-' + g.s.status" t-esc="g.s.label"/></td>
+                                </tr>
+                                <t t-foreach="g.items" t-as="r" t-key="g.key + r.key"><t t-call="esglobal_ecs_delivery.ProcurementBoard.ItemRow"/></t>
+                            </t>
+                        </tbody>
+                        <tbody t-else="">
+                            <tr t-if="!groupRows.length"><td t-att-colspan="days.length + 7" class="text-muted p-3">Nothing matches these filters.</td></tr>
+                            <t t-foreach="groupRows" t-as="g" t-key="g.key">
+                                <t t-set="r" t-value="g"/>
+                                <t t-call="esglobal_ecs_delivery.ProcurementBoard.ItemRow"/>
+                                <t t-foreach="g.subs" t-as="o" t-key="o.key">
+                                    <tr t-att-class="'o_pb_sub s-' + o.s.status + (isSel(o.s) ? ' sel' : '') + (o.s.ids.length ? '' : ' o_pb_locked')" t-on-click="() => this.toggle(o.s)">
+                                        <td class="o_pb_chk"><input type="checkbox" t-att-checked="isSel(o.s)"/></td>
+                                        <td class="ps-4"><i class="fa fa-level-up fa-rotate-90 me-2 text-muted"/><span t-esc="o.title"/>
+                                            <div class="small text-muted ps-4"><t t-esc="o.kind"/><t t-if="o.kitchen"> · <t t-esc="o.kitchen"/></t></div></td>
+                                        <td class="small text-muted" t-esc="o.s.vendors"/>
+                                        <t t-foreach="days" t-as="day" t-key="day.key">
+                                            <t t-set="c" t-value="o.cells[day.key]"/>
+                                            <td t-att-class="'text-end o_pb_q ' + (c ? 'q-' + c.k : '')"><t t-esc="c ? fmt(c.q) : ''"/></td>
+                                        </t>
+                                        <td class="text-end"><t t-esc="fmt(o.s.openQty) or '–'"/>
+                                            <div class="small text-muted" t-if="o.s.awaitingQty">+ <t t-esc="fmt(o.s.awaitingQty)"/> awaiting</div>
+                                            <div class="small text-muted" t-if="o.s.requestedQty">+ <t t-esc="fmt(o.s.requestedQty)"/> requested</div></td>
+                                        <td class="text-end" t-esc="money(o.s.value || o.s.totalValue)"/>
+                                        <td t-esc="shortDate(o.s.orderBy)"/>
+                                        <td><span t-att-class="'o_pb_chip c-' + o.s.status" t-esc="o.s.label"/>
+                                            <div class="small text-muted" t-if="o.s.docs" t-esc="o.s.docs"/></td>
+                                    </tr>
+                                </t>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="o_pb_cards" t-if="state.tab === 'order'">
+                    <div t-if="!orderCards.length" class="text-muted">Nothing matches these filters.</div>
+                    <t t-foreach="orderCards" t-as="c" t-key="c.key"><t t-call="esglobal_ecs_delivery.ProcurementBoard.Card"/></t>
+                </div>
+                <div class="o_pb_cards" t-if="state.tab === 'kitchen'">
+                    <div t-if="!kitchenCards.length" class="text-muted">Nothing matches these filters.</div>
+                    <t t-foreach="kitchenCards" t-as="c" t-key="c.key"><t t-call="esglobal_ecs_delivery.ProcurementBoard.Card"/></t>
+                </div>
+
+                <div class="o_pb_legend small" t-if="state.tab === 'item' or state.tab === 'group' or state.tab === 'vendor'"><span class="q-open">to buy now</span><span class="q-requested">requested / in purchase</span><span class="q-awaiting">awaiting planning (click a row to see why)</span></div>
+                <div class="o_pb_foot text-muted small">The same item needed by several orders or days is combined. A purchase request needs no vendor: vendors are chosen when the RFQs are created from it. Stock on hand and confirmed incoming goods are used first.</div>
+            </div>
+        </div>
+    </t>
+</templates>

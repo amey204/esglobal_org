@@ -1,0 +1,26 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_esg_kyc_document_type_user,esglobal.kyc.document.type.user,model_esglobal_kyc_document_type,esglobal_kyc.esg_kyc_user,1,0,0,0
+access_esg_kyc_document_type_manager,esglobal.kyc.document.type.manager,model_esglobal_kyc_document_type,esglobal_kyc.esg_kyc_manager,1,1,1,1
+access_esg_kyc_type_user,esglobal.kyc.type.user,model_esglobal_kyc_type,esglobal_kyc.esg_kyc_user,1,0,0,0
+access_esg_kyc_type_manager,esglobal.kyc.type.manager,model_esglobal_kyc_type,esglobal_kyc.esg_kyc_manager,1,1,1,1
+access_esg_kyc_requirement_user,esglobal.kyc.type.requirement.user,model_esglobal_kyc_type_requirement,esglobal_kyc.esg_kyc_user,1,0,0,0
+access_esg_kyc_requirement_manager,esglobal.kyc.type.requirement.manager,model_esglobal_kyc_type_requirement,esglobal_kyc.esg_kyc_manager,1,1,1,1
+access_esg_kyc_request_user,esglobal.kyc.request.user,model_esglobal_kyc_request,esglobal_kyc.esg_kyc_user,1,1,1,0
+access_esg_kyc_request_approver,esglobal.kyc.request.approver,model_esglobal_kyc_request,esglobal_kyc.esg_kyc_approver,1,1,1,0
+access_esg_kyc_request_manager,esglobal.kyc.request.manager,model_esglobal_kyc_request,esglobal_kyc.esg_kyc_manager,1,1,1,0
+access_esg_kyc_step_user,esglobal.kyc.approval.step.user,model_esglobal_kyc_approval_step,esglobal_kyc.esg_kyc_user,1,0,0,0
+access_esg_kyc_step_approver,esglobal.kyc.approval.step.approver,model_esglobal_kyc_approval_step,esglobal_kyc.esg_kyc_approver,1,1,0,0
+access_esg_kyc_step_manager,esglobal.kyc.approval.step.manager,model_esglobal_kyc_approval_step,esglobal_kyc.esg_kyc_manager,1,1,1,0
+access_esg_kyc_document_user,esglobal.kyc.document.user,model_esglobal_kyc_document,esglobal_kyc.esg_kyc_user,1,1,1,1
+access_esg_kyc_document_approver,esglobal.kyc.document.approver,model_esglobal_kyc_document,esglobal_kyc.esg_kyc_approver,1,1,1,1
+access_esg_kyc_document_manager,esglobal.kyc.document.manager,model_esglobal_kyc_document,esglobal_kyc.esg_kyc_manager,1,1,1,1
+access_esg_kyc_verify_user,esglobal.kyc.verify.user,model_esglobal_kyc_verify,base.group_user,1,1,1,1
+access_esg_kyc_submit_user,esglobal.kyc.submit.user,model_esglobal_kyc_submit,base.group_user,1,1,1,1
+access_esg_kyc_submit_line_user,esglobal.kyc.submit.line.user,model_esglobal_kyc_submit_line,base.group_user,1,1,1,1
+access_esg_kyc_decision_user,esglobal.kyc.decision.user,model_esglobal_kyc_decision,base.group_user,1,1,1,1
+
+access_esg_kyc_verify_candidate_user,esglobal.kyc.verify.candidate.user,model_esglobal_kyc_verify_candidate,base.group_user,1,1,1,1
+
+access_esg_gate1_decide_user,esg.gate1.decide.user,model_esg_gate1_decide,base.group_user,1,1,1,1
+access_esg_kyc_override_wizard_admin,KYC override wizard,model_esg_kyc_override_wizard,base.group_system,1,1,1,0
+access_esg_kyc_pending_wizard_user,KYC pending popup,model_esg_kyc_pending_wizard,sales_team.group_sale_salesman,1,1,1,0

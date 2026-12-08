@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <!-- Driver: only the trips (and their delivery notes) where they are the assigned driver; no production. -->
+  <record id="group_ecs_driver" model="res.groups">
+    <field name="name">Driver</field>
+    <field name="sequence">5</field>
+    <field name="privilege_id" ref="ecs_privilege"/>
+    <field name="implied_ids" eval="[(4, ref('group_ecs_user'))]"/>
+    <field name="comment">Sees only the trips assigned to them (through their employee record) and those trips' delivery notes.</field>
+  </record>
+
+  <!-- Kitchen users with Allowed Kitchens see only those kitchens; drivers see no production; managers see all. -->
+  <record id="rule_ecs_plan_kitchen_user" model="ir.rule">
+    <field name="name">Production plans: allowed kitchens</field>
+    <field name="model_id" ref="model_ecs_production_plan"/>
+    <field name="domain_force">[(0, '=', 1)] if user.has_group('esglobal_ecs_delivery.group_ecs_driver') else ([(1, '=', 1)] if not user.ecs_kitchen_ids else ['|', ('kitchen_id', '=', False), ('kitchen_id', 'in', user.ecs_kitchen_ids.ids)])</field>
+    <field name="groups" eval="[(4, ref('group_ecs_user'))]"/>
+  </record>
+  <record id="rule_ecs_plan_kitchen_manager" model="ir.rule">
+    <field name="name">Production plans: operations managers see all kitchens</field>
+    <field name="model_id" ref="model_ecs_production_plan"/>
+    <field name="domain_force">[(1, '=', 1)]</field>
+    <field name="groups" eval="[(4, ref('group_ecs_manager'))]"/>
+  </record>
+  <record id="rule_ecs_mandate_kitchen_user" model="ir.rule">
+    <field name="name">Mandates: allowed kitchens</field>
+    <field name="model_id" ref="model_ecs_mandate"/>
+    <field name="domain_force">[(0, '=', 1)] if user.has_group('esglobal_ecs_delivery.group_ecs_driver') else ([(1, '=', 1)] if not user.ecs_kitchen_ids else ['|', ('kitchen_id', '=', False), ('kitchen_id', 'in', user.ecs_kitchen_ids.ids)])</field>
+    <field name="groups" eval="[(4, ref('group_ecs_user'))]"/>
+  </record>
+  <record id="rule_ecs_mandate_kitchen_manager" model="ir.rule">
+    <field name="name">Mandates: operations managers see all kitchens</field>
+    <field name="model_id" ref="model_ecs_mandate"/>
+    <field name="domain_force">[(1, '=', 1)]</field>
+    <field name="groups" eval="[(4, ref('group_ecs_manager'))]"/>
+  </record>
+  <record id="rule_ecs_mo_kitchen_user" model="ir.rule">
+    <field name="name">Manufacturing orders: allowed kitchens</field>
+    <field name="model_id" ref="mrp.model_mrp_production"/>
+    <field name="domain_force">[(0, '=', 1)] if user.has_group('esglobal_ecs_delivery.group_ecs_driver') else ([(1, '=', 1)] if not user.ecs_kitchen_ids else ['|', ('ecs_kitchen_id', '=', False), ('ecs_kitchen_id', 'in', user.ecs_kitchen_ids.ids)])</field>
+    <field name="groups" eval="[(4, ref('group_ecs_user'))]"/>
+  </record>
+  <record id="rule_ecs_mo_kitchen_manager" model="ir.rule">
+    <field name="name">Manufacturing orders: operations managers see all kitchens</field>
+    <field name="model_id" ref="mrp.model_mrp_production"/>
+    <field name="domain_force">[(1, '=', 1)]</field>
+    <field name="groups" eval="[(4, ref('group_ecs_manager'))]"/>
+  </record>
+  <record id="rule_ecs_wastage_kitchen_user" model="ir.rule">
+    <field name="name">Production wastage: allowed kitchens</field>
+    <field name="model_id" ref="model_ecs_production_wastage"/>
+    <field name="domain_force">[(0, '=', 1)] if user.has_group('esglobal_ecs_delivery.group_ecs_driver') else ([(1, '=', 1)] if not user.ecs_kitchen_ids else ['|', ('kitchen_id', '=', False), ('kitchen_id', 'in', user.ecs_kitchen_ids.ids)])</field>
+    <field name="groups" eval="[(4, ref('group_ecs_user'))]"/>
+  </record>
+  <record id="rule_ecs_wastage_kitchen_manager" model="ir.rule">
+    <field name="name">Production wastage: operations managers see all kitchens</field>
+    <field name="model_id" ref="model_ecs_production_wastage"/>
+    <field name="domain_force">[(1, '=', 1)]</field>
+    <field name="groups" eval="[(4, ref('group_ecs_manager'))]"/>
+  </record>
+  <record id="rule_ecs_note_kitchen_user" model="ir.rule">
+    <field name="name">Delivery notes: allowed kitchens, drivers their own</field>
+    <field name="model_id" ref="model_ecs_delivery_note"/>
+    <field name="domain_force">[('driver_id.user_id', '=', user.id)] if user.has_group('esglobal_ecs_delivery.group_ecs_driver') else ([(1, '=', 1)] if not user.ecs_kitchen_ids else ['|', ('ecs_kitchen_id', '=', False), ('ecs_kitchen_id', 'in', user.ecs_kitchen_ids.ids)])</field>
+    <field name="groups" eval="[(4, ref('group_ecs_user'))]"/>
+  </record>
+  <record id="rule_ecs_note_kitchen_manager" model="ir.rule">
+    <field name="name">Delivery notes: operations managers see all kitchens</field>
+    <field name="model_id" ref="model_ecs_delivery_note"/>
+    <field name="domain_force">[(1, '=', 1)]</field>
+    <field name="groups" eval="[(4, ref('group_ecs_manager'))]"/>
+  </record>
+  <record id="rule_ecs_trip_kitchen_user" model="ir.rule">
+    <field name="name">Trips: allowed kitchens, drivers their own</field>
+    <field name="model_id" ref="esglobal_transport.model_ecs_trip"/>
+    <field name="domain_force">[('driver_id.user_id', '=', user.id)] if user.has_group('esglobal_ecs_delivery.group_ecs_driver') else ([(1, '=', 1)] if not user.ecs_kitchen_ids else ['|', ('kitchen_id', '=', False), ('kitchen_id', 'in', user.ecs_kitchen_ids.ids)])</field>
+    <field name="groups" eval="[(4, ref('group_ecs_user'))]"/>
+  </record>
+  <record id="rule_ecs_trip_kitchen_manager" model="ir.rule">
+    <field name="name">Trips: operations managers see all kitchens</field>
+    <field name="model_id" ref="esglobal_transport.model_ecs_trip"/>
+    <field name="domain_force">[(1, '=', 1)]</field>
+    <field name="groups" eval="[(4, ref('group_ecs_manager'))]"/>
+  </record>
+  <record id="rule_ecs_trip_stop_driver" model="ir.rule">
+    <field name="name">Trip stops: drivers see their own trips</field>
+    <field name="model_id" ref="esglobal_transport.model_ecs_trip_stop"/>
+    <field name="domain_force">[('trip_id.driver_id.user_id', '=', user.id)] if user.has_group('esglobal_ecs_delivery.group_ecs_driver') else [(1, '=', 1)]</field>
+    <field name="groups" eval="[(4, ref('group_ecs_user'))]"/>
+  </record>
+  <record id="rule_ecs_trip_stop_manager" model="ir.rule">
+    <field name="name">Trip stops: operations managers see all</field>
+    <field name="model_id" ref="esglobal_transport.model_ecs_trip_stop"/>
+    <field name="domain_force">[(1, '=', 1)]</field>
+    <field name="groups" eval="[(4, ref('group_ecs_manager'))]"/>
+  </record>
+</odoo>

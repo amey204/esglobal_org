@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+  <record id="esg_gate1_decide_form" model="ir.ui.view">
+    <field name="name">esg.gate1.decide.form</field>
+    <field name="model">esg.gate1.decide</field>
+    <field name="arch" type="xml">
+      <form string="Gate 1 Decision">
+        <field name="lead_ids" invisible="1"/>
+        <field name="lead_count" invisible="1"/>
+        <field name="from_convert" invisible="1"/>
+        <field name="needs_capacity" invisible="1"/>
+        <div class="alert alert-info" role="status" invisible="not from_convert">
+          Gate 1 is still open for this lead. Record the decision here: approving (or bypassing KYC) converts the lead to an opportunity at the Enquiry stage, with everything captured on the lead.
+        </div>
+        <div class="alert alert-info" role="status" invisible="lead_count &lt; 2">
+          Deciding <field name="lead_count" class="oe_inline" readonly="1"/> leads together. The same decision and reason apply to all of them.
+        </div>
+        <group>
+          <field name="decision" widget="radio"/>
+          <field name="reason" placeholder="Why is this being bypassed or rejected?"
+                 required="decision in ('bypass', 'reject')"
+                 invisible="decision == 'approve'"/>
+          <field name="confirm_capacity" invisible="not needs_capacity or decision == 'reject'"/>
+        </group>
+        <div class="text-muted" role="note" invisible="decision != 'bypass'">
+          The customer is not KYC verified. The lead may be converted, but KYC is still required before any sales order is confirmed.
+        </div>
+        <footer>
+          <button name="action_confirm" type="object" string="Record decision" class="btn-primary" invisible="from_convert"/>
+          <button name="action_confirm" type="object" string="Confirm and Convert" class="btn-primary" invisible="not from_convert"/>
+          <button string="Cancel" class="btn-secondary" special="cancel"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+
+  <!-- From the list's Actions menu, so a batch of leads can be decided at once. -->
+  <record id="esg_gate1_decide_action" model="ir.actions.act_window">
+    <field name="name">Gate 1 Decision</field>
+    <field name="res_model">esg.gate1.decide</field>
+    <field name="view_mode">form</field>
+    <field name="target">new</field>
+    <field name="binding_model_id" ref="crm.model_crm_lead"/>
+    <field name="binding_view_types">list</field>
+  </record>
+
+  <!-- And per row, because most decisions are made one lead at a time. -->
+  <record id="crm_lead_gate1_list_decide" model="ir.ui.view">
+    <field name="name">crm.lead.gate1.list.decide</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="esglobal_kyc.crm_lead_gate1_list"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='user_id']" position="after">
+        <button name="action_esg_gate1_decide_bypass" type="object"
+                string="Bypass KYC" class="btn-link"
+                invisible="esg_gate1_decided_on"
+                title="Approve this lead for conversion without KYC, with a reason"/>
+        <button name="action_esg_gate1_decide_reject" type="object"
+                string="Reject" class="btn-link text-danger"
+                invisible="esg_gate1_decided_on"
+                title="Reject this lead, with a reason"/>
+        <field name="esg_gate1_decided_on" column_invisible="1"/>
+      </xpath>
+    </field>
+  </record>
+
+</odoo>

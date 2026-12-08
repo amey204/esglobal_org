@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Mark a rate as held under an agreement, where the rate is maintained.
+         A contract is with a vendor for an item, so it belongs here rather
+         than on the product, where it would brand every vendor of that item
+         as contracted. -->
+    <record id="product_supplierinfo_form_esg" model="ir.ui.view">
+        <field name="name">product.supplierinfo.form.esg</field>
+        <field name="model">product.supplierinfo</field>
+        <field name="inherit_id" ref="product.product_supplierinfo_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='price']" position="after">
+                <field name="esg_is_contracted"/>
+                <field name="esg_contract_ref" invisible="not esg_is_contracted"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

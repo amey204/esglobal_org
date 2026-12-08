@@ -1,0 +1,73 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <record id="sale_order_revision_notebook" model="ir.ui.view">
+        <field name="name">sale.order.revision.notebook</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/header" position="inside">
+                <field name="esg_can_request_changes" invisible="1"/>
+                <field name="esg_can_log_revised_quotation" invisible="1"/>
+                <button name="action_esg_change_request" type="object" string="Request Changes" class="btn-primary" invisible="not esg_can_request_changes"/>
+                <button name="action_esg_revised_quotation" type="object" string="Revised Quotation" invisible="not esg_can_log_revised_quotation" title="Log what the customer asked for by phone/email - creates the next revision, same as a customer portal change request."/>
+            </xpath>
+            <xpath expr="//page[@name='order_lines']" position="after">
+                <page name="esg_revision_history" string="Revision History">
+                    <group>
+                        <group>
+                            <field name="esg_revision_label"/>
+                            <field name="esg_revision_root_id"/>
+                            <field name="esg_revision_superseded"/>
+                        </group>
+                        <group>
+                            <field name="esg_revision_created_on"/>
+                            <field name="esg_revision_created_by"/>
+                            <field name="esg_revision_reason"/>
+                            <field name="esg_revision_cycles_label" string="Approval Cycles"/>
+                        </group>
+                    </group>
+                    <p class="text-muted">A customer-portal change request creates the next draft revision for editing and fresh approval; the requested-from revision is kept, read-only, as what was actually reviewed. An internal Reject or the approver's "Request Changes" instead keeps the SAME revision - the salesperson edits and resubmits it, and each resubmit counts as another approval cycle (shown above and in the list below), rather than a new revision number. Previous revisions remain available below.</p>
+                    <field name="esg_revision_ids" readonly="1">
+                        <list create="0" edit="0" delete="0" default_order="esg_revision_number,id">
+                            <field name="esg_revision_label"/>
+                            <field name="name"/>
+                            <field name="create_date" string="Date"/>
+                            <field name="esg_revision_created_by"/>
+                            <field name="state"/>
+                            <field name="esg_revision_approval_status"/>
+                            <field name="esg_revision_approved_by"/>
+                            <field name="esg_revision_cycles_label" string="Approval Cycles"/>
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="amount_untaxed" string="Untaxed Value"/>
+                            <field name="amount_total"/>
+                            <field name="esg_revision_reason"/>
+                            <field name="esg_revision_superseded"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="esg_sale_change_request_form" model="ir.ui.view">
+        <field name="name">esg.sale.change.request.form</field>
+        <field name="model">esg.sale.change.request</field>
+        <field name="arch" type="xml">
+            <form string="Change Request">
+                <field name="order_can_request_changes" invisible="1"/>
+                <group>
+                    <field name="order_id"/>
+                    <field name="reason" placeholder="Describe the requested changes and why they are needed..."/>
+                </group>
+                <div class="text-muted mb-2" style="font-size: 12px">
+                    <strong>Revised Quotation</strong> creates the next revision (same as a customer portal change request) - use it for what the CUSTOMER asked for.
+                    <span invisible="not order_can_request_changes"><br/><strong>Request Changes</strong> keeps this SAME revision - use it for your own internal correction while this quotation is pending your approval.</span>
+                </div>
+                <footer>
+                    <button name="action_request_changes" string="Request Changes (Same Revision)" type="object" class="btn-secondary" invisible="not order_can_request_changes"/>
+                    <button name="action_create_revision" string="Revised Quotation (New Revision)" type="object" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,444 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+
+    <record id="crm_lead_view_form_custom_crm_sales" model="ir.ui.view">
+        <field name="name">crm.lead.form.custom.crm.sales</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+
+            <xpath expr="//form" position="inside"><field name="esg_assignment_approved" invisible="1"/></xpath>
+            <!-- An opportunity's status bar offers only opportunity stages; going
+                 back to Lead or Qualification is a reversal, not a stage move. -->
+            <xpath expr="//form" position="inside"><field name="esg_allowed_stage_ids" invisible="1"/></xpath>
+            <xpath expr="//header/field[@name='stage_id']" position="attributes">
+                <attribute name="domain">[('id', 'in', esg_allowed_stage_ids)]</attribute>
+            </xpath>
+            <!-- Expected Start Date: immediately before date_deadline (Expected Closing) -->
+            <xpath expr="//label[@for='date_deadline']" position="before">
+                <field name="esg_user_id_approval_locked" invisible="1"/>
+            </xpath>
+
+            <xpath expr="(//field[@name='user_id'])[1]" position="attributes">
+                <attribute name="string">Assigned To</attribute>
+                <attribute name="domain">[('share', '=', False), ('company_ids', 'in', [context.get('allowed_company_ids', [False])[0]])]</attribute>
+                <attribute name="readonly">esg_user_id_approval_locked</attribute>
+            </xpath>
+
+
+            <xpath expr="(//field[@name='user_id'])[2]" position="attributes">
+                <attribute name="string">Assigned To</attribute>
+                <attribute name="domain">[('share', '=', False), ('company_ids', 'in', [context.get('allowed_company_ids', [False])[0]])]</attribute>
+                <attribute name="readonly">esg_user_id_approval_locked</attribute>
+            </xpath>
+
+            <!-- Lead Capture mirrors the artifact and keeps the same stored
+                 fields available before and after lead conversion. -->
+            <xpath expr="//page[@name='lead']" position="after">
+                <page name="lead_capture" string="Lead capture">
+                    <div class="text-muted mb-3">Recorded when the lead is created (step 1). These business requirements carry through to the opportunity and handover.</div>
+                    <group name="lead_capture_details" col="2">
+                        <group name="lead_capture_service_site">
+                            <field name="esg_service_line" invisible="1"/>
+                            <field name="esg_service_line_code" invisible="1"/>
+                            <field name="esg_service_type_id" string="Service Required" invisible="type == 'opportunity'" domain="[('service_line.company_ids', 'in', company_id)]" options="{'no_create': True}" help="Select the specific service requested by the customer. Only services its Service Line is allocated to this company are offered. Its Service Line is set automatically; refine it on the Enquiry page once converted to an opportunity."/>
+                            <field name="site_location" string="Site" placeholder="Enter the service site or location"/>
+                            <field name="emirate" string="Emirate"/>
+                            <field name="expected_start_date" string="Required Start" invisible="type == 'opportunity'"/>
+                            <label for="duration" string="Duration" invisible="type == 'opportunity'"/>
+                            <div class="o_row" invisible="type == 'opportunity'"><field name="duration" class="oe_inline"/><field name="duration_unit" nolabel="1" class="oe_inline"/></div>
+                        </group>
+                        <group name="lead_capture_logistics">
+                            <field name="working_hours_shift" string="Shift" placeholder="e.g. 10 h day shift"/>
+                            <field name="accommodation_responsibility" string="Accommodation"/>
+                            <field name="transport_responsibility" string="Transport"/>
+                            <field name="other_requirements" string="Other Requirements" placeholder="Enter additional customer, site or compliance requirements"/>
+                        </group>
+                    </group>
+                    <group name="lead_capture_additional_logistics" string="Additional Logistics &amp; Access" col="2">
+                        <group>
+                            <field name="food_responsibility" string="Food Responsibility"/>
+                        </group>
+                        <group>
+                            <field name="pass_requirements" string="Pass Requirements" placeholder="e.g. Site Access Pass, Airport Pass, Free Zone Pass, Security Pass, Client ID, Not Required"/>
+                        </group>
+                    </group>
+                    <separator string="MANPOWER / POSITION REQUIREMENT" invisible="esg_service_line_code != 'manpower'"/>
+                    <field name="manpower_requirement_ids" nolabel="1" class="w-100 o_esg_lead_capture_manpower" invisible="type == 'opportunity' or esg_service_line_code != 'manpower'">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle" column_invisible="1"/>
+                            <field name="line_type" string="Line type"/>
+                            <field name="product_id" string="Bundle / Item" context="{'default_type': 'service'}"/>
+                            <field name="description" string="Description"/>
+                            <field name="product_category_id" string="Category"/>
+                            <field name="manpower_category" optional="hide"/>
+                            <field name="quantity" string="Personnel / Qty"/>
+                            <field name="product_uom_id" string="Unit of measure"/>
+                            <field name="hours_per_day" string="Hours/day"/>
+                            <field name="rate_per_uom" string="Rate / UoM (AED)" readonly="1"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="minimum_billable_hours" optional="hide"/>
+                            <field name="billing_basis" optional="hide"/>
+                            <field name="qualification" optional="hide"/>
+                            <field name="experience_years" optional="hide"/>
+                            <field name="certifications" optional="hide"/>
+                            <field name="remarks" optional="hide"/>
+                        </list>
+                        <form string="Manpower Requirement">
+                            <group>
+                                <group string="Trade &amp; Personnel">
+                                    <field name="line_type"/>
+                                    <field name="product_id" context="{'default_type': 'service'}"/>
+                                    <field name="manpower_category"/>
+                                    <field name="product_category_id"/>
+                                    <field name="quantity" string="Personnel"/>
+                                    <field name="description"/>
+                                </group>
+                                <group string="Schedule &amp; Billing">
+                                    <field name="product_uom_id"/>
+                                    <field name="hours_per_day"/>
+                                    <field name="minimum_billable_hours"/>
+                                    <field name="billing_basis"/>
+                                    <field name="rate_per_uom" readonly="1"/>
+                                    <field name="currency_id" invisible="1"/>
+                                </group>
+                            </group>
+                            <group string="Qualifications &amp; Notes">
+                                <field name="qualification"/>
+                                <field name="experience_years"/>
+                                <field name="certifications"/>
+                                <field name="remarks"/>
+                            </group>
+                        </form>
+                    </field>
+                    <div class="text-muted mt-2" invisible="type == 'opportunity'">Requirement lines are retained when the lead is converted and copied to the quotation when it is created.
+                    </div>
+                </page>
+            </xpath>
+
+            <xpath expr="//group[@name='opportunity_partner']" position="inside">
+                <field name="contact_name" string="Contact Person"/>
+            </xpath>
+            <xpath expr="//page[@name='internal_notes']" position="before">
+                <page name="esg_manpower" string="Service Required" invisible="type != 'opportunity'">
+                    <group>
+                        <field name="total_personnel"/>
+                    </group>
+                    <field name="manpower_requirement_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="line_type" string="Line Type"/>
+                            <field name="product_id" string="Product (trade)" context="{'default_type': 'service'}"/>
+                            <field name="description" string="Description"/>
+                            <field name="product_category_id" string="Product category"/>
+                            <field name="quantity" string="Personnel"/>
+                            <field name="product_uom_id" string="Unit of measure"/>
+                            <field name="hours_per_day" string="Hours/day"/>
+                            <field name="rate_per_uom" string="Catalog Rate" readonly="1" optional="hide"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <!-- The one costing column the service-requirements view
+                                 does not add. A standalone item has no components, so
+                                 BOM cost is zero for it; unit_cost is the figure that
+                                 means the same thing for both kinds and so is the one
+                                 a standalone line's margin can be built from. -->
+                            <field name="esg_unit_cost" string="Cost / UoM" readonly="line_type == 'bundle'"
+                                   help="Bundle: maintained by its BOQ components. Standalone: type it here."/>
+                            <field name="manpower_category" optional="hide"/>
+                            <field name="minimum_billable_hours" optional="hide"/>
+                            <field name="billing_basis" optional="hide"/>
+                            <field name="qualification" optional="hide"/>
+                            <field name="experience_years" optional="hide"/>
+                            <field name="certifications" optional="hide"/>
+                            <field name="remarks" optional="hide"/>
+                        </list>
+                        <form string="Manpower Requirement">
+                            <group>
+                                <group string="Trade &amp; Personnel">
+                                    <field name="line_type"/>
+                                    <field name="product_id" context="{'default_type': 'service'}"/>
+                                    <field name="manpower_category"/>
+                                    <field name="product_category_id"/>
+                                    <field name="quantity" string="Personnel"/>
+                                    <field name="description"/>
+                                </group>
+                                <group string="Schedule &amp; Billing">
+                                    <field name="product_uom_id"/>
+                                    <field name="hours_per_day"/>
+                                    <field name="minimum_billable_hours"/>
+                                    <field name="billing_basis"/>
+                                    <field name="rate_per_uom" readonly="1"/>
+                                    <field name="currency_id" invisible="1"/>
+                                </group>
+                            </group>
+                            <group string="Qualifications &amp; Notes">
+                                <field name="qualification"/>
+                                <field name="experience_years"/>
+                                <field name="certifications"/>
+                                <field name="remarks"/>
+                            </group>
+                        </form>
+                    </field>
+                    <div class="text-muted mt-2">Requirement lines are copied onto the quotation when it is created.
+                    </div>
+                </page>
+                <page name="esg_schedule" string="Site &amp; Schedule" invisible="type != 'opportunity'">
+                    <group>
+                        <group>
+                            <field name="duration_extendable"/>
+                        </group>
+                        <group>
+                            <field name="working_days_per_month"/>
+                            <field name="working_days_confirmed"/>
+                            <field name="ramadan_worked_hours"/>
+                            <field name="ramadan_billed_hours"/>
+                        </group>
+                    </group>
+                </page>
+                <page name="esg_logistics" string="Logistics &amp; Handover" invisible="type != 'opportunity'">
+                    <group>
+                        <group>
+                            <field name="documents_certifications"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+
+            <!-- Company / Trade Licence information: immediately before the existing Website
+                 field. crm.crm_lead_view_form has two visible website fields in mutually
+                 exclusive sections, so both are targeted with precise selectors:
+                 - group 'lead_partner' (Lead mode)
+                 - Contacts page > Contact Information (Opportunity mode) -->
+            <xpath expr="//group[@name='lead_partner']/field[@name='website']" position="before">
+                <field name="tax_id_trn"/>
+                <field name="licensing_authority"/>
+                <field name="trade_licence_no"/>
+            </xpath>
+            <xpath expr="//page[@name='lead']//field[@name='website']" position="before">
+                <field name="tax_id_trn"/>
+                <field name="licensing_authority"/>
+                <field name="trade_licence_no"/>
+            </xpath>
+
+            <!-- Capacity and decision-maker details stay with the lead's main CRM data. -->
+            <xpath expr="//sheet/group[.//field[@name='team_id'] and .//field[@name='tag_ids']]" position="after">
+                <group name="esg_capacity_details">
+                    <field name="capacity_available"/>
+                    <field name="decision_maker"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Show Capacity Available in the lead list. Keep Odoo's native list
+         editing and Create behavior unchanged. -->
+    <record id="crm_lead_view_list_capacity_available" model="ir.ui.view">
+        <field name="name">crm.lead.list.capacity.available</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_tree_view_leads"/>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[@name='name']" position="after">
+                <field name="capacity_available" string="Capacity Available"
+                       widget="boolean_toggle" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Align the lead header with the approved two-column artifact layout.
+         Opportunities retain Odoo's standard header and contact layout. -->
+    <record id="crm_lead_view_form_artifact_top_layout" model="ir.ui.view">
+        <field name="name">crm.lead.form.artifact.top.layout</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">80</field>
+        <field name="arch" type="xml">
+            <!-- Replace the several lead-only columns with a balanced pair. -->
+            <xpath expr="/form/sheet/group/group[@name='lead_partner']" position="attributes">
+                <attribute name="invisible">type == 'opportunity'</attribute>
+            </xpath>
+            <xpath expr="/form/sheet/group/group[@name='lead_info']" position="attributes">
+                <attribute name="invisible">type == 'opportunity'</attribute>
+            </xpath>
+            <xpath expr="/form/sheet/group/group[not(@name) and field[@name='team_id'] and field[@name='user_id']]" position="attributes">
+                <attribute name="invisible">type == 'lead'</attribute>
+            </xpath>
+            <xpath expr="/form/sheet/group/group[@name='lead_priority']" position="attributes">
+                <attribute name="invisible">type == 'opportunity'</attribute>
+            </xpath>
+            <xpath expr="//group[@name='esg_capacity_details']" position="attributes">
+                <attribute name="invisible">type == 'lead'</attribute>
+            </xpath>
+
+            <xpath expr="//group[@name='lead_partner']/field[@name='partner_id']" position="attributes">
+                <attribute name="string">Customer</attribute>
+            </xpath>
+            <!-- A lead needs one identifier and nothing else: either a contact name
+                 or a company name. A cold enquiry arrives by phone or a port visit
+                 with nothing else known, and demanding more only teaches salespeople
+                 to type 'test' into the gaps. Each of the pair is required only while
+                 the other is empty, so either one alone saves. -->
+            <!-- email_from, partner_name and contact_name each appear more than once in
+                 this form (the lead block and the opportunity block). Odoo merges
+                 duplicate nodes of one field into a single active-field entry, so
+                 conflicting modifiers do not stay in their own branch: setting the
+                 lead node to required="0" while the opportunity node said required="1"
+                 left Email mandatory on leads anyway. Every node of a field therefore
+                 carries the SAME expression, written in terms of 'type'. -->
+            <xpath expr="//group[@name='lead_info']//field[@name='contact_name']" position="attributes">
+                <attribute name="string">Contact</attribute>
+                <attribute name="required">type == 'lead' and not partner_name</attribute>
+            </xpath>
+            <xpath expr="//group[@name='lead_partner']/field[@name='partner_name']" position="attributes">
+                <attribute name="string">Company Name</attribute>
+                <attribute name="required">type == 'lead' and not contact_name</attribute>
+            </xpath>
+            <xpath expr="//page[@name='lead']//field[@name='partner_name']" position="attributes">
+                <attribute name="required">type == 'lead' and not contact_name</attribute>
+            </xpath>
+            <!-- Not asked for on a lead; still required on the opportunity, which is
+                 where the quotation and its portal link have to be sent. -->
+            <xpath expr="//group[@name='lead_info']//field[@name='email_from']" position="attributes">
+                <attribute name="required">type == 'opportunity'</attribute>
+            </xpath>
+            <xpath expr="//group[@name='opportunity_partner']//field[@name='email_from']" position="attributes">
+                <attribute name="required">type == 'opportunity'</attribute>
+            </xpath>
+            <xpath expr="//group[not(@name) and field[@name='team_id'] and field[@name='user_id']]/field[@name='user_id']" position="attributes">
+                <attribute name="string">Salesperson</attribute>
+            </xpath>
+
+            <xpath expr="/form/sheet/group[.//field[@name='partner_id'] and .//field[@name='tag_ids']]" position="after">
+                <group name="esg_lead_artifact_top" invisible="type != 'lead'" col="2">
+                    <group name="esg_lead_artifact_contact"/>
+                    <group name="esg_lead_artifact_sales">
+                        <field name="company_currency" invisible="1"/>
+                        <field name="expected_revenue" widget="monetary" options="{'currency_field': 'company_currency'}"/>
+                    </group>
+                </group>
+                <div name="esg_lead_artifact_details_separator" class="border-top mt-2 pt-2" invisible="type != 'lead'"/>
+                <group name="esg_lead_artifact_details" invisible="type != 'lead'" col="2">
+                    <group name="esg_lead_artifact_legal"/>
+                    <group name="esg_lead_artifact_capacity">
+                        <field name="capacity_available"/>
+                        <field name="decision_maker"/>
+                    </group>
+                </group>
+            </xpath>
+
+            <!-- Keep address, language and contact-function fields available on leads in Extra Info. -->
+            <xpath expr="//page[@name='extra']" position="inside">
+                <group name="esg_lead_contact_details" string="Address and Contact Details" invisible="type != 'lead'">
+                </group>
+            </xpath>
+
+            <!-- Lead Extra Info: artifact-style Marketing and Ownership columns.
+                 Existing Odoo attribution and ownership fields are moved, never duplicated. -->
+            <xpath expr="//page[@name='extra']/group" position="before">
+                <group name="esg_lead_extra_business" col="2">
+                    <group name="esg_lead_marketing_slot" string="Marketing"/>
+                    <group name="esg_lead_ownership" string="Ownership"/>
+                </group>
+            </xpath>
+            <xpath expr="//group[@name='esg_lead_marketing_slot']" position="replace">
+                <xpath expr="//group[@name='categorization']" position="move"/>
+            </xpath>
+            <xpath expr="//group[@name='categorization']/field[@name='campaign_id']" position="before">
+                <xpath expr="//group[@name='categorization']/field[@name='source_id']" position="move"/>
+            </xpath>
+            <xpath expr="//group[@name='categorization']/field[@name='campaign_id']" position="before">
+                <xpath expr="//group[@name='categorization']/field[@name='medium_id']" position="move"/>
+            </xpath>
+            <xpath expr="//group[@name='categorization']/field[@name='source_id']" position="before">
+                <field name="esg_enquiry_type"/>
+            </xpath>
+            <xpath expr="//group[@name='esg_lead_ownership']" position="inside">
+                <xpath expr="//group[@name='categorization']/field[@name='company_id']" position="move"/>
+                <xpath expr="//group[not(@name) and field[@name='team_id']]/field[@name='team_id']" position="move"/>
+                <field name="esg_team_leader_id" readonly="1"/>
+                <field name="esg_response_due" readonly="1"/>
+            </xpath>
+
+            <!-- Move nodes with Odoo's supported position=move syntax so their
+                 existing widgets, contexts and blacklist warnings are retained. -->
+            <xpath expr="//group[@name='esg_lead_artifact_contact']" position="inside">
+                <xpath expr="//group[@name='lead_partner']/field[@name='is_partner_visible']" position="move"/>
+                <xpath expr="//group[@name='lead_partner']/field[@name='partner_id']" position="move"/>
+                <xpath expr="//group[@name='lead_info']/label[@for='contact_name']" position="move"/>
+                <xpath expr="//group[@name='lead_info']/div[field[@name='contact_name']]" position="move"/>
+                <xpath expr="//group[@name='lead_partner']/field[@name='partner_name']" position="move"/>
+                <xpath expr="//group[@name='lead_info']/field[@name='is_blacklisted']" position="move"/>
+                <xpath expr="//group[@name='lead_info']/field[@name='phone_blacklisted']" position="move"/>
+                <xpath expr="//group[@name='lead_info']/field[@name='email_state']" position="move"/>
+                <xpath expr="//group[@name='lead_info']/field[@name='phone_state']" position="move"/>
+                <xpath expr="//group[@name='lead_info']/field[@name='partner_email_update']" position="move"/>
+                <xpath expr="//group[@name='lead_info']/field[@name='partner_phone_update']" position="move"/>
+                <xpath expr="//group[@name='lead_info']/label[@for='email_from_group_lead_info']" position="move"/>
+                <xpath expr="//group[@name='lead_info']/div[field[@name='email_from']]" position="move"/>
+                <xpath expr="//group[@name='lead_info']/label[@for='phone_group_lead_info']" position="move"/>
+                <xpath expr="//group[@name='lead_info']/div[hasclass('o_row', 'o_row_readonly') and field[@name='phone']]" position="move"/>
+                <xpath expr="//group[@name='lead_partner']/field[@name='website']" position="move"/>
+            </xpath>
+            <xpath expr="//group[@name='esg_lead_artifact_sales']/field[@name='company_currency']" position="before">
+                <xpath expr="//group[not(@name) and @invisible=&quot;type == 'lead'&quot;]/field[@name='user_id']" position="move"/>
+            </xpath>
+            <xpath expr="//group[@name='esg_lead_artifact_sales']" position="inside">
+                <xpath expr="//group[@name='lead_priority']/field[@name='priority']" position="move"/>
+                <xpath expr="//group[@name='lead_priority']/field[@name='tag_ids']" position="move"/>
+            </xpath>
+            <xpath expr="//group[@name='esg_lead_artifact_legal']" position="inside">
+                <xpath expr="//group[@name='lead_partner']/field[@name='tax_id_trn']" position="move"/>
+                <xpath expr="//group[@name='lead_partner']/field[@name='licensing_authority']" position="move"/>
+                <xpath expr="//group[@name='lead_partner']/field[@name='trade_licence_no']" position="move"/>
+            </xpath>
+            <xpath expr="//group[@name='esg_lead_contact_details']" position="inside">
+                <xpath expr="//group[@name='lead_partner']/label[@for='street']" position="move"/>
+                <xpath expr="//group[@name='lead_partner']/div[hasclass('o_address_format')]" position="move"/>
+                <xpath expr="//group[@name='lead_partner']/field[@name='lang_active_count']" position="move"/>
+                <xpath expr="//group[@name='lead_partner']/field[@name='lang_code']" position="move"/>
+                <xpath expr="//group[@name='lead_partner']/field[@name='lang_id']" position="move"/>
+                <xpath expr="//group[@name='lead_info']/field[@name='email_cc']" position="move"/>
+                <xpath expr="//group[@name='lead_info']/field[@name='function']" position="move"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Opportunity header, as the prototype lays it out: customer facts down
+         the left, the sales view down the right (oppLeft partner/email/phone,
+         oppRight user/closing/tags/priority). Capacity and Decision Maker join
+         the right rather than trailing under the customer block.
+
+         This runs at priority 200, after every other view that touches this
+         form. Two earlier attempts put it in a view that applies early, when
+         these groups are still being rearranged: the anchors matched nothing
+         and the registry failed to load. The expressions below were checked
+         against the running server before being committed. -->
+    <record id="crm_lead_view_form_opportunity_header" model="ir.ui.view">
+        <field name="name">crm.lead.form.opportunity.header</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">200</field>
+        <field name="arch" type="xml">
+            <xpath expr="//label[@for='date_deadline']" position="before">
+                <xpath expr="//group[not(@name) and field[@name='user_id']]/field[@name='user_id']" position="move"/>
+            </xpath>
+            <xpath expr="//group[not(@name) and field[@name='tag_ids']]/field[@name='tag_ids']" position="after">
+                <xpath expr="//group[@name='esg_capacity_details']/field[@name='capacity_available']" position="move"/>
+                <xpath expr="//group[@name='esg_capacity_details']/field[@name='decision_maker']" position="move"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="crm_lead_quotation_history_button" model="ir.ui.view">
+        <field name="name">crm.lead.quotation.history.button</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="sale_crm.crm_case_form_view_oppor"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_view_sale_quotation']" position="attributes">
+                <attribute name="title">Draft, sent, confirmed, and cancelled quotations for this opportunity</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_view_sale_quotation']/field[@name='quotation_count']" position="attributes">
+                <attribute name="string">Quotation History</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

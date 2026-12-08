@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_account_form_inherit_e_promise_code" model="ir.ui.view">
+        <field name="name">account.account.form.inherit.e.promise.code</field>
+        <field name="model">account.account</field>
+        <field name="inherit_id" ref="account.view_account_form"/>
+        <field name="arch" type="xml">
+            <field name="tag_ids" position="after">
+                <field name="e_promise_code"/>
+                <field name="cost_center_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                <field name="esg_mandatory_partner"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_account_list_inherit_e_promise_code" model="ir.ui.view">
+        <field name="name">account.account.list.inherit.e.promise.code</field>
+        <field name="model">account.account</field>
+        <field name="inherit_id" ref="account.view_account_list"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="e_promise_code" optional="show"/>
+                <field name="esg_mandatory_partner" optional="hide" widget="boolean_toggle"/>
+            </field>
+        </field>
+    </record>
+</odoo>

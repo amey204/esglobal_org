@@ -1,0 +1,19 @@
+.o_ecs_menu_grid {
+    font-size: 13px;
+    th, td { vertical-align: top; min-width: 110px; }
+    thead th { background: var(--gray-100, #F2F4F2); }
+    td.o_ecs_gap { background: #FEF3F2; color: #B42318; font-style: italic; }
+}
+.o_ecs_week_heads table td, .o_ecs_week_heads table th { white-space: nowrap; }
+
+/* Week plan workspace */
+.o_ecs_ws_card { background: #fbfaf7; border: 1px solid #e6e1d6; border-radius: 12px; padding: 14px 16px; }
+.o_ecs_ws_h { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #a3412f; font-weight: 700; margin-bottom: 8px; }
+.o_ecs_ws_steps { display: flex; flex-direction: column; gap: 6px; }
+.o_ecs_ws_step { display: flex; align-items: center; gap: 12px; padding: 8px 10px; background: #fff; border: 1px solid #eee9df; border-radius: 10px; }
+.o_ecs_ws_num { width: 24px; height: 24px; border-radius: 50%; background: #2f3d33; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
+.o_ecs_ws_icon { color: #6b7b6f; width: 18px; text-align: center; }
+.o_ecs_ws_body { flex: 1; min-width: 0; }
+.o_ecs_ws_title { font-weight: 700; color: #2b2f2c; }
+.o_ecs_ws_text { color: #6b6f6c; font-size: 13px; }
+.o_ecs_ws_table th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #6b6f6c; font-weight: 600; background: #f6f4ef; }

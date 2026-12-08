@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecs_order_planning_dish_form" model="ir.ui.view">
+        <field name="name">ecs.order.planning.dish.form</field>
+        <field name="model">ecs.order.planning.dish</field>
+        <field name="arch" type="xml">
+            <form string="Recipe">
+                <field name="state" invisible="1"/>
+                <field name="planning_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                    <h3 class="m-0"><field name="dish_product_id" readonly="1"/></h3>
+                    <button name="action_open_bom" type="object" icon="fa-external-link" string="Open recipe (BOM)"
+                            class="btn-link" invisible="not bom_id"/>
+                    <field name="bom_id" invisible="1"/>
+                    <span class="text-muted">Cost <field name="cost" class="oe_inline" readonly="1"/> per <field name="basis" class="oe_inline" readonly="1"/></span>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2 p-2 rounded" style="background:#f6f4ef"
+                     invisible="state not in ('new', 'planning')">
+                    <span class="fw-bold">Scale every ingredient to</span>
+                    <field name="scale_pct" class="oe_inline" style="width: 80px"/> <span>% of the recipe</span>
+                    <button name="action_apply_scale" type="object" string="Apply" class="btn-primary btn-sm"/>
+                    <button name="action_reset_recipe" type="object" string="Back to recipe" class="btn-secondary btn-sm"/>
+                </div>
+                <field name="line_ids" nolabel="1" readonly="state not in ('new', 'planning')"
+                       context="{'default_planning_id': planning_id, 'default_dish_product_id': dish_product_id}">
+                    <list editable="bottom" decoration-muted="change == 'removed'" decoration-info="change == 'added'"
+                          decoration-warning="change == 'changed'">
+                        <field name="product_id" options="{'no_create': True}"/>
+                        <field name="std_qty"/>
+                        <field name="qty"/>
+                        <field name="uom_id"/>
+                        <field name="removed" widget="boolean_toggle"/>
+                        <field name="change" widget="badge" decoration-info="change == 'added'"
+                               decoration-warning="change == 'changed'" decoration-danger="change == 'removed'"/>
+                        <field name="note"/>
+                        <field name="planning_id" column_invisible="1"/>
+                        <field name="dish_product_id" column_invisible="1"/>
+                    </list>
+                </field>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ecs_order_planning_form_dish_rows" model="ir.ui.view">
+        <field name="name">ecs.order.planning.form.dish.rows</field>
+        <field name="model">ecs.order.planning</field>
+        <field name="inherit_id" ref="view_ecs_order_planning_form_month"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='recipe_line_ids']" position="replace">
+                <field name="dish_row_ids" context="{'form_view_ref': 'esglobal_ecs_delivery.view_ecs_order_planning_dish_form'}">
+                    <list create="0" delete="0" decoration-warning="changes &gt; 0">
+                        <field name="dish_product_id"/>
+                        <field name="ingredient_ids" widget="many2many_tags" string="Ingredients"/>
+                        <field name="ingredient_count" optional="hide"/>
+                        <field name="cost" string="Cost / head"/>
+                        <field name="currency_id" column_invisible="1"/>
+                        <field name="changes" widget="badge" decoration-warning="changes &gt; 0"/>
+                        <field name="bom_id" column_invisible="1"/>
+                        <button name="action_open_bom" type="object" icon="fa-external-link" title="Open recipe (BOM)"
+                                invisible="not bom_id"/>
+                    </list>
+                </field>
+            </xpath>
+        </field>
+    </record>
+
+    <function model="ecs.order.planning" name="_ecs_sync_all_dish_rows"/>
+</odoo>

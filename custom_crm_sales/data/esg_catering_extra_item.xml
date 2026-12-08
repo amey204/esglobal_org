@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="extra_item_juice" model="esg.catering.extra.item">
+            <field name="name">Fresh juice</field>
+            <field name="sequence">10</field>
+            <field name="meal">lunch</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="extra_item_buttermilk" model="esg.catering.extra.item">
+            <field name="name">Buttermilk</field>
+            <field name="sequence">20</field>
+            <field name="meal">lunch</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="extra_item_laban" model="esg.catering.extra.item">
+            <field name="name">Laban</field>
+            <field name="sequence">30</field>
+            <field name="meal">lunch</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="extra_item_fruit" model="esg.catering.extra.item">
+            <field name="name">Fresh fruit</field>
+            <field name="sequence">40</field>
+            <field name="meal">lunch</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="extra_item_tea" model="esg.catering.extra.item">
+            <field name="name">Tea / coffee</field>
+            <field name="sequence">50</field>
+            <field name="meal">snack</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="extra_item_water" model="esg.catering.extra.item">
+            <field name="name">Bottled water</field>
+            <field name="sequence">60</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="extra_item_dessert" model="esg.catering.extra.item">
+            <field name="name">Extra dessert</field>
+            <field name="sequence">70</field>
+            <field name="meal">dinner</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="extra_item_dates" model="esg.catering.extra.item">
+            <field name="name">Ramadan dates and water</field>
+            <field name="sequence">80</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>

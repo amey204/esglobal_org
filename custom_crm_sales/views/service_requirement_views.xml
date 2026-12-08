@@ -1,0 +1,194 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+ <record id="crm_service_requirements_form" model="ir.ui.view">
+  <field name="name">crm.lead.service.requirements</field><field name="model">crm.lead</field><field name="inherit_id" ref="crm.crm_lead_view_form"/><field name="priority">120</field>
+  <field name="arch" type="xml">
+   <!-- One tab for the whole enquiry: what is required, and what it costs.
+        The page stays visible for every opportunity; the manpower lines and the
+        scope lines each hide themselves according to the service line, which is
+        the split that used to be done with two separate tabs. -->
+   <xpath expr="//page[@name='esg_manpower']" position="attributes">
+    <attribute name="string">Service Required &amp; BOQ</attribute>
+    <attribute name="invisible">type != 'opportunity'</attribute>
+   </xpath>
+   <xpath expr="//page[@name='esg_manpower']/group" position="attributes">
+    <attribute name="invisible">esg_service_line_code != 'manpower'</attribute>
+   </xpath>
+   <xpath expr="//page[@name='esg_manpower']/field[@name='manpower_requirement_ids']" position="attributes">
+    <attribute name="invisible">esg_service_line_code != 'manpower'</attribute>
+   </xpath>
+
+   <!-- The trade line carries its own costing and its own way into the BOQ.
+        Everything below the old summary lived on the esg.boq.line form already,
+        so the row opens that form rather than repeating it on the page. The
+        button sits early in the row because the chatter panel trims the right
+        edge of a wide list first. -->
+   <xpath expr="//page[@name='esg_manpower']/field[@name='manpower_requirement_ids']/list/field[@name='line_type']" position="before">
+    <field name="esg_boq_line_id" column_invisible="True"/>
+    <field name="currency_id" column_invisible="True"/>
+    <!-- Only a bundle has components. A standalone item is costed and priced
+         on the row itself, so it gets no button rather than one that refuses. -->
+    <button name="action_esg_open_boq_lines" type="object" class="btn-link"
+            string="Edit BOQ" title="Components, client rate and margin"
+            invisible="line_type != 'bundle' or not esg_boq_line_id"/>
+    <!-- A standalone item has no components, but it still has a source and a
+         rate, so it gets the same dialog under a name that does not promise a
+         BOQ it does not have. -->
+    <button name="action_esg_open_boq_lines" type="object" class="btn-link"
+            string="Edit" title="Source, vendor, client rate and margin"
+            invisible="line_type == 'bundle' or not esg_boq_line_id"/>
+   </xpath>
+   <!-- Make room for the costing columns. With the chatter taking half the
+        form, nine columns push the rate and the margin off the right edge,
+        which is the whole reason the costing was on a separate table. These two
+        repeat what the product already says, so they go behind the column
+        picker rather than the margin doing so. -->
+   <xpath expr="//page[@name='esg_manpower']/field[@name='manpower_requirement_ids']/list/field[@name='description']" position="attributes">
+    <attribute name="optional">hide</attribute>
+   </xpath>
+   <xpath expr="//page[@name='esg_manpower']/field[@name='manpower_requirement_ids']/list/field[@name='product_category_id']" position="attributes">
+    <attribute name="optional">hide</attribute>
+   </xpath>
+   <xpath expr="//page[@name='esg_manpower']/field[@name='manpower_requirement_ids']/list" position="inside">
+    <field name="esg_bom_cost" string="BOM Cost / UoM" readonly="1" optional="hide"/>
+    <field name="esg_unit_price" string="Client Rate / UoM" optional="show"/>
+    <field name="esg_margin_percent" string="Margin %" optional="show"/>
+    <field name="esg_cost_total" string="Cost / Month" sum="Total Cost" optional="hide"/>
+    <field name="esg_price_total" string="Revenue / Month" sum="Total Revenue" optional="hide"/>
+    <field name="esg_margin_policy_state" string="Policy" widget="badge" optional="hide"
+           decoration-success="esg_margin_policy_state == 'within'"
+           decoration-danger="esg_margin_policy_state in ('below', 'above')"/>
+   </xpath>
+   <xpath expr="//field[@name='manpower_requirement_ids']//field[@name='product_id']" position="attributes">
+    <!-- The artifact: line type "Bundle" picks a bundle from the product
+         master; "Standalone item" picks only the items flagged Can be sold
+         standalone. One picker offering everything is how a bundle ended up on
+         a standalone line. -->
+    <attribute name="domain">[('type', '=', 'service'), ('sale_ok', '=', True), ('product_tmpl_id.esg_line_kind', '=', 'bundle' if line_type == 'bundle' else 'standalone'), '|', ('esg_service_type_ids', '=', False), ('esg_service_type_ids', 'in', [parent.esg_service_type_id]), '|', ('company_id', '=', False), ('company_id', '=', parent.company_id)]</attribute>
+    <attribute name="options">{'no_create': True}</attribute>
+   </xpath>
+   <!-- The page itself stays as an invisible stub. Other views in this module
+        still anchor to it, and their stored arch is validated before their own
+        file is re-read, so removing it outright fails the build. -->
+   <xpath expr="//page[@name='esg_manpower']" position="after">
+    <page name="esg_service_scope" invisible="1"><div class="d-none"/></page>
+   </xpath>
+   <xpath expr="//page[@name='esg_manpower']" position="inside">
+    <div name="esg_service_scope_block" invisible="esg_service_line_code == 'manpower'">
+     <field name="esg_requirements_need_review" invisible="1"/>
+     <field name="esg_prequote_status" invisible="1"/>
+     <div class="alert alert-warning" role="alert" invisible="esg_prequote_status != 'changed'">
+      <strong>The pre-quote checks no longer match this scope.</strong>
+      Changing the service lines has made the launched checks obsolete, and no
+      further result can be recorded against them. Go to the Pre-quote Check tab
+      and press "Relaunch Checks" once the scope is final — completed results are
+      kept under Previous Check Cycles.
+     </div>
+     <div class="alert alert-warning" role="alert" invisible="not esg_requirements_need_review">Some rows were entered for a different service or their product classification changed. Remove and recreate those rows for the selected Service Type before launching checks or creating a quotation. No rows are deleted automatically.</div>
+     <separator string="Facility Management — Scope &amp; SLA" invisible="esg_service_line_code != 'facility_management'"/>
+     <separator string="Camp Services — Requirements &amp; Period" invisible="esg_service_line_code != 'camp_services'"/>
+     <separator string="General Services — Scope Items" invisible="esg_service_line_code != 'general_services'"/>
+     <field name="esg_service_requirement_ids" nolabel="1" readonly="esg_rate_fixed" class="w-100" context="{'default_service_type_id': esg_service_type_id}">
+      <list editable="bottom">
+       <field name="sequence" widget="handle"/>
+       <field name="service_type_id" readonly="1" column_invisible="not parent.esg_requirements_need_review" force_save="1"/>
+       <!-- A standalone item has no BOQ, so calling its button "Edit BOQ" named
+            something that is not there. Same action either way; only the label
+            tells the truth about what is behind it. -->
+       <field name="esg_boq_is_bundle" column_invisible="True"/>
+       <button name="action_esg_open_boq_lines" type="object" class="btn-link"
+               string="Edit BOQ" title="Components, markup, client rate and margin"
+               invisible="not esg_boq_line_count or not esg_boq_is_bundle"/>
+       <button name="action_esg_open_boq_lines" type="object" class="btn-link"
+               string="Edit" title="Cost, client rate and margin for this item"
+               invisible="not esg_boq_line_count or esg_boq_is_bundle"/>
+       <field name="product_id" string="Product" domain="[('type','=','service'),('sale_ok','=',True),('esg_service_type_ids','in',[parent.esg_service_type_id]),'|',('company_id','=',False),('company_id','=',parent.company_id)]" options="{'no_create': True}"/>
+       <field name="name" string="Scope Item"/>
+       <field name="description" string="Description / Assets"/>
+       <field name="quantity" string="Qty"/>
+       <field name="product_uom_id" string="UoM" required="product_id"/>
+       <field name="sla" column_invisible="parent.esg_service_line_code != 'facility_management'"/>
+       <field name="ppm_plan" column_invisible="parent.esg_service_line_code != 'facility_management'"/>
+       <field name="service_period" column_invisible="parent.esg_service_line_code != 'camp_services'"/>
+       <!-- Costed from the BOQ. The BOQ is internal and never shown to the
+            customer, so its cost has to surface here, on the line the customer
+            is actually quoted. Read-only: it is the sum of the BOQ lines. -->
+       <field name="currency_id" column_invisible="True"/>
+       <field name="esg_boq_line_count" column_invisible="True"/>
+       <field name="esg_boq_component_count" string="BOQ" optional="show"/>
+       <field name="esg_base_price" string="Product Price" sum="Base Total" readonly="1" optional="show"/>
+       <field name="esg_cost_total" string="Cost" sum="Total Cost" readonly="1" optional="show"/>
+       <field name="esg_price_total" string="Price" sum="Total Price" readonly="1" optional="show"/>
+       <!-- Sits immediately after the price, because the price is what it
+            explains: the question "how did you get to that?" is asked about the
+            number, so the answer belongs next to the number. -->
+       <button name="action_esg_open_cost_breakdown" type="object" class="btn-link"
+               icon="fa-info-circle" title="How this price is built up"
+               invisible="not product_id"/>
+       <field name="esg_margin_percent" string="Margin %" optional="show"/>
+
+      </list>
+      <form string="Service Requirement"><sheet><group><group><field name="service_type_id" readonly="1" force_save="1"/><field name="product_id" string="Product" domain="[('type','=','service'),('sale_ok','=',True),('esg_service_type_ids','in',[parent.esg_service_type_id]),'|',('company_id','=',False),('company_id','=',parent.company_id)]" options="{'no_create':True}"/><field name="name"/><field name="description"/></group><group><field name="quantity" string="Qty"/><field name="product_uom_id" string="UoM" required="product_id"/><field name="sla" invisible="parent.esg_service_line_code != 'facility_management'"/><field name="ppm_plan" invisible="parent.esg_service_line_code != 'facility_management'"/><field name="service_period" invisible="parent.esg_service_line_code != 'camp_services'"/></group></group></sheet></form>
+     </field>
+     <div class="text-muted mt-2">Products are filtered by Enquiry Service Type. Assign products under their product form → Enquiry Service Types. FM lines carry SLA/PPM; camp lines carry a service period. Enter the total billable quantity in the selected unit; no manpower hours or days are multiplied. A scope item without a product becomes a quotation note.</div>
+     <group string="Previous Manpower Requirements" invisible="not manpower_requirement_ids"><div class="text-muted" colspan="2">Existing personnel lines are retained. They are only quoted when Manpower Services is selected.</div><field name="manpower_requirement_ids" readonly="1" nolabel="1"><list create="0" edit="0" delete="0"><field name="product_id"/><field name="manpower_category"/><field name="quantity" string="Qty"/></list></field></group>
+    </div>
+   </xpath>
+   </field>
+ </record>
+<record id="sale_service_requirements_summary" model="ir.ui.view"><field name="name">sale.order.service.requirements.summary</field><field name="model">sale.order</field><field name="inherit_id" ref="custom_crm_sales.sale_order_enquiry_snapshot"/><field name="arch" type="xml"><xpath expr="//page[@name='esg_enquiry_snapshot']" position="inside"><separator string="Service Requirements at Quotation Creation" invisible="not esg_service_requirements_summary"/><field name="esg_service_requirements_summary" nolabel="1" invisible="not esg_service_requirements_summary"/></xpath>
+  </field></record><record id="product_enquiry_service_types" model="ir.ui.view"><field name="name">product.template.enquiry.service.types</field><field name="model">product.template</field><field name="inherit_id" ref="product.product_template_form_view"/><field name="arch" type="xml"><xpath expr="//field[@name='categ_id']" position="after"><field name="esg_service_type_ids" widget="many2many_tags" invisible="type != 'service'" options="{'no_create': True}"/></xpath></field></record><record id="service_type_products_form" model="ir.ui.view"><field name="name">esg.crm.service.type.products</field><field name="model">esg.crm.service.type</field><field name="inherit_id" ref="custom_crm_sales.service_type_form"/><field name="arch" type="xml"><xpath expr="//sheet" position="inside"><group string="Products Offered for This Service Type"><field name="product_template_ids" widget="many2many_tags" options="{'no_create': True}"/><div class="text-muted" colspan="2">Choose existing saleable service products. Only these products appear for this service type on the opportunity. No products are created automatically.</div></group></xpath></field></record>
+
+    <record id="esg_requirement_cost_breakdown_form" model="ir.ui.view">
+        <field name="name">esg.crm.service.requirement.cost.breakdown</field>
+        <field name="model">esg.crm.service.requirement</field>
+        <field name="arch" type="xml">
+            <form string="How this price is built up" create="false" edit="false">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <div class="text-muted"><field name="product_id" readonly="1" class="d-inline"/></div>
+                    </div>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="esg_bd_has_boq" invisible="1"/>
+                    <group>
+                        <group string="The rate on the product">
+                            <field name="esg_bd_components" readonly="1" invisible="not esg_bd_has_boq"/>
+                            <field name="esg_bd_base_rate" readonly="1" invisible="esg_bd_has_boq"/>
+                            <field name="esg_bd_overhead_percent" readonly="1"/>
+                            <field name="esg_bd_after_overhead" readonly="1"/>
+                            <field name="esg_bd_markup_percent" readonly="1"/>
+                            <field name="esg_bd_client_rate" readonly="1" class="fw-bold"/>
+                        </group>
+                        <group string="This line">
+                            <field name="esg_bd_line_rate" readonly="1" class="fw-bold"/>
+                            <field name="quantity" readonly="1"/>
+                            <field name="product_uom_id" readonly="1"/>
+                            <field name="esg_base_price" readonly="1"/>
+                            <field name="esg_margin_percent" readonly="1"/>
+                            <field name="esg_price_total" readonly="1"/>
+                            <field name="esg_bd_buildup_share" readonly="1"/>
+                            <field name="esg_bd_markup_share" readonly="1"/>
+                            <field name="esg_bd_effective_price" readonly="1" class="fw-bold"/>
+                            <field name="esg_cost_total" readonly="1"/>
+                            <field name="esg_margin_total" readonly="1"/>
+                            <field name="esg_margin_on_price_percent" readonly="1"/>
+                        </group>
+                    </group>
+                    <div class="text-muted small mt-3">
+                        <field name="esg_bd_note" readonly="1" class="d-inline"/>
+                    </div>
+                    <div class="text-muted small mt-2">
+                        The product price plus the margin typed on this line gives the
+                        line price. The deal's build-up and markup are decided once for
+                        the whole opportunity and shared across its lines in proportion to what each sells for, so the
+                        effective prices add up to the client rate the customer is quoted.
+                    </div>
+                </sheet>
+                <footer>
+                    <button string="Close" class="btn-primary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

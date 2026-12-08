@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="ecs_driver_page" name="ECS Driver Page">
+        <html lang="en">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <title t-out="trip.name"/>
+                <style>
+                    body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f4f6f3;color:#1f2a20}
+                    header{background:#3E5741;color:#fff;padding:14px 16px}
+                    header h1{font-size:18px;margin:0}
+                    header div{font-size:13px;opacity:.85;margin-top:4px}
+                    .bar{padding:8px 16px;font-size:13px;background:#fff8e1;border-bottom:1px solid #eadfb3}
+                    .bar.ok{background:#e8f3e8;border-color:#c7e0c7}
+                    .stop{background:#fff;margin:12px;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+                    .stop h2{font-size:16px;margin:0 0 4px}
+                    .muted{color:#667066;font-size:13px}
+                    .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+                    button{border:0;border-radius:8px;padding:12px 14px;font-size:15px;flex:1;min-width:110px}
+                    .arrive{background:#4E6B51;color:#fff}.done{background:#A9473F;color:#fff}.skip{background:#e3e3e3}
+                    .start{background:#3E5741;color:#fff;width:calc(100% - 24px);margin:12px}
+                    .temps{margin-top:8px;font-size:14px}
+                    .temps label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+                    .temps input{width:90px;padding:8px;font-size:15px;border:1px solid #ccd;border-radius:6px}
+                    .state{float:right;font-size:12px;padding:2px 8px;border-radius:10px;background:#eef}
+                    a.map{display:block;text-align:center;margin:12px;color:#3E5741;font-weight:bold}
+                </style>
+            </head>
+            <body t-att-data-trip="trip.id" t-att-data-token="token">
+                <header>
+                    <h1><t t-out="trip.name"/> · <t t-out="trip.vehicle_id.license_plate or trip.vehicle_id.name or ''"/></h1>
+                    <div><t t-out="trip.date"/> · <t t-out="len(trip.stop_ids)"/> stops · <t t-out="trip.meal or ''"/></div>
+                </header>
+                <div id="bar" class="bar ok">Online. Updates are sent straight away.</div>
+                <button t-if="trip.state in ('planned', 'loading')" class="start" data-type="start">Start trip (departed)</button>
+                <a t-if="trip.route_url" class="map" t-att-href="trip.route_url" target="_blank">Open route map</a>
+                <t t-foreach="trip.stop_ids.sorted('sequence')" t-as="stop">
+                    <div class="stop" t-att-data-stop="stop.id">
+                        <span class="state" t-out="dict(stop._fields['state'].selection)[stop.state]"/>
+                        <h2><t t-out="stop_index + 1"/>. <t t-out="stop.name"/></h2>
+                        <div class="muted"><t t-out="stop.qty_note or ''"/> <t t-if="stop.address">· <t t-out="stop.address"/></t></div>
+                        <div class="temps">
+                            <t t-foreach="stop.delivery_note_ids | stop.delivery_note_id" t-as="note">
+                                <t t-foreach="note.temperature_ids" t-as="tl">
+                                    <label><span><t t-out="tl.note_id.name"/> · <t t-out="tl.item"/></span>
+                                        <input type="number" step="0.1" inputmode="decimal" placeholder="°C"
+                                               t-att-data-line="tl.id" t-att-value="tl.has_arrival and tl.arrival_reading or None"/>
+                                    </label>
+                                </t>
+                            </t>
+                        </div>
+                        <div class="btns">
+                            <button class="arrive" data-type="arrive" t-att-data-stop="stop.id">Arrived</button>
+                            <button class="done" data-type="done" t-att-data-stop="stop.id">Delivered / Done</button>
+                            <button class="skip" data-type="skip" t-att-data-stop="stop.id">Skip</button>
+                        </div>
+                    </div>
+                </t>
+                <script>
+                    (function () {
+                        var tripId = document.body.dataset.trip;
+                        var token = document.body.dataset.token;
+                        var KEY = 'ecs_driver_' + tripId;
+                        function load() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+                        function save(q) { try { localStorage.setItem(KEY, JSON.stringify(q)); } catch (e) {} }
+                        var bar = document.getElementById('bar');
+                        function show() {
+                            var n = load().length;
+                            if (!navigator.onLine) { bar.className = 'bar'; bar.textContent = 'Offline. ' + n + ' update(s) saved on this phone; they are sent when the signal is back.'; }
+                            else if (n) { bar.className = 'bar'; bar.textContent = 'Sending ' + n + ' update(s)…'; }
+                            else { bar.className = 'bar ok'; bar.textContent = 'Online. All updates sent.'; }
+                        }
+                        function push(ev) { var q = load(); ev.at = new Date().toISOString(); q.push(ev); save(q); show(); flush(); }
+                        var busy = false;
+                        function flush() {
+                            var q = load();
+                            if (!q.length || !navigator.onLine || busy) { show(); return; }
+                            busy = true;
+                            fetch('/ecs/driver/' + tripId + '/sync', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                body: JSON.stringify({jsonrpc: '2.0', method: 'call', params: {token: token, events: q}})})
+                            .then(function (r) { return r.json(); })
+                            .then(function (r) { if (r.result) { if (r.result.ok) { save(load().slice(q.length)); } } })
+                            .catch(function () {})
+                            .then(function () { busy = false; show(); });
+                        }
+                        document.querySelectorAll('button[data-type]').forEach(function (b) {
+                            b.addEventListener('click', function () {
+                                push({type: b.dataset.type, stop_id: b.dataset.stop});
+                                var card = b.closest('.stop'); if (card) { card.querySelector('.state').textContent =
+                                    {arrive: 'Arrived', done: 'Done', skip: 'Skipped'}[b.dataset.type]; }
+                                if (b.dataset.type === 'start') { b.style.display = 'none'; }
+                            });
+                        });
+                        document.querySelectorAll('input[data-line]').forEach(function (i) {
+                            i.addEventListener('change', function () { if (i.value !== '') { push({type: 'temp', line_id: i.dataset.line, value: i.value}); } });
+                        });
+                        window.addEventListener('online', flush);
+                        window.addEventListener('offline', show);
+                        setInterval(flush, 20000);
+                        flush();
+                    })();
+                </script>
+            </body>
+        </html>
+    </template>
+    <template id="ecs_visit_page" name="ECS Visit Phone Form">
+        <html lang="en">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <title t-out="visit.name"/>
+                <style>
+                    body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f4f6f3;color:#1f2a20}
+                    header{background:#3E5741;color:#fff;padding:14px 16px}
+                    header h1{font-size:18px;margin:0}
+                    header div{font-size:13px;opacity:.85;margin-top:4px}
+                    .bar{padding:8px 16px;font-size:13px;background:#fff8e1;border-bottom:1px solid #eadfb3}
+                    .bar.ok{background:#e8f3e8;border-color:#c7e0c7}
+                    .card{background:#fff;margin:12px;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+                    label{display:block;font-size:13px;color:#667066;margin:10px 0 4px}
+                    textarea,select{width:100%;box-sizing:border-box;padding:10px;font-size:15px;border:1px solid #ccd;border-radius:6px}
+                    textarea{min-height:140px}
+                    button{border:0;border-radius:8px;padding:12px 14px;font-size:15px;width:100%;margin-top:10px}
+                    .save{background:#4E6B51;color:#fff}.done{background:#A9473F;color:#fff}
+                </style>
+            </head>
+            <body t-att-data-visit="visit.id" t-att-data-token="token">
+                <header>
+                    <h1><t t-out="visit.name"/> · <t t-out="visit.visit_type_id.name or ''"/></h1>
+                    <div><t t-out="visit.partner_id.name or ''"/> · <t t-out="visit.kitchen_id.display_name if visit.direction == 'inbound' else (visit.site_name or '')"/></div>
+                </header>
+                <div id="bar" class="bar ok">Online.</div>
+                <div class="card">
+                    <div t-if="visit.agenda" style="font-size:14px;margin-bottom:6px"><b>Agenda:</b> <t t-out="visit.agenda"/></div>
+                    <label>Findings / feedback</label>
+                    <textarea id="feedback"><t t-out="visit.feedback or ''"/></textarea>
+                    <label>Rating</label>
+                    <select id="rating">
+                        <option value="">-</option>
+                        <option value="1">Poor</option><option value="2">Fair</option><option value="3">Good</option>
+                        <option value="4">Very good</option><option value="5">Excellent</option>
+                    </select>
+                    <label><input type="checkbox" id="followup"/> Follow-up needed</label>
+                    <button class="save" id="save">Save</button>
+                    <button class="done" id="done">Save and mark visit completed</button>
+                </div>
+                <script>
+                    (function () {
+                        var id = document.body.dataset.visit, token = document.body.dataset.token;
+                        var KEY = 'ecs_visit_' + id, bar = document.getElementById('bar'), busy = false;
+                        function load() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+                        function store(q) { try { localStorage.setItem(KEY, JSON.stringify(q)); } catch (e) {} }
+                        function show() {
+                            var n = load().length;
+                            if (!navigator.onLine) { bar.className = 'bar'; bar.textContent = 'Offline. ' + n + ' change(s) kept on this phone; they are sent when the signal is back.'; }
+                            else if (n) { bar.className = 'bar'; bar.textContent = 'Sending…'; }
+                            else { bar.className = 'bar ok'; bar.textContent = 'Online. Saved.'; }
+                        }
+                        function flush() {
+                            var q = load();
+                            if (!q.length || !navigator.onLine || busy) { show(); return; }
+                            busy = true;
+                            fetch('/ecs/visit/' + id + '/sync', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                body: JSON.stringify({jsonrpc: '2.0', method: 'call', params: {token: token, events: q}})})
+                            .then(function (r) { return r.json(); })
+                            .then(function (r) { if (r.result) { if (r.result.ok) { store(load().slice(q.length)); } } })
+                            .catch(function () {})
+                            .then(function () { busy = false; show(); });
+                        }
+                        function push(type) {
+                            var q = load();
+                            q.push({type: 'save', feedback: document.getElementById('feedback').value,
+                                    rating: document.getElementById('rating').value,
+                                    followup: document.getElementById('followup').checked});
+                            if (type === 'done') { q.push({type: 'done'}); }
+                            store(q); show(); flush();
+                        }
+                        document.getElementById('save').addEventListener('click', function () { push('save'); });
+                        document.getElementById('done').addEventListener('click', function () { push('done'); });
+                        window.addEventListener('online', flush);
+                        window.addEventListener('offline', show);
+                        setInterval(flush, 20000);
+                        flush();
+                    })();
+                </script>
+            </body>
+        </html>
+    </template>
+</odoo>

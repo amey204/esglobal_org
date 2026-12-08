@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="esg_menu_cycle_share_form" model="ir.ui.view">
+    <field name="name">esg.menu.cycle.share.form</field>
+    <field name="model">esg.menu.cycle.share</field>
+    <field name="arch" type="xml">
+      <form>
+        <header>
+          <button name="action_send" type="object" string="Send to Client" class="btn-primary" invisible="state == 'closed'"/>
+          <button name="action_open_link" type="object" string="Open Client Page" icon="fa-external-link"/>
+          <button name="action_close" type="object" string="Close" invisible="state == 'closed'"/>
+          <button name="action_reopen" type="object" string="Reopen" invisible="state != 'closed'"/>
+          <field name="state" widget="statusbar" options="{'clickable': '1'}"/>
+        </header>
+        <sheet>
+          <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+          <group>
+            <group>
+              <field name="lead_id" readonly="1"/>
+              <field name="partner_id"/>
+              <field name="company_id" invisible="1"/>
+            </group>
+            <group>
+              <field name="weeks_option" widget="radio"/>
+              <field name="weeks" invisible="1"/>
+              <field name="max_weeks" invisible="1"/>
+              <field name="days_per_week"/>
+            </group>
+          </group>
+          <group invisible="not submitted_at" string="Last saved by the client">
+            <field name="submitted_by"/>
+            <field name="submitted_at"/>
+            <field name="client_notes"/>
+          </group>
+          <separator string="Courses per meal (what the client fills for each day)"/>
+          <field name="row_ids">
+            <list editable="bottom">
+              <field name="sequence" widget="handle"/>
+              <field name="meal"/>
+              <field name="course_id" options="{'no_create': True}"
+                     domain="[('service_kind', 'in', ('industrial', 'both'))]"/>
+              <field name="note"/>
+            </list>
+          </field>
+          <div class="text-muted">Changes the client saves go straight into the enquiry's menu cycle (Week Grid). Dishes
+            already marked Rejected at the tasting stay off the planner.</div>
+        </sheet>
+        <chatter/>
+      </form>
+    </field>
+  </record>
+
+  <!-- ================= Client page ================= -->
+  <template id="esg_menu_cycle_portal" name="Client Menu Cycle Planner">
+    <t t-call="portal.frontend_layout">
+      <t t-set="company" t-value="share.company_id"/>
+      <t t-set="locked" t-value="share.sudo()._esg_locked()"/>
+      <link rel="preconnect" href="https://fonts.googleapis.com"/>
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap"/>
+      <div class="esgc" id="emirates-cycle-planner" t-att-data-locked="'1' if locked else '0'"
+           t-att-data-length="cycle_length" t-att-data-max="max_weeks" t-att-data-start="contract_start" t-att-data-end="contract_end"
+           t-att-data-workers="workers" t-att-data-guests="workers" t-att-data-book="book_json"
+           t-att-data-recipes="json.dumps(recipes)">
+        <section class="esgc-hero">
+          <div class="esgc-hero-inner">
+            <img t-if="company.logo" class="esgc-logo" t-att-src="image_data_uri(company.logo)" t-att-alt="company.name"/>
+            <div class="esgc-brand-note"><t t-out="company.name"/><span class="esgc-service-kind" t-out="share.lead_id.esg_service_type_id.name or 'Industrial catering'"/></div>
+            <div class="esgc-eyebrow">Your menu cycle</div>
+            <h1 class="esgc-title" t-out="share.lead_id.name"/>
+            <div class="esgc-meta">
+              <span><i class="fa fa-calendar"/> <t t-out="cycle_length"/>-week menu rotation</span>
+              <span><i class="fa fa-clock-o"/> <t t-out="dict(share._fields['days_per_week']._description_selection(share.env))[share.days_per_week]"/></span>
+              <span><i class="fa fa-cutlery"/> <t t-out="', '.join(m[1] for m in layout)"/></span>
+            </div>
+          </div>
+        </section>
+
+        <div class="esgc-wrap">
+          <div t-if="error" class="esgc-alert esgc-alert-error"><i class="fa fa-exclamation-circle"/> <t t-out="error"/></div>
+          <div t-if="done" class="esgc-alert esgc-alert-ok"><i class="fa fa-check-circle"/> Your menu is saved. Our team has been notified; you can keep editing until we close the planner.</div>
+          <div t-if="locked" class="esgc-alert esgc-alert-info"><i class="fa fa-lock"/> The menu is final: the contract is confirmed. Changes are made week by week with your catering team.</div>
+
+          <form method="POST" class="esgc-form" t-attf-action="/menu-cycle/#{share.id}/save" novalidate="novalidate">
+            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <input type="hidden" name="access_token" t-att-value="access_token"/>
+
+            <details class="esgc-contract-panel"><summary class="esgc-contract-summary"><span><i class="fa fa-calendar" aria-hidden="true"/> Contract &amp; menu rotation</span><small class="esgc-contract-mini"/></summary>
+            <section class="esgc-contract" aria-label="Contract and menu rotation">
+              <div class="esgc-contract-title"><div><div class="esgc-eyebrow">One contract. Continuous coverage.</div><h2>Your year, thoughtfully planned.</h2></div><span class="esgc-contract-badge"/></div>
+              <div class="esgc-contract-fields">
+                <label>Contract starts<input class="esgc-contract-start" name="contract_start" type="date" t-att-value="contract_start" t-att-disabled="locked or None"/></label>
+                <label>Contract ends<input class="esgc-contract-end" type="date" t-att-value="contract_end" readonly="readonly"/></label>
+                <label>Menu rotation<select class="esgc-cycle-length" name="cycle_length" t-att-disabled="locked or None">
+                  <option t-foreach="weeks" t-as="w" t-if="w &lt;= max_weeks" t-att-value="w" t-att-selected="w == cycle_length or None"><t t-if="w == 1">1 menu week (same every week)</t><t t-else=""><t t-out="w"/> menu weeks</t></option>
+                </select></label>
+                <label>Daily headcount<input class="esgc-contract-workers" name="workers" type="number" min="1" step="1" t-att-value="workers or None" t-att-disabled="locked or None"/></label>
+              </div>
+              <div class="esgc-calendar-heading"><div><h3>See where each menu week lands</h3><p>The rotation continues across months; menu weeks start on Mondays.</p></div><label>View month<select class="esgc-calendar-month" aria-label="Coverage month"/></label></div>
+              <div class="esgc-month-weeks"/>
+              <p class="esgc-contract-coverage" aria-live="polite"/>
+            </section></details>
+
+            <section class="esgc-intro">
+              <div class="esgc-intro-step"><b>1</b><span>Choose a week</span></div>
+              <div class="esgc-intro-step"><b>2</b><span>Pick a dish for each course, day by day</span></div>
+              <div class="esgc-intro-step"><b>3</b><span>Save — come back any time to change it</span></div>
+              <div class="esgc-intro-note">Avoid repeats in the same meal within a week and in neighbouring menu weeks (the last week leads back to the first). Rice, bread and drinks may repeat.</div>
+            </section>
+
+            <div class="esgc-planner-heading">
+              <div><div class="esgc-eyebrow">The weekly kitchen</div><h2>Your week, well served.</h2><p class="esgc-roster-description"/></div>
+              <div class="esgc-status-legend" aria-label="Selection status"><span>Planned</span><span>To choose</span><span>Repeat check</span></div>
+            </div>
+
+            <div class="esgc-board-controls">
+            <div class="esgc-toolbar">
+              <div class="esgc-tabs" role="tablist">
+                <button t-foreach="weeks" t-as="w" type="button" role="tab"
+                        t-att-class="'esgc-tab' + (' is-active' if w == 1 else '')" t-att-data-week="w">
+                  Week <t t-out="w"/> <small class="esgc-tab-count"/>
+                  <small class="esgc-tab-serves"/>
+                </button>
+                <button t-if="not locked" type="button" class="esgc-add-week" title="Plan a different menu for alternate weeks">+ Add a menu week</button>
+                <button t-if="not locked" type="button" class="esgc-remove-week" title="Drop the last menu week from the rotation">− Remove last week</button>
+              </div>
+              <div t-if="not locked" class="esgc-copy">
+                <label>Copy from
+                  <select class="esgc-copy-from">
+                    <option t-foreach="weeks" t-as="w" t-att-value="w">Week <t t-out="w"/></option>
+                  </select>
+                </label>
+                <button type="button" class="esgc-copy-btn"><i class="fa fa-files-o"/> into this week</button>
+              </div>
+            </div>
+            <nav class="esgc-meal-switcher" aria-label="Meal to plan">
+              <button t-foreach="layout" t-as="meal" type="button" t-att-data-show-meal="meal[0]"><i t-att-class="'fa ' + {'breakfast': 'fa-coffee', 'lunch': 'fa-cutlery', 'dinner': 'fa-moon-o', 'snack': 'fa-glass', 'midnight': 'fa-star-o'}.get(meal[0], 'fa-cutlery')" aria-hidden="true"/><t t-out="meal[1]"/></button>
+              <button type="button" data-show-meal="all"><i class="fa fa-th" aria-hidden="true"/>All meals</button>
+              <span>Progress includes every meal.</span>
+            </nav>
+            </div>
+
+            <details class="esgc-repeat-panel"><summary>Review neighbouring-week conflicts</summary><section class="esgc-repeat-check" aria-label="Repeat checks" hidden="hidden"><strong>Repeats in neighbouring menu weeks</strong><ul class="esgc-repeat-list"/><p>Checks use the original dish, even when its recipe is customised. Rice, bread and drinks may repeat.</p></section></details>
+
+            <section t-foreach="weeks" t-as="w" t-att-class="'esgc-week' + (' is-active' if w == 1 else '')" t-att-data-week="w">
+              <div class="esgc-days">
+                <article t-foreach="days" t-as="d" class="esgc-day" t-att-data-day="(w - 1) * 7 + d[0] + 1">
+                  <t t-set="day_no" t-value="(w - 1) * 7 + d[0] + 1"/>
+                  <header class="esgc-day-head">
+                    <span class="esgc-day-name" t-att-data-sequence="'%02d' % (d_index + 1)" t-out="d[2]"/>
+                    <span class="esgc-day-count"/>
+                  </header>
+                  <div t-foreach="layout" t-as="meal" class="esgc-meal" t-att-data-meal="meal[0]">
+                    <div class="esgc-meal-name" t-out="meal[1]"/>
+                    <div t-foreach="meal[2]" t-as="row" class="esgc-row"
+                         t-att-data-course="row[1].id" t-att-data-repeat="'1' if row[1].id in repeat_ok else '0'">
+                      <t t-set="slot" t-value="'%s:%s:%s' % (day_no, meal[0], row[1].id)"/>
+                      <t t-set="vals" t-value="current.get((day_no, meal[0], row[1].id)) or [False]"/>
+                      <input type="hidden" name="slot" t-att-value="slot"/>
+                      <input type="hidden" class="esgc-recipe-json" t-att-name="'rcp:%s' % slot" value=""/>
+                      <div class="esgc-course">
+                        <span t-out="row[1].name"/>
+                        <small t-if="row[0].note" class="esgc-hint" t-out="row[0].note"/>
+                      </div>
+                      <div class="esgc-picks">
+                        <div t-foreach="vals" t-as="val" class="esgc-pick">
+                          <select class="esgc-select" t-att-name="'s:%s' % slot" t-att-disabled="locked or None">
+                            <option value="">Choose…</option>
+                            <option t-foreach="row[2]" t-as="dish" t-att-value="dish.id"
+                                    t-att-selected="dish.id == val or None"><t t-out="dish.name"/><t t-if="dish.is_veg"> (veg)</t><t t-if="'ecs_is_combo' in dish._fields and dish.ecs_is_combo"> · combo</t></option>
+                          </select>
+                          <button t-if="val_index and not locked" type="button" class="esgc-remove" title="Remove">×</button>
+                        </div>
+                        <button t-if="not locked" type="button" class="esgc-add" title="Add another dish to this course">+ add</button>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </section>
+
+            <template id="esgc-deep-template">
+              <div class="esgc-cx-workspace">
+                <aside class="esgc-cx-sidebar">
+                  <div class="esgc-cx-eyebrow">Inside your combo</div>
+                  <h2>Pick a dish to tailor.</h2>
+                  <nav aria-label="Dishes inside this combo"/>
+                  <p class="esgc-cx-sidebar-note">✦<br/>Change one dish without changing the rest of your combo.</p>
+                </aside>
+                <section class="esgc-cx-editor" aria-label="Recipe editor">
+                  <div class="esgc-cx-editor-head"><div><div class="esgc-cx-eyebrow">Your recipe</div><h2 class="esgc-cx-dish-title"/></div><span class="esgc-cx-edit-count" aria-live="polite">Original recipe</span></div>
+                  <p class="esgc-cx-help">Keep, remove or adjust each ingredient per serving.</p>
+                  <div class="esgc-cx-recipe-form">
+                    <div class="esgc-cx-portions">
+                      <label>People receiving this version<input class="esgc-cx-servings" type="number" min="1" step="1"/></label>
+                      <p class="esgc-cx-portion-note"/>
+                    </div>
+                    <div class="esgc-cx-ingredient-head"><span>Ingredient</span><span>Per serving</span><span>Keep</span></div>
+                    <div class="esgc-cx-ingredient-list"/>
+                    <div class="esgc-cx-add-row"><label>Add an ingredient<select class="esgc-cx-extra-select" aria-label="Ingredient to add"/></label><button class="esgc-cx-add" type="button">+ Add</button></div>
+                    <p class="esgc-cx-add-status" role="status"/>
+                    <div class="esgc-cx-preferences"><label>Chef notes<textarea class="esgc-cx-notes" maxlength="400" placeholder="e.g. less spicy, sauce on the side"/></label></div>
+                    <p class="esgc-cx-safety">Recipe changes and dietary requests need chef confirmation. Removing an ingredient does not establish an allergen-free meal.</p>
+                  </div>
+                </section>
+                <section class="esgc-cx-review" aria-label="Your recipe requests" hidden="hidden">
+                  <div class="esgc-cx-eyebrow">Your personal recipe requests</div><h2>Your dish, made your way.</h2>
+                  <div class="esgc-cx-review-items"/>
+                </section>
+              </div>
+              <footer class="esgc-cx-footer"><div><strong class="esgc-cx-total-status" aria-live="polite">Your original dish</strong><small>Applies whenever this menu slot is served. Our standard recipes stay unchanged.</small></div><button type="button" class="esgc-cx-review-button">Review my changes →</button></footer>
+            </template>
+
+            <dialog class="esgc-recipe-dialog" aria-labelledby="esgc-deep-title">
+              <header><div><div class="esgc-eyebrow">Tailor this scheduled item</div><h2 id="esgc-deep-title">Customise item</h2><p class="esgc-item-context"/></div><button type="button" class="esgc-close-recipe" aria-label="Close recipe editor">×</button></header>
+              <div class="esgc-deep-mount"/>
+              <button type="button" class="esgc-done-recipe">Done · back to the planner</button>
+            </dialog>
+
+            <div t-if="not locked" class="esgc-details">
+              <label class="esgc-field"><span>Your name</span>
+                <input type="text" name="name" t-att-value="share.submitted_by or share.partner_id.name"/></label>
+              <label class="esgc-field"><span>Notes for our chef</span>
+                <input type="text" name="notes" placeholder="e.g. less spicy on Fridays, diabetic portions for 20" t-att-value="share.client_notes or None"/></label>
+            </div>
+
+            <div t-if="not locked" class="esgc-bar">
+              <div class="esgc-bar-info">
+                <div class="esgc-js-progress">0 of 0 courses planned</div>
+                <div class="esgc-js-warn"/>
+              </div>
+              <button type="submit" class="esgc-save"><i class="fa fa-save"/> Save my menu</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </t>
+  </template>
+
+</odoo>

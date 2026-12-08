@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="portal_ecs_frame" name="ECS portal frame">
+        <t t-call="portal.portal_layout">
+            <t t-set="o_portal_fullwidth_alert" t-value="False"/>
+            <div class="container py-4" style="max-width: 980px">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <img t-if="res_company.logo" t-att-src="image_data_uri(res_company.logo)" alt="Logo"
+                         style="max-height: 48px"/>
+                    <div>
+                        <div class="text-muted small" t-out="res_company.name"/>
+                        <h2 class="mb-0" t-out="ecs_title"/>
+                    </div>
+                </div>
+                <t t-out="0"/>
+            </div>
+        </t>
+    </template>
+
+    <!-- Client confirms or changes the coming days -->
+    <template id="portal_ecs_mandates" name="ECS: Daily Mandates">
+        <t t-call="esglobal_ecs_delivery.portal_ecs_frame">
+            <t t-set="ecs_title">Daily meal orders</t>
+            <div t-if="message" class="alert alert-success" role="status" t-out="message"/>
+            <p class="text-muted">
+                <t t-out="order.partner_id.name"/> · order <t t-out="order.name"/>.
+                Change tomorrow's numbers until <strong t-out="'%02d:%02d' % (int(order.company_id.ecs_mandate_cutoff), round((order.company_id.ecs_mandate_cutoff % 1) * 60))"/>
+                today. Lines you do not change are delivered at the contract quantity.
+            </p>
+            <div t-if="order.esg_cat_min_headcount" class="alert alert-light border small">
+                Contract minimum: <strong t-out="order.esg_cat_min_headcount"/> meals per meal service a day.
+                You can order fewer, but the minimum is billed. Increases of more than
+                <t t-out="int(order.company_id.ecs_increase_alert_pct or 20)"/>% are confirmed with our kitchen first.
+            </div>
+            <form method="post" t-att-action="'/my/ecs/orders/%s/mandates?access_token=%s' % (order.id, access_token or '')">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <t t-if="not days">
+                    <div class="alert alert-info">There are no meals planned for the next seven days.</div>
+                </t>
+                <t t-foreach="days" t-as="day_pair">
+                    <t t-set="day" t-value="day_pair[0]"/>
+                    <t t-set="lines" t-value="day_pair[1]"/>
+                    <div class="card mb-3">
+                        <div class="card-header fw-bold" t-out="day.strftime('%A %d %b %Y')"/>
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0 align-middle">
+                                <thead><tr><th>Delivery point</th><th>Meal</th><th>Window</th>
+                                    <th class="text-end">Contract</th><th class="text-end" style="width: 140px">Meals</th><th>Status</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="lines" t-as="m">
+                                        <td t-out="m.site_name"/>
+                                        <td t-out="meals.get(m.meal)"/>
+                                        <td t-out="m.window or ''"/>
+                                        <td class="text-end" t-out="m.baseline_qty"/>
+                                        <td class="text-end">
+                                            <input t-if="m.id in editable_ids" type="number" min="0" class="form-control form-control-sm text-end"
+                                                   t-att-name="'qty_%s' % m.id" t-att-value="m.qty"
+                                                   t-att-aria-label="'Meals for %s %s' % (m.site_name, meals.get(m.meal))"/>
+                                            <span t-else="" class="fw-bold" t-out="m.qty"/>
+                                        </td>
+                                        <td>
+                                            <span t-if="m.state == 'forecast'" class="badge text-bg-light">Not confirmed</span>
+                                            <span t-elif="m.state == 'confirmed'" class="badge text-bg-info">Confirmed</span>
+                                            <span t-else="" class="badge text-bg-secondary">Locked</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+                <div t-if="editable_ids" class="d-flex flex-wrap gap-2 align-items-end">
+                    <div>
+                        <label for="confirmed_by" class="form-label small text-muted">Your name</label>
+                        <input id="confirmed_by" name="confirmed_by" class="form-control" required="1"
+                               placeholder="Name of site contact"/>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Confirm these numbers</button>
+                </div>
+            </form>
+        </t>
+    </template>
+
+    <!-- Delivery note: confirm or dispute -->
+    <template id="portal_ecs_note" name="ECS: Delivery Note">
+        <t t-call="esglobal_ecs_delivery.portal_ecs_frame">
+            <t t-set="ecs_title" t-value="'Delivery note %s' % note.name"/>
+            <div t-if="message == 'confirmed'" class="alert alert-success" role="status">Thank you, the delivery is confirmed.</div>
+            <div t-if="message == 'disputed'" class="alert alert-warning" role="status">Your dispute was sent to our operations manager.</div>
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="text-muted small">Client · delivery point</div>
+                            <div class="fw-bold"><t t-out="note.partner_id.name"/> · <t t-out="note.site_name"/></div>
+                            <div><t t-out="meals.get(note.meal)"/> · <t t-out="note.date.strftime('%A %d %b %Y')"/></div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="text-muted small">Time-stamps</div>
+                            <div t-if="note.dispatched_at">Dispatched <span t-field="note.dispatched_at"/></div>
+                            <div t-if="note.arrived_at">Arrived <span t-field="note.arrived_at"/></div>
+                            <div t-if="note.signed_at">Handed over <span t-field="note.signed_at"/></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card mb-3">
+                <table class="table mb-0">
+                    <tbody>
+                        <tr><td>Meals ordered</td><td class="text-end" t-out="note.planned_qty"/></tr>
+                        <tr><td>Meals delivered</td><td class="text-end" t-out="note.delivered_qty"/></tr>
+                        <tr t-if="note.rejected_qty"><td>Rejected at handover<div class="small text-muted">
+                            <t t-out="note.rejection_reason_id.name"/><t t-if="note.rejection_note"> — <t t-out="note.rejection_note"/></t></div></td>
+                            <td class="text-end text-danger">−<t t-out="note.rejected_qty"/></td></tr>
+                        <tr class="fw-bold"><td>Accepted</td><td class="text-end" t-out="note.accepted_qty"/></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="card mb-3" t-if="note.temperature_ids">
+                <div class="card-header fw-bold">Food temperatures</div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>Item</th><th class="text-end">Limit</th><th class="text-end">Dispatch</th><th class="text-end">Arrival</th><th>Result</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="note.temperature_ids" t-as="t">
+                                <td t-out="t.item"/>
+                                <td class="text-end"><t t-out="'≤' if t.check_type == 'cold' else '≥'"/> <t t-out="t.limit"/> °C</td>
+                                <td class="text-end"><t t-if="t.has_reading" t-out="t.reading"/> °C</td>
+                                <td class="text-end"><t t-if="t.has_arrival" t-out="t.arrival_reading"/> °C</td>
+                                <td><span t-if="t.status == 'ok'" class="badge text-bg-success">Within limit</span>
+                                    <span t-elif="t.status == 'fail'" class="badge text-bg-danger">Out of range</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card mb-3" t-if="note.signed_by">
+                <div class="card-body">
+                    <div class="text-muted small">Signed at handover by</div>
+                    <div class="fw-bold"><t t-out="note.signed_by"/><t t-if="note.signed_by_role"> — <t t-out="note.signed_by_role"/></t></div>
+                    <div t-if="note.sign_channel == 'countersigned'" class="small text-muted">Countersigned by our site supervisor; your confirmation is needed.</div>
+                    <img t-if="note.signature" t-att-src="image_data_uri(note.signature)" alt="Signature" style="max-height: 90px"/>
+                </div>
+            </div>
+            <div t-if="note.state in ('dispatched', 'arrived') and note.sign_channel == 'link'" class="card mb-3">
+                <div class="card-header fw-bold">Sign to accept this delivery</div>
+                <div class="card-body">
+                    <p class="small text-muted">By signing you accept <t t-out="note.accepted_qty"/> meals<t t-if="note.rejected_qty"> and the rejection of <t t-out="note.rejected_qty"/></t>.</p>
+                    <t t-call="custom_crm_sales.esg_sign_otp_box"><t t-set="record" t-value="note"/></t>
+                    <t t-call="portal.signature_form">
+                        <t t-set="call_url" t-value="note.get_portal_url(suffix='/accept')"/>
+                        <t t-set="default_name" t-value="note.partner_id.name"/>
+                    </t>
+                </div>
+            </div>
+            <t t-if="note.state == 'signed' and note.client_state == 'awaiting'">
+                <div class="card mb-3">
+                    <div class="card-header fw-bold">Confirm this delivery</div>
+                    <div class="card-body">
+                        <t t-call="custom_crm_sales.esg_sign_otp_box"><t t-set="record" t-value="note"/></t>
+                        <t t-call="portal.signature_form">
+                            <t t-set="call_url" t-value="note.get_portal_url(suffix='/accept')"/>
+                            <t t-set="default_name" t-value="note.partner_id.name"/>
+                        </t>
+                    </div>
+                </div>
+                <div class="card mb-3">
+                    <div class="card-header fw-bold">Something wrong?</div>
+                    <div class="card-body">
+                        <form method="post" t-att-action="'/my/ecs/notes/%s/dispute?access_token=%s' % (note.id, access_token or '')">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <div class="mb-2">
+                                <label class="form-label" for="dispute_name">Your name</label>
+                                <input id="dispute_name" name="name" class="form-control" required="1"/>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label" for="dispute_comment">What is not right?</label>
+                                <textarea id="dispute_comment" name="comment" class="form-control" rows="3" required="1"
+                                          placeholder="E.g. we counted 434 meals, not 442"/>
+                            </div>
+                            <button type="submit" class="btn btn-outline-danger">Raise a dispute</button>
+                        </form>
+                    </div>
+                </div>
+            </t>
+            <div t-if="note.client_state == 'confirmed' and note.client_signed_by" class="alert alert-success">
+                Confirmed by <t t-out="note.client_signed_by"/>.
+            </div>
+            <div t-if="note.client_state == 'disputed'" class="alert alert-warning">
+                Disputed: <t t-out="note.client_comment"/>
+            </div>
+        </t>
+    </template>
+
+    <!-- Monthly billing sheet -->
+    <template id="portal_ecs_sheet" name="ECS: Billing Sheet">
+        <t t-call="esglobal_ecs_delivery.portal_ecs_frame">
+            <t t-set="ecs_title" t-value="'Billing sheet %s' % sheet.name"/>
+            <div t-if="message == 'signed'" class="alert alert-success" role="status">Thank you, the billing sheet is signed. Your invoice follows.</div>
+            <p class="text-muted">
+                <t t-out="sheet.partner_id.name"/> · order <t t-out="sheet.order_id.name"/> ·
+                <t t-out="sheet.date_from.strftime('%d %b %Y')"/> to <t t-out="sheet.date_to.strftime('%d %b %Y')"/>
+            </p>
+            <div class="card mb-3">
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead><tr><th>Meal</th><th class="text-end">Signed deliveries</th><th class="text-end">Adjustments</th>
+                            <th class="text-end">Minimum top-up</th><th class="text-end">Billable</th><th class="text-end">Rate</th><th class="text-end">Amount</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="sheet.line_ids" t-as="line">
+                                <td><t t-out="meals.get(line.meal)"/><t t-if="line.extra_id"> · <t t-out="line.extra_id.name"/></t></td>
+                                <td class="text-end" t-out="line.delivered_qty"/>
+                                <td class="text-end" t-out="line.adjust_qty"/>
+                                <td class="text-end" t-out="line.topup_qty"/>
+                                <td class="text-end fw-bold" t-out="line.billable_qty"/>
+                                <td class="text-end" t-out="line.price_unit" t-options="{'widget': 'float', 'precision': 2}"/>
+                                <td class="text-end"><span t-field="line.amount" t-options="{'widget': 'monetary', 'display_currency': sheet.currency_id}"/></td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold"><td>Total before VAT</td><td/><td/><td/>
+                                <td class="text-end" t-out="sheet.total_meals"/><td/>
+                                <td class="text-end"><span t-field="sheet.amount_untaxed" t-options="{'widget': 'monetary', 'display_currency': sheet.currency_id}"/></td></tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card mb-3" t-if="pending">
+                <div class="card-header fw-bold">Adjustments waiting for you</div>
+                <div class="card-body">
+                    <p class="small text-muted mb-2">These are left out of the bill until you approve them.</p>
+                    <div t-foreach="pending" t-as="adj" class="d-flex flex-wrap justify-content-between gap-2 border-top pt-2 mt-2">
+                        <div>
+                            <div class="fw-bold"><t t-out="adj.date.strftime('%d %b')"/> · <t t-out="meals.get(adj.meal)"/> ·
+                                <t t-out="'%+d' % adj.qty"/> meals</div>
+                            <div class="small" t-out="adj.reason"/>
+                        </div>
+                        <form method="post" class="d-flex gap-2 align-items-center"
+                              t-att-action="'/my/ecs/sheets/%s/adjustment/%s?access_token=%s' % (sheet.id, adj.id, access_token or '')">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input name="name" class="form-control form-control-sm" placeholder="Your name" required="1" style="max-width: 160px"
+                                   aria-label="Your name"/>
+                            <button type="submit" name="decision" value="approved" class="btn btn-sm btn-success">Approve</button>
+                            <button type="submit" name="decision" value="refused" class="btn btn-sm btn-outline-danger">Refuse</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-3" t-if="rows">
+                <div class="card-header fw-bold">Day by day</div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>Day</th><th t-foreach="meal_labels" t-as="label" class="text-end" t-out="label"/>
+                            <th class="text-end">Adjustments</th><th class="text-end">Total</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="rows" t-as="row">
+                                <td t-out="row['date'].strftime('%a %d %b')"/>
+                                <td t-foreach="row['cells']" t-as="cell" class="text-end" t-out="cell"/>
+                                <td class="text-end" t-out="row['adjust'] or ''"/>
+                                <td class="text-end fw-bold" t-out="row['total']"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card mb-3" t-if="sheet.state == 'sent'">
+                <div class="card-header fw-bold">Sign the billing sheet</div>
+                <div class="card-body">
+                    <t t-call="custom_crm_sales.esg_sign_otp_box"><t t-set="record" t-value="sheet"/></t>
+                    <t t-call="portal.signature_form">
+                        <t t-set="call_url" t-value="sheet.get_portal_url(suffix='/accept')"/>
+                        <t t-set="default_name" t-value="sheet.partner_id.name"/>
+                    </t>
+                </div>
+            </div>
+            <div t-if="sheet.state in ('signed', 'approved', 'invoiced')" class="alert alert-success">
+                Signed by <t t-out="sheet.signed_by"/> on <span t-field="sheet.signed_on"/>.
+            </div>
+        </t>
+    </template>
+</odoo>

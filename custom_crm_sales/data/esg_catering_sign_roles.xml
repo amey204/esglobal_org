@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+  <record id="esg_sign_role_client" model="sign.item.role">
+    <field name="name">Client</field>
+  </record>
+  <record id="esg_sign_role_caterer" model="sign.item.role">
+    <field name="name">Caterer</field>
+  </record>
+</odoo>

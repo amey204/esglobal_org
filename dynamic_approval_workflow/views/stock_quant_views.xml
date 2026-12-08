@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Inventory List — add approval state badge -->
+    <record id="stock_quant_list_dyn_approval" model="ir.ui.view">
+        <field name="name">stock.quant.list.dyn.approval</field>
+        <field name="model">stock.quant</field>
+        <field name="inherit_id"
+               ref="stock.view_stock_quant_tree_inventory_editable"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="is_dyn_approval_required" column_invisible="1"/>
+                <field name="can_submit_dyn_approval" column_invisible="1"/>
+                <field name="approval_configured" column_invisible="1"/>
+                <field name="can_dyn_approve_current" column_invisible="1"/>
+                <field name="dyn_approval_state"
+                       string="Approval"
+                       widget="badge"
+                       decoration-info="dyn_approval_state == 'pending'"
+                       decoration-success="dyn_approval_state == 'approved'"
+                       decoration-danger="dyn_approval_state == 'rejected'"
+                       optional="show"/>
+                <button name="action_submit_for_dyn_approval"
+                        string="Submit"
+                        type="object"
+                        class="btn-link text-primary"
+                        icon="fa-paper-plane"
+                        invisible="not approval_configured or (not can_submit_dyn_approval)"/>
+                <button name="action_dyn_approve"
+                        string="Approve"
+                        type="object"
+                        class="btn-link text-success"
+                        icon="fa-check"
+                        invisible="not approval_configured or (not can_dyn_approve_current)"
+                        confirm="Approve this inventory adjustment?"/>
+                <button name="action_dyn_reject"
+                        string="Reject"
+                        type="object"
+                        class="btn-link text-danger"
+                        icon="fa-times"
+                        invisible="not approval_configured or (not can_dyn_approve_current)"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Quants Pending Approval -->
+    <record id="stock_quant_pending_dyn_approval_action"
+            model="ir.actions.act_window">
+        <field name="name">Inventory Adjustments Pending Approval</field>
+        <field name="res_model">stock.quant</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[
+            ('dyn_approval_state', 'in', ['pending', 'rejected']),
+        ]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No inventory adjustments pending approval
+            </p>
+        </field>
+    </record>
+
+</odoo>

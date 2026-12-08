@@ -1,0 +1,102 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_crm_manpower_requirement_salesman,crm.manpower.requirement salesman,model_crm_manpower_requirement,sales_team.group_sale_salesman,1,1,1,1
+access_crm_manpower_requirement_manager,crm.manpower.requirement manager,model_crm_manpower_requirement,sales_team.group_sale_manager,1,1,1,1
+access_esg_boq_line_salesman,Opportunity BOQ line salesman,model_esg_boq_line,sales_team.group_sale_salesman,1,1,1,1
+access_esg_boq_line_manager,Opportunity BOQ line manager,model_esg_boq_line,sales_team.group_sale_manager,1,1,1,1
+access_esg_boq_component_line_salesman,Opportunity BOQ cost component salesman,model_esg_boq_component_line,sales_team.group_sale_salesman,1,1,1,1
+access_esg_boq_component_line_manager,Opportunity BOQ cost component manager,model_esg_boq_component_line,sales_team.group_sale_manager,1,1,1,1
+access_esg_service_bom_line_internal,Service BOM lines read,model_esg_service_bom_line,base.group_user,1,0,0,0
+access_esg_service_bom_line_manager,Service BOM lines manage,model_esg_service_bom_line,sales_team.group_sale_manager,1,1,1,1
+access_esg_quotation_manpower_sales,Quotation manpower sales,model_esg_quotation_manpower,sales_team.group_sale_salesman,1,1,1,1
+access_esg_quotation_manpower_manager,Quotation manpower manager,model_esg_quotation_manpower,sales_team.group_sale_manager,1,1,1,1
+access_esg_quotation_boq_line_sales,Quotation BOQ line sales,model_esg_quotation_boq_line,sales_team.group_sale_salesman,1,1,1,1
+access_esg_quotation_boq_line_manager,Quotation BOQ line manager,model_esg_quotation_boq_line,sales_team.group_sale_manager,1,1,1,1
+access_esg_quotation_boq_component_line_sales,Quotation BOQ component sales,model_esg_quotation_boq_component_line,sales_team.group_sale_salesman,1,1,1,1
+access_esg_quotation_boq_component_line_manager,Quotation BOQ component manager,model_esg_quotation_boq_component_line,sales_team.group_sale_manager,1,1,1,1
+access_esg_sale_change_request,Quotation change request,model_esg_sale_change_request,sales_team.group_sale_salesman,1,1,1,1
+access_esg_crm_vendor_rfq_salesman,CRM vendor RFQ salesman,model_esg_crm_vendor_rfq,sales_team.group_sale_salesman,1,1,1,1
+access_esg_crm_vendor_rfq_manager,CRM vendor RFQ manager,model_esg_crm_vendor_rfq,sales_team.group_sale_manager,1,1,1,1
+access_esg_crm_vendor_rfq_line_salesman,CRM vendor RFQ line salesman,model_esg_crm_vendor_rfq_line,sales_team.group_sale_salesman,1,1,1,1
+access_esg_crm_vendor_rfq_line_manager,CRM vendor RFQ line manager,model_esg_crm_vendor_rfq_line,sales_team.group_sale_manager,1,1,1,1
+
+access_esg_prequote_check_internal,Prequote checks internal read,model_esg_crm_prequote_check,base.group_user,1,0,0,0
+
+access_service_type_internal,Service types read,model_esg_crm_service_type,base.group_user,1,0,0,0
+access_service_type_manager,Service types manage,model_esg_crm_service_type,sales_team.group_sale_manager,1,1,1,0
+
+access_service_line_internal,Service lines read,model_esg_crm_service_line,base.group_user,1,0,0,0
+access_service_line_manager,Service lines manage,model_esg_crm_service_line,sales_team.group_sale_manager,1,1,1,0
+
+access_service_requirement_sales,Service requirements sales,model_esg_crm_service_requirement,sales_team.group_sale_salesman,1,1,1,1
+
+access_job_anchor_sales,Job anchors read,model_esg_job_anchor,sales_team.group_sale_salesman,1,0,0,0
+access_job_anchor_manager,Job anchors manage,model_esg_job_anchor,sales_team.group_sale_manager,1,1,1,0
+access_service_job_sales,Service jobs read,model_esg_service_job,sales_team.group_sale_salesman,1,0,0,0
+access_service_job_manager,Service jobs ERP reference,model_esg_service_job,sales_team.group_sale_manager,1,1,0,0
+access_esg_advance_confirm_salesman,esg.advance.confirm salesman,model_esg_advance_confirm,sales_team.group_sale_salesman,1,1,1,1
+access_esg_advance_confirm_invoice,esg.advance.confirm finance,model_esg_advance_confirm,account.group_account_invoice,1,1,1,1
+access_esg_vendor_price_pick,esg.vendor.price.pick,model_esg_vendor_price_pick,sales_team.group_sale_salesman,1,1,1,1
+access_esg_vendor_price_pick_line,esg.vendor.price.pick.line,model_esg_vendor_price_pick_line,sales_team.group_sale_salesman,1,1,1,1
+access_esg_boq_margin_approval,esg.boq.margin.approval,model_esg_boq_margin_approval,sales_team.group_sale_salesman,1,1,1,1
+access_esg_boq_revise,esg.boq.revise,model_esg_boq_revise,sales_team.group_sale_salesman,1,1,1,1
+access_esg_vendor_compliance_override,esg.vendor.compliance.override,model_esg_vendor_compliance_override,sales_team.group_sale_salesman,1,1,1,1
+access_esg_standalone_service_sales,Opportunity standalone service sales,model_esg_crm_standalone_service,sales_team.group_sale_salesman,1,1,1,1
+access_esg_standalone_service_manager,Opportunity standalone service manager,model_esg_crm_standalone_service,sales_team.group_sale_manager,1,1,1,1
+access_esg_lead_margin_approval,esg.lead.margin.approval,model_esg_lead_margin_approval,sales_team.group_sale_salesman,1,1,1,1
+access_esg_crm_credit_limit_user,esg.crm.credit.limit read,model_esg_crm_credit_limit,sales_team.group_sale_salesman,1,0,0,0
+access_esg_crm_credit_limit_manager,esg.crm.credit.limit manage,model_esg_crm_credit_limit,sales_team.group_sale_manager,1,1,1,1
+access_esg_prequote_check_document_user,Pre-quote check documents,model_esg_prequote_check_document,base.group_user,1,1,1,1
+access_esg_catering_menu_user,Catering menus read,model_esg_catering_menu,base.group_user,1,0,0,0
+access_esg_catering_menu_manager,Catering menus manage,model_esg_catering_menu,sales_team.group_sale_manager,1,1,1,1
+access_esg_catering_menu_line_user,Catering menu dishes,model_esg_catering_menu_line,base.group_user,1,1,1,1
+access_esg_catering_mix_user,Catering mix,model_esg_catering_mix,base.group_user,1,1,1,1
+access_esg_catering_site_user,Catering site,model_esg_catering_site,base.group_user,1,1,1,1
+access_esg_catering_ramp_user,Catering ramp,model_esg_catering_ramp,base.group_user,1,1,1,1
+access_esg_catering_extra_user,Catering extra,model_esg_catering_extra,base.group_user,1,1,1,1
+access_esg_catering_sla_user,Catering sla,model_esg_catering_sla,base.group_user,1,1,1,1
+access_esg_catering_certificate_user,Catering certificates read,model_esg_catering_certificate,base.group_user,1,0,0,0
+access_esg_catering_certificate_manager,Catering certificates manage,model_esg_catering_certificate,sales_team.group_sale_manager,1,1,1,1
+access_esg_catering_cancellation_term_user,Event cancellation policies read,model_esg_catering_cancellation_term,base.group_user,1,0,0,0
+access_esg_catering_cancellation_term_manager,Event cancellation policies manage,model_esg_catering_cancellation_term,sales_team.group_sale_manager,1,1,1,1
+access_esg_catering_course_user,Catering courses read,model_esg_catering_course,base.group_user,1,0,0,0
+access_esg_catering_course_manager,Catering courses manage,model_esg_catering_course,sales_team.group_sale_manager,1,1,1,1
+access_esg_catering_dish_user,Catering dishes read,model_esg_catering_dish,base.group_user,1,0,0,0
+access_esg_catering_dish_sales,Catering dishes add,model_esg_catering_dish,sales_team.group_sale_salesman,1,1,1,0
+access_esg_catering_dish_manager,Catering dishes manage,model_esg_catering_dish,sales_team.group_sale_manager,1,1,1,1
+access_esg_catering_cancellation_term_sales,Event cancellation policies add,model_esg_catering_cancellation_term,sales_team.group_sale_salesman,1,1,1,0
+access_esg_catering_cuisine_user,Catering cuisines read,model_esg_catering_cuisine,base.group_user,1,0,0,0
+access_esg_catering_cuisine_sales,Catering cuisines add,model_esg_catering_cuisine,sales_team.group_sale_salesman,1,1,1,0
+access_esg_catering_cuisine_manager,Catering cuisines manage,model_esg_catering_cuisine,sales_team.group_sale_manager,1,1,1,1
+access_esg_catering_feedback_user,Catering feedback read,model_esg_catering_feedback,base.group_user,1,0,0,0
+access_esg_catering_feedback_sales,Catering feedback add,model_esg_catering_feedback,sales_team.group_sale_salesman,1,1,1,0
+access_esg_catering_feedback_manager,Catering feedback manage,model_esg_catering_feedback,sales_team.group_sale_manager,1,1,1,1
+access_esg_quote_share_link_user,Customer quotation link,model_esg_quote_share_link,sales_team.group_sale_salesman,1,1,1,0
+access_esg_catering_extra_item_user,Catering add-on read,model_esg_catering_extra_item,base.group_user,1,0,0,0
+access_esg_catering_extra_item_manager,Catering add-on manage,model_esg_catering_extra_item,sales_team.group_sale_manager,1,1,1,1
+access_esg_discount_band_user,Discount bands read,model_esg_discount_band,base.group_user,1,0,0,0
+access_esg_discount_band_manager,Discount bands manage,model_esg_discount_band,sales_team.group_sale_manager,1,1,1,1
+access_esg_signature_evidence_user,Signature evidence read,model_esg_signature_evidence,base.group_user,1,0,0,0
+access_esg_sign_otp_admin,Signing codes,model_esg_sign_otp,base.group_system,1,0,0,0
+access_esg_menu_package_user,Menu packages read,model_esg_menu_package,base.group_user,1,0,0,0
+access_esg_menu_package_sales,Menu packages manage,model_esg_menu_package,sales_team.group_sale_salesman,1,1,1,1
+access_esg_menu_package_slot_user,Menu slots read,model_esg_menu_package_slot,base.group_user,1,0,0,0
+access_esg_menu_package_slot_sales,Menu slots manage,model_esg_menu_package_slot,sales_team.group_sale_salesman,1,1,1,1
+access_esg_menu_proposal_sales,Menu proposals,model_esg_menu_proposal,sales_team.group_sale_salesman,1,1,1,1
+access_esg_menu_proposal_choice_sales,Menu proposal choices,model_esg_menu_proposal_choice,sales_team.group_sale_salesman,1,1,1,1
+access_esg_catering_meal_type_user,Meal types read,model_esg_catering_meal_type,base.group_user,1,0,0,0
+access_esg_catering_meal_type_manager,Meal types manage,model_esg_catering_meal_type,sales_team.group_sale_manager,1,1,1,1
+access_esg_catering_menu_cycle_user,Menu cycles read,model_esg_catering_menu_cycle,base.group_user,1,0,0,0
+access_esg_catering_menu_cycle_manager,Menu cycles manage,model_esg_catering_menu_cycle,sales_team.group_sale_manager,1,1,1,1
+access_esg_catering_menu_planner_user,Menu planner,model_esg_catering_menu_planner,base.group_user,1,1,1,1
+access_esg_menu_cycle_share_sales,Client menu planners,model_esg_menu_cycle_share,sales_team.group_sale_salesman,1,1,1,1
+access_esg_menu_cycle_share_row_sales,Client menu planner courses,model_esg_menu_cycle_share_row,sales_team.group_sale_salesman,1,1,1,1
+access_esg_catering_custom_group_user,Customisation groups read,model_esg_catering_custom_group,base.group_user,1,0,0,0
+access_esg_catering_custom_group_sales,Customisation groups,model_esg_catering_custom_group,sales_team.group_sale_manager,1,1,1,1
+access_esg_catering_custom_option_user,Customisation options read,model_esg_catering_custom_option,base.group_user,1,0,0,0
+access_esg_catering_custom_option_sales,Customisation options,model_esg_catering_custom_option,sales_team.group_sale_manager,1,1,1,1
+access_esg_menu_package_slot_part_user,Combo builder parts read,model_esg_menu_package_slot_part,base.group_user,1,0,0,0
+access_esg_menu_package_slot_part_sales,Combo builder parts,model_esg_menu_package_slot_part,sales_team.group_sale_salesman,1,1,1,1
+access_esg_portal_access_user,Client link activity read,model_esg_portal_access,base.group_user,1,0,0,0
+access_esg_menu_proposal_course_sales,Menu proposal courses,model_esg_menu_proposal_course,sales_team.group_sale_salesman,1,1,1,1
+access_esg_menu_proposal_course_user,Menu proposal courses read,model_esg_menu_proposal_course,base.group_user,1,0,0,0
+access_esg_catering_menu_slot_user,Day menus,model_esg_catering_menu_slot,base.group_user,1,1,1,1

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_ecs_site_visit" model="ir.sequence">
+            <field name="name">ECS Site Visit</field>
+            <field name="code">ecs.site.visit</field>
+            <field name="company_id" eval="False"/>
+            <field name="prefix">SV/%(year)s/</field>
+            <field name="padding">4</field>
+        </record>
+        <record id="cron_ecs_vessel_idle" model="ir.cron">
+            <field name="name">ECS Vessels: flag items idle for 90 days for review</field>
+            <field name="model_id" ref="model_ecs_vessel"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_flag_idle()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">weeks</field>
+            <field name="active" eval="True"/>
+        </record>
+        <record id="visit_type_enquiry" model="ecs.site.visit.type">
+            <field name="name">Enquiry / requirement visit</field><field name="direction">outbound</field><field name="team">sales</field>
+            <field name="duration">2</field><field name="repeat_weeks">0</field><field name="sequence">10</field>
+        </record>
+        <record id="visit_type_onboarding" model="ecs.site.visit.type">
+            <field name="name">Onboarding / mobilisation</field><field name="direction">outbound</field><field name="team">operations</field>
+            <field name="duration">3</field><field name="repeat_weeks">0</field><field name="sequence">20</field>
+        </record>
+        <record id="visit_type_audit" model="ecs.site.visit.type">
+            <field name="name">Kitchen / hygiene audit</field><field name="direction">outbound</field><field name="team">quality</field>
+            <field name="duration">2</field><field name="repeat_weeks">4</field><field name="sequence">30</field>
+        </record>
+        <record id="visit_type_client" model="ecs.site.visit.type">
+            <field name="name">Client visit to their site</field><field name="direction">outbound</field><field name="team">sales</field>
+            <field name="duration">1</field><field name="repeat_weeks">0</field><field name="sequence">40</field>
+        </record>
+        <record id="visit_type_kitchen_tour" model="ecs.site.visit.type">
+            <field name="name">Client visit to our kitchen</field><field name="direction">inbound</field><field name="team">sales</field>
+            <field name="duration">1.5</field><field name="repeat_weeks">0</field><field name="sequence">50</field>
+        </record>
+        <record id="visit_type_tasting" model="ecs.site.visit.type">
+            <field name="name">Tasting at our kitchen</field><field name="direction">inbound</field><field name="team">production</field>
+            <field name="duration">2</field><field name="repeat_weeks">0</field><field name="sequence">60</field>
+        </record>
+        <record id="reason_other_customer" model="ecs.rejection.reason">
+            <field name="name">Other customer reason</field>
+            <field name="sequence">90</field>
+        </record>
+    </data>
+</odoo>

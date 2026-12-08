@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecs_menu_week_form" model="ir.ui.view">
+        <field name="name">ecs.menu.week.form</field>
+        <field name="model">ecs.menu.week</field>
+        <field name="arch" type="xml">
+            <form string="Menu Week" create="0">
+                <header>
+                    <button name="action_planned" type="object" string="Mark Planned" class="btn-primary"
+                            invisible="state == 'planned'"/>
+                    <button name="action_change" type="object" string="Change this week" invisible="state != 'planned'"/>
+                    <button name="action_edit_menu" type="object" string="Edit menu" icon="fa-pencil"/>
+                    <field name="state" widget="statusbar" statusbar_visible="todo,planned"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <div class="text-muted">Serves <field name="serves" readonly="1" class="oe_inline"/> · next on
+                            <field name="next_date" readonly="1" class="oe_inline"/></div>
+                    </div>
+                    <div class="alert alert-info" role="status" invisible="state != 'changing'">
+                        Changing: the new version is served from <field name="effective_from" readonly="1" class="oe_inline fw-bold"/>.
+                        Weeks before keep the planned menu. Edit the menu, then Mark Planned.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="cost_day" readonly="1"/>
+                            <field name="cost_week" readonly="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="gaps" readonly="1" decoration-danger="gaps &gt; 0"/>
+                            <field name="no_recipe" readonly="1" invisible="not no_recipe" decoration-danger="1"/>
+                            <field name="version" readonly="1"/>
+                            <field name="planned_by" readonly="1" invisible="not planned_by"/>
+                            <field name="planned_at" readonly="1" invisible="not planned_at"/>
+                        </group>
+                    </group>
+                    <field name="menu_html" nolabel="1" readonly="1"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ecs_menu_week_change_form" model="ir.ui.view">
+        <field name="name">ecs.menu.week.change.form</field>
+        <field name="model">ecs.menu.week.change</field>
+        <field name="arch" type="xml">
+            <form string="Change Menu Week">
+                <p class="text-muted">The current version keeps being served (and bought for) until the day before.
+                    From this date the new version applies; you edit it next.</p>
+                <group>
+                    <field name="week_id" readonly="1"/>
+                    <field name="effective_from"/>
+                    <field name="reason" placeholder="e.g. client asked for less rice, swap fish to chicken"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Start the change" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ecs_order_planning_form_menu_weeks" model="ir.ui.view">
+        <field name="name">ecs.order.planning.form.menu.weeks</field>
+        <field name="model">ecs.order.planning</field>
+        <field name="inherit_id" ref="view_ecs_order_planning_form_industrial"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='menu']" position="before">
+                <page string="Menu Weeks" name="menu_weeks" invisible="kind != 'industrial'">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="text-muted small">Plan each menu week once; it then repeats over the contract
+                            (Menu Cycle sets how many). Change a planned week from a date: earlier weeks keep what was planned.</span>
+                        <button name="action_sync_menu_weeks" type="object" string="Refresh weeks" icon="fa-refresh" class="btn-link"/>
+                    </div>
+                    <field name="menu_week_ids" readonly="1">
+                        <list decoration-success="state == 'planned'" decoration-warning="state == 'todo'"
+                              decoration-info="state == 'changing'">
+                            <field name="week_no" string="Menu week"/>
+                            <field name="serves"/>
+                            <field name="next_date"/>
+                            <field name="gaps"/>
+                            <field name="no_recipe" optional="show"/>
+                            <field name="cost_day"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="version" optional="hide"/>
+                            <field name="state" widget="badge" decoration-success="state == 'planned'"
+                                   decoration-warning="state == 'todo'" decoration-info="state == 'changing'"/>
+                            <button name="action_planned" type="object" string="Mark Planned" class="btn-link"
+                                    invisible="state == 'planned'"/>
+                            <button name="action_change" type="object" string="Change" class="btn-link"
+                                    invisible="state != 'planned'"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+            <xpath expr="//page[@name='weeks']" position="attributes">
+                <attribute name="string">Coming Weeks</attribute>
+            </xpath>
+            <xpath expr="//field[@name='baseline_ids']/list/field[@name='kitchen_id']" position="after">
+                <field name="menu_week_ids" widget="many2many_tags" optional="show" options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_ecs_order_planning_kanban_menu_weeks" model="ir.ui.view">
+        <field name="name">ecs.order.planning.kanban.menu.weeks</field>
+        <field name="model">ecs.order.planning</field>
+        <field name="inherit_id" ref="view_ecs_order_planning_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('text-warning')]" position="before">
+                <div class="small" invisible="not menu_weeks_status"><i class="fa fa-cutlery me-1"/><field name="menu_weeks_status"/></div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_ecs_week_plan_form_recurring" model="ir.ui.view">
+        <field name="name">ecs.week.plan.form.recurring</field>
+        <field name="model">ecs.week.plan</field>
+        <field name="inherit_id" ref="view_ecs_week_plan_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_confirm']" position="attributes">
+                <attribute name="string">Release Week</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_reset']" position="attributes">
+                <attribute name="string">Hold Week</attribute>
+            </xpath>
+            <xpath expr="//field[@name='state']" position="attributes">
+                <attribute name="statusbar_visible">draft,confirmed,done</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,11 @@
+{
+  "name": "ECS Kitchen",
+  "short_name": "Kitchen",
+  "start_url": "/kitchen",
+  "scope": "/kitchen",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f4ef",
+  "theme_color": "#1f3a34",
+  "icons": [{"src": "/kitchen/icon.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]
+}

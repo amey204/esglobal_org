@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="dynamic_approval_workflow.DynApprovalDashboard">
+        <div class="o_dyn_approval_dashboard p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="mb-0">Approval &amp; Signature Dashboard</h2>
+                <button class="btn btn-link" t-on-click="refresh">
+                    <i class="fa fa-refresh me-1"/>Refresh
+                </button>
+            </div>
+            <p class="text-muted">
+                What is pending from my side, and what am I waiting to
+                receive from others? Click any count to open the
+                matching records.
+            </p>
+
+            <div t-if="state.loading" class="text-center p-5">
+                <i class="fa fa-spinner fa-spin fa-2x"/>
+            </div>
+
+            <div t-else="" class="o_dyn_approval_dashboard_grid">
+                <t t-foreach="state.tiles" t-as="tile" t-key="tile.key">
+                    <div t-attf-class="o_dyn_approval_tile card border-{{colorFor(tile)}} shadow-sm"
+                         t-on-click="() => this.openTile(tile)"
+                         role="button">
+                        <div class="card-body d-flex align-items-center">
+                            <div t-attf-class="o_dyn_approval_tile_icon text-{{colorFor(tile)}} me-3">
+                                <i t-attf-class="fa {{tile.icon}} fa-2x"/>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div t-attf-class="o_dyn_approval_tile_count text-{{colorFor(tile)}}">
+                                    <t t-esc="tile.count"/>
+                                </div>
+                                <div class="o_dyn_approval_tile_label text-muted">
+                                    <t t-esc="tile.label"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+
+</templates>

@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+  <record id="esg_approval_settings_view_form" model="ir.ui.view">
+    <field name="name">res.company.form.esg.approval.settings</field>
+    <field name="model">res.company</field>
+    <field name="priority">90</field>
+    <field name="arch" type="xml">
+      <form string="Approvals, limits &amp; KYC">
+        <sheet>
+          <div class="oe_title">
+            <h1><field name="name" readonly="1"/></h1>
+            <div class="text-muted">Approvals, limits &amp; KYC — everything that decides who signs a
+              quotation in this company, in one place.</div>
+          </div>
+
+          <group string="KYC gates">
+            <group>
+              <field name="esg_kyc_gate_enabled"/>
+              <field name="esg_kyc_block_conversion"/>
+              <field name="esg_kyc_reuse_group"/>
+            </group>
+            <group>
+              <field name="esg_kyc_intercompany_exempt"/>
+              <field name="esg_kyc_existing_client_exempt"/>
+              <field name="esg_gate1_decision_required"/>
+              <field name="esg_prequote_enabled"/>
+            </group>
+          </group>
+
+          <group string="Approval basis">
+            <field name="esg_revert_approval_required"/>
+            <field name="esg_approval_basis" widget="radio"/>
+            <div colspan="2" class="text-muted">
+              Read top down: the first band that contains the order value decides the approver,
+              and a second signature is added where the band asks for one. Choosing
+              <strong>every quotation</strong> and pressing the button below replaces the bands
+              with a single unbounded rule to this company's approver.
+            </div>
+            <button name="action_esg_apply_approval_basis" type="object" colspan="2"
+                    string="Collapse bands to a single rule" class="btn-secondary"
+                    invisible="esg_approval_basis != 'every'"
+                    confirm="This replaces this company's order value bands with one rule covering every quotation. Continue?"/>
+          </group>
+
+          <separator string="Approval by order value"/>
+          <field name="esg_approval_band_ids" nolabel="1"
+                 invisible="esg_approval_basis == 'every'"
+                 context="{'default_model_id': False, 'default_company_id': id, 'default_config_type': 'approval', 'default_esg_amount_field': 'amount_untaxed'}">
+            <list editable="bottom">
+              <field name="name"/>
+              <field name="esg_amount_field" optional="hide"/>
+              <field name="esg_amount_min" string="Order value from"/>
+              <field name="esg_amount_max" string="Up to (0 = no ceiling)"/>
+              <field name="active" widget="boolean_toggle"/>
+            </list>
+          </field>
+
+          <group string="Credit limits">
+            <field name="esg_credit_limit_basis" widget="radio"/>
+            <field name="esg_default_credit_limit"/>
+            <field name="esg_kyc_authority_limit"/>
+            <div colspan="2" class="text-muted">
+              A customer can carry one limit for the whole company, or a separate limit per service
+              line — a client approved for AED 500,000 of manpower is not automatically approved for
+              AED 2,000,000 of equipment.
+            </div>
+          </group>
+          <field name="esg_credit_limit_ids" nolabel="1"
+                 invisible="esg_credit_limit_basis != 'line'"
+                 context="{'default_company_id': id}">
+            <list editable="bottom">
+              <field name="company_id" column_invisible="1"/>
+              <field name="currency_id" column_invisible="1"/>
+              <field name="service_line_id"/>
+              <field name="limit_amount"/>
+              <field name="approver_id" options="{'no_create': True}"/>
+              <field name="above_limit_approver_id" options="{'no_create': True}"/>
+            </list>
+          </field>
+
+          <group string="Margin exception approval">
+            <div colspan="2" class="text-muted">
+              Minimum, target and maximum margin are set per service type, together with who signs a
+              quotation that falls below the minimum. Service types belong to service lines rather
+              than to a company, so they open filtered to this one.
+            </div>
+            <button name="action_esg_open_margin_policy" type="object" colspan="2"
+                    class="btn-secondary" icon="fa-percent"
+                    string="Open margin policy for this company"/>
+          </group>
+
+          <group string="Approvers">
+            <group>
+              <field name="esg_kyc_primary_approver_id" options="{'no_create': True}"/>
+              <field name="esg_kyc_primary_approver_group_id" options="{'no_create': True}"/>
+              <field name="esg_kyc_block_self_approval"/>
+            </group>
+            <group>
+              <field name="esg_kyc_second_approval_mode"/>
+              <field name="esg_kyc_second_approver_id" options="{'no_create': True}"/>
+              <field name="esg_kyc_second_approver_group_id" options="{'no_create': True}"/>
+            </group>
+            <group>
+              <field name="esg_kyc_third_approval_mode"/>
+              <field name="esg_kyc_third_authority_limit" invisible="esg_kyc_third_approval_mode != 'over_limit'"
+                     required="esg_kyc_third_approval_mode == 'over_limit'"/>
+              <field name="esg_kyc_third_approver_id" options="{'no_create': True}"
+                     invisible="esg_kyc_third_approval_mode != 'over_limit'"
+                     required="esg_kyc_third_approval_mode == 'over_limit'"/>
+            </group>
+            <div colspan="2" class="text-muted">Optional third level: credit above the third-level limit
+              needs the third approver after Finance and the second approver.</div>
+          </group>
+
+          <group string="Reminders and escalation">
+            <group>
+              <field name="esg_kyc_activity_due_days"/>
+              <field name="esg_kyc_renewal_reminder_days"/>
+            </group>
+            <group>
+              <field name="esg_kyc_escalation_after_days"/>
+              <field name="esg_kyc_escalation_user_id" options="{'no_create': True}"/>
+            </group>
+          </group>
+
+          <group string="Proposal numbering">
+            <field name="esg_doc_code"/>
+          </group>
+        </sheet>
+      </form>
+    </field>
+  </record>
+
+  <record id="esg_approval_settings_view_list" model="ir.ui.view">
+    <field name="name">res.company.list.esg.approval.settings</field>
+    <field name="model">res.company</field>
+    <field name="priority">90</field>
+    <field name="arch" type="xml">
+      <list string="Approvals, limits &amp; KYC" create="0" delete="0">
+        <field name="name"/>
+        <field name="esg_doc_code"/>
+        <field name="esg_kyc_gate_enabled" widget="boolean_toggle"/>
+        <field name="esg_approval_basis"/>
+        <field name="esg_credit_limit_basis"/>
+        <field name="esg_kyc_primary_approver_id"/>
+        <field name="esg_kyc_second_approver_id"/>
+        <field name="esg_kyc_authority_limit" optional="show"/>
+      </list>
+    </field>
+  </record>
+
+  <record id="esg_approval_settings_action" model="ir.actions.act_window">
+    <field name="name">Approvals, limits &amp; KYC</field>
+    <field name="res_model">res.company</field>
+    <field name="view_mode">list,form</field>
+    <field name="context">{}</field>
+    <field name="help" type="html">
+      <p class="o_view_nocontent_smiling_face">Approval rules per company</p>
+      <p>Who signs a quotation, the order value bands, credit limits and the KYC gates —
+         for each company in the group.</p>
+    </field>
+  </record>
+
+  <record id="esg_approval_settings_action_view_list" model="ir.actions.act_window.view">
+    <field name="sequence">1</field>
+    <field name="view_mode">list</field>
+    <field name="view_id" ref="esg_approval_settings_view_list"/>
+    <field name="act_window_id" ref="esg_approval_settings_action"/>
+  </record>
+  <record id="esg_approval_settings_action_view_form" model="ir.actions.act_window.view">
+    <field name="sequence">2</field>
+    <field name="view_mode">form</field>
+    <field name="view_id" ref="esg_approval_settings_view_form"/>
+    <field name="act_window_id" ref="esg_approval_settings_action"/>
+  </record>
+
+  <menuitem id="esg_approval_settings_menu"
+            name="Approvals, limits &amp; KYC"
+            parent="crm.crm_menu_config"
+            action="esg_approval_settings_action"
+            groups="sales_team.group_sale_manager"
+            sequence="90"/>
+
+  <record id="esg_credit_limit_view_list" model="ir.ui.view">
+    <field name="name">esg.crm.credit.limit.list</field>
+    <field name="model">esg.crm.credit.limit</field>
+    <field name="arch" type="xml">
+      <list editable="bottom">
+        <field name="company_id"/>
+        <field name="currency_id" column_invisible="1"/>
+        <field name="service_line_id"/>
+        <field name="limit_amount"/>
+        <field name="approver_id" options="{'no_create': True}"/>
+        <field name="above_limit_approver_id" options="{'no_create': True}"/>
+      </list>
+    </field>
+  </record>
+
+</odoo>

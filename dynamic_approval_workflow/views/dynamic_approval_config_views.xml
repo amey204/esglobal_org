@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="approval_level_timing_form" model="ir.ui.view">
+        <field name="name">dynamic.approval.config.line.timing.form</field>
+        <field name="model">dynamic.approval.config.line</field>
+        <field name="arch" type="xml">
+            <form string="Approval Level Timeline">
+                <group>
+                    <field name="name" readonly="1"/>
+                    <field name="approver_ids" readonly="1" widget="many2many_tags"/>
+                    <field name="group_ids" readonly="1" widget="many2many_tags"/>
+                    <field name="approval_hours"/>
+                    <field name="escalation_delay_hours"/>
+                </group>
+                <footer><button string="Save" special="save" class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/></footer>
+            </form>
+        </field>
+    </record>
+
+
+    <record id="dynamic_approval_config_view_list" model="ir.ui.view">
+        <field name="name">dynamic.approval.config.list</field>
+        <field name="model">dynamic.approval.config</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="model_id"/>
+                <field name="config_type"/>
+                <field name="has_domain" string="Conditions"/>
+                <field name="total_levels"/>
+                <field name="company_id"
+                       groups="base.group_multi_company"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="dynamic_approval_config_view_form" model="ir.ui.view">
+        <field name="name">dynamic.approval.config.form</field>
+        <field name="model">dynamic.approval.config</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_approval_requests"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-check-circle">
+                            <field name="total_levels"
+                                   string="Levels"
+                                   widget="statinfo"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon"
+                            title="Archived"
+                            bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"
+                                   placeholder="e.g. Purchase Order Approval"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="model_id"
+                                   options="{'no_create': True}"
+                                   placeholder="Select model…"/>
+                            <field name="model_name" invisible="1"/>
+                            <field name="is_sale_order" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="config_type"
+                                   widget="radio"/>
+                            <field name="company_id"
+                                   groups="base.group_multi_company"
+                                   options="{'no_create': True}"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Edit Behavior"
+                           invisible="not model_id or config_type == 'access'">
+                        <group>
+                            <field name="approval_on_edit"/>
+                            <field name="archive_on_edit"
+                                   invisible="not approval_on_edit"/>
+                        </group>
+                        <group>
+                            <field name="restrict_edit"
+                                   invisible="approval_on_edit"/>
+                            <field name="restrict_creator_approval"/>
+                        </group>
+                    </group>
+                    <group string="SLA &amp; Signature"
+                           invisible="not model_id or config_type == 'access'">
+                        <group>
+                            <field name="due_days"/>
+                        </group>
+                        <group>
+                            <field name="requires_signature"/>
+                        </group>
+                    </group>
+                    <group invisible="not model_id"
+                           string="Document Value &amp; Margin">
+                        <group>
+                            <field name="esg_trigger_basis" widget="radio"/>
+                            <field name="esg_amount_field"
+                                   invisible="esg_trigger_basis != 'amount_band'"/>
+                            <field name="esg_currency_id"
+                                   invisible="esg_trigger_basis != 'amount_band'"
+                                   options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="esg_amount_min"
+                                   invisible="esg_trigger_basis != 'amount_band'"/>
+                            <field name="esg_amount_max"
+                                   invisible="esg_trigger_basis != 'amount_band'"/>
+                            <field name="esg_require_below_margin"/>
+                        </group>
+                        <div class="text-muted" colspan="2"
+                             invisible="esg_trigger_basis != 'amount_band'">
+                            Bands chain without overlapping: a band matches a
+                            value above "Band From" and up to "Band To". Leave
+                            "Band To" at 0 for the highest band.
+                        </div>
+                    </group>
+                    <group invisible="not model_id"
+                           string="Apply When (Conditions)">
+                        <div class="text-muted mb-2" colspan="2">
+                            Define conditions to control when this
+                            approval applies. Leave empty to apply to
+                            all records of the selected model.
+                        </div>
+                        <field name="record_domain"
+                               widget="domain"
+                               options="{'model': 'model_name'}"
+                               nolabel="1"
+                               colspan="2"/>
+                    </group>
+                    <notebook>
+                        <page string="Approval Levels" name="levels"
+                              invisible="config_type == 'access'">
+                            <field name="line_ids">
+                                <list
+                                      editable="bottom">
+                                    <field name="sequence"
+                                           widget="handle"/>
+                                    <field name="name"
+                                           placeholder="e.g. Manager Approval"/>
+                                    <field name="approver_ids"
+                                           widget="many2many_tags"
+                                           options="{'color_field': 'color'}"
+                                           placeholder="Select users…"/>
+                                    <field name="group_ids"
+                                           widget="many2many_tags"
+                                           placeholder="Select groups…"/>
+                                    <field name="approval_type"/>
+                                    <field name="approval_hours"/>
+                                    <field name="escalation_delay_hours"/>
+
+                                </list>
+                            </field>
+                            <div class="alert alert-info" role="alert">
+                                <strong>Level timelines:</strong>
+                                Set one Approval Time and Escalation Delay for each level.
+                                All approvers in that level share the same deadline, starting when the level becomes active.
+                                Zero Approval Time means no deadline. Zero Escalation Delay means immediate handover when overdue.
+                                Each request and its source record show one timeline row and status per level.
+                                A final level without a next approver remains overdue and is never automatically approved.
+                                <br/><br/>
+                                <strong>How it works:</strong>
+                                Levels are processed top → bottom. When a
+                                level is approved the next level's approvers
+                                receive a notification. All levels must pass
+                                for the record to reach "Approved".
+                                <br/><br/>
+                                <strong>Approvers vs Groups:</strong>
+                                You can select individual users in
+                                "Approvers" and/or security groups in
+                                "Approver Groups". Any user who belongs
+                                to a selected group can approve at that
+                                level alongside explicitly listed approvers.
+                            </div>
+                            <group string="Override Groups">
+                                <field name="override_group_ids"
+                                       widget="many2many_tags"
+                                       nolabel="1"
+                                       colspan="2"
+                                       placeholder="Select groups whose users can approve/reject at any level…"/>
+                                <div class="text-muted" colspan="2">
+                                    Users in these groups can approve or reject
+                                    at any level, bypass the creator restriction,
+                                    escalate approvals, and override access-control
+                                    restrictions. Administrators always have
+                                    override rights.
+                                </div>
+                            </group>
+                        </page>
+                        <page string="Notification Settings" name="notifications"
+                              invisible="config_type == 'access'">
+                            <group>
+                                <group>
+                                    <field name="send_notification"/>
+                                </group>
+                            </group>
+                            <group invisible="not send_notification">
+                                <group string="Notification Channels">
+                                    <field name="notify_by_chatter"/>
+                                    <field name="notify_by_email"/>
+                                    <field name="notify_by_activity"/>
+                                </group>
+                                <group string="Scope">
+                                    <field name="notify_source_record"/>
+                                    <field name="notify_creator"/>
+                                </group>
+                            </group>
+                            <group invisible="not send_notification">
+                                <group string="Reminders">
+                                    <field name="enable_reminder"/>
+                                    <field name="reminder_interval_hours"
+                                           invisible="not enable_reminder"/>
+                                </group>
+                                <group string="Escalation">
+                                    <field name="enable_escalation"/>
+                                    <field name="escalation_hours"
+                                           invisible="not enable_escalation"/>
+                                    <field name="auto_escalate"
+                                           invisible="not enable_escalation"/>
+                                </group>
+                            </group>
+                            <div class="alert alert-info" role="alert"
+                                 invisible="not send_notification">
+                                <strong>Chatter Messages:</strong>
+                                Post notifications in the approval request
+                                chatter (and optionally on the source record).
+                                Approvers and the requester will see updates
+                                as the approval progresses.
+                                <br/><br/>
+                                <strong>Schedule Activities:</strong>
+                                Create a To-Do activity for each approver
+                                at the current level so it appears in their
+                                activity inbox.
+                                <br/><br/>
+                                <strong>Notify on Source Record:</strong>
+                                Also post chatter messages on the original
+                                record (e.g. the Sale Order, Product, or
+                                Contact) so followers of that record are
+                                notified too.
+                            </div>
+                        </page>
+                        <page string="Alternate Approvers" name="alternates"
+                              invisible="config_type == 'access'">
+                            <group>
+                                <group>
+                                    <field name="alternate_validity_days"/>
+                                </group>
+                            </group>
+                            <field name="alternate_ids">
+                                <list editable="bottom">
+                                    <field name="config_line_id"
+                                           domain="[('config_id', '=', parent.id)]"
+                                           options="{'no_create': True}"/>
+                                    <field name="user_id"/>
+                                    <field name="date_from"/>
+                                    <field name="date_to"/>
+                                    <field name="added_by_id"/>
+                                    <field name="state"
+                                           widget="badge"
+                                           decoration-success="state == 'active'"
+                                           decoration-muted="state == 'expired'"
+                                           decoration-danger="state == 'removed'"/>
+                                    <button name="action_remove"
+                                            string="Remove"
+                                            type="object"
+                                            class="btn-link text-danger"
+                                            icon="fa-times"
+                                            invisible="state != 'active'"
+                                            confirm="Remove this alternate approver?"/>
+                                </list>
+                            </field>
+                            <div class="alert alert-info" role="alert">
+                                <strong>How it works:</strong>
+                                Alternate approvers can approve at the
+                                assigned level alongside the primary
+                                approvers. They are automatically removed
+                                after the configured validity period.
+                                All additions, removals, and expirations
+                                are recorded in the chatter log below.
+                            </div>
+                        </page>
+                        <page string="Access Control" name="access_control"
+                              invisible="config_type == 'approval'">
+                            <group>
+                                <group string="Create Access">
+                                    <field name="create_group_ids"
+                                           widget="many2many_tags"
+                                           nolabel="1"
+                                           placeholder="All users can create…"/>
+                                </group>
+                                <group string="Edit Access">
+                                    <field name="edit_group_ids"
+                                           widget="many2many_tags"
+                                           nolabel="1"
+                                           placeholder="All users can edit…"/>
+                                </group>
+                            </group>
+                            <group>
+                                <group string="Delete Access">
+                                    <field name="delete_group_ids"
+                                           widget="many2many_tags"
+                                           nolabel="1"
+                                           placeholder="All users can delete…"/>
+                                </group>
+                            </group>
+                            <div class="alert alert-info" role="alert">
+                                <strong>How it works:</strong>
+                                Select security groups to restrict who can
+                                create, edit, or delete records in this model.
+                                Leave a field empty to allow all users for
+                                that operation.
+                                <br/><br/>
+                                Administrators and users in the
+                                <strong>Override Groups</strong> (configured
+                                in the Approval Levels tab) always bypass
+                                these restrictions.
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!--
+    <record id="dynamic_approval_config_view_search" model="ir.ui.view">
+        <field name="name">dynamic.approval.config.search</field>
+        <field name="model">dynamic.approval.config</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="model_id"/>
+                <filter string="Archived" name="archived"
+                        domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Model" name="group_model"
+                            context="{'group_by': 'model_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    -->
+
+    <record id="dynamic_approval_config_action"
+            model="ir.actions.act_window">
+        <field name="name">Approval Configurations</field>
+        <field name="res_model">dynamic.approval.config</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first approval configuration
+            </p>
+            <p>
+                Define multi-level approval workflows for Sale Orders,
+                Purchase Orders, Invoices, Products, and Contacts.
+            </p>
+        </field>
+    </record>
+
+</odoo>

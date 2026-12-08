@@ -1,0 +1,61 @@
+<odoo>
+  <record id="res_config_settings_esg_lifecycle" model="ir.ui.view">
+    <field name="name">res.config.settings.esg.lifecycle</field>
+    <field name="model">res.config.settings</field>
+    <field name="inherit_id" ref="crm.res_config_settings_view_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//app[@name='crm']" position="inside">
+        <block title="Enquiry follow-up and renewals" name="esg_crm_lifecycle_settings">
+          <setting string="Idle enquiry reminder"
+                   help="Reminds the salesperson when an open opportunity has had no activity and no update for this many days. 0 switches it off.">
+            <field name="esg_stale_lead_days"/>
+          </setting>
+          <setting string="Automatic renewals"
+                   help="Raises the renewal enquiry ahead of contract expiry for Service Types marked 'Renews annually'.">
+            <field name="esg_renewal_enabled"/>
+          </setting>
+        </block>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="sale_order_lifecycle_form" model="ir.ui.view">
+    <field name="name">sale.order.esg.lifecycle</field>
+    <field name="model">sale.order</field>
+    <field name="inherit_id" ref="sale.view_order_form"/>
+    <field name="priority">150</field>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='validity_date']" position="after">
+        <field name="esg_contract_end_date" readonly="1" invisible="not esg_contract_end_date"/>
+        <field name="esg_annual_contract_value" readonly="1"
+               invisible="not esg_annual_contract_value"/>
+        <field name="esg_renewal_lead_id" readonly="1" invisible="not esg_renewal_lead_id"/>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="sale_order_intercompany_form" model="ir.ui.view">
+    <field name="name">sale.order.esg.intercompany</field>
+    <field name="model">sale.order</field>
+    <field name="inherit_id" ref="sale.view_order_form"/>
+    <field name="priority">155</field>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='esg_contract_end_date']" position="before">
+        <field name="esg_is_intercompany" readonly="1" invisible="not esg_is_intercompany"/>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="crm_lead_intercompany_form" model="ir.ui.view">
+    <field name="name">crm.lead.esg.intercompany</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+    <field name="priority">155</field>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='esg_enquiry_type']" position="after">
+        <field name="esg_is_intercompany_direct" readonly="1"
+               invisible="not esg_is_intercompany_direct"/>
+      </xpath>
+    </field>
+  </record>
+</odoo>

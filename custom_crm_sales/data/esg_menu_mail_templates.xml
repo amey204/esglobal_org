@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+  <!-- Editable in Settings > Technical > Email Templates -->
+  <record id="mail_template_esg_menu_proposal" model="mail.template">
+    <field name="name">Event menu: invitation to choose the menu</field>
+    <field name="model_id" ref="custom_crm_sales.model_esg_menu_proposal"/>
+    <field name="subject">Your event menu – {{ object.lead_id.name }}</field>
+    <field name="email_from">{{ (object.lead_id.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+    <field name="partner_to">{{ object.partner_id.id or '' }}</field>
+    <field name="email_to">{{ (not object.partner_id and object.lead_id.email_from) or '' }}</field>
+    <field name="lang">{{ object.partner_id.lang or object.lead_id.lang_id.code or '' }}</field>
+    <field name="description">Sent from an event menu proposal: link for the client to choose and tailor the menu.</field>
+    <field name="body_html" type="html">
+<div style="margin:0;padding:0;background:#f5f3ee;">
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f3ee;font-family:Arial,Helvetica,sans-serif;color:#1f2a20;">
+<tr><td align="center" style="padding:24px 12px;">
+  <table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e3dfd6;">
+    <tr><td style="background:#2f4232;padding:22px 28px;">
+      <div style="color:#d9c9a3;font-size:11px;letter-spacing:2px;text-transform:uppercase;"><t t-out="object.company_id.name"/></div>
+      <div style="color:#ffffff;font-size:22px;font-family:Georgia,'Times New Roman',serif;margin-top:6px;"><t t-out="object.lead_id.name"/></div>
+    </td></tr>
+    <tr><td style="padding:26px 28px 8px;font-size:15px;line-height:1.55;">
+      <p style="margin:0 0 14px;">Dear <t t-out="object.lead_id.contact_name or object.partner_id.name or 'Sir / Madam'"/>,</p>
+      <p style="margin:0 0 18px;">We have prepared an online menu for <b><t t-out="object.lead_id.name"/></b>. Explore it at your own pace and shape it to your guests.</p>
+      <table cellpadding="0" cellspacing="0" border="0" style="width:100%;font-size:14px;border-top:1px solid #ece8df;border-bottom:1px solid #ece8df;margin:0 0 20px;">
+        <tr><td style="padding:6px 0;" colspan="2"></td></tr>
+        <tr t-if="object.lead_id.esg_evt_date"><td style="padding:4px 0;color:#6b7368;width:120px;">Event date</td><td style="padding:4px 0;font-weight:bold;"><t t-out="format_datetime(object.lead_id.esg_evt_date, dt_format='EEEE d MMMM y')"/></td></tr>
+        <tr t-if="object.lead_id.esg_evt_venue"><td style="padding:4px 0;color:#6b7368;">Venue</td><td style="padding:4px 0;font-weight:bold;"><t t-out="object.lead_id.esg_evt_venue"/></td></tr>
+        <tr t-if="object.guests and object.guests &gt; 1"><td style="padding:4px 0;color:#6b7368;">Guests</td><td style="padding:4px 0;font-weight:bold;"><t t-out="object.guests"/></td></tr>
+        <tr><td style="padding:4px 0;color:#6b7368;">Menu sets</td><td style="padding:4px 0;font-weight:bold;"><t t-out="', '.join(object.package_ids.mapped('name'))"/></td></tr>
+        <tr><td style="padding:6px 0;" colspan="2"></td></tr>
+      </table>
+      <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 22px;">
+        <tr><td align="center" bgcolor="#2f4232" style="border-radius:8px;background:#2f4232;">
+          <a t-att-href="object.get_base_url() + object.get_portal_url()" target="_blank"
+             style="display:inline-block;padding:14px 30px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:8px;background:#2f4232;">Explore your menu</a>
+        </td></tr>
+      </table>
+      <table cellpadding="0" cellspacing="0" border="0" style="width:100%;font-size:14px;margin:0 0 16px;">
+          <tr><td style="vertical-align:top;padding:6px 12px 6px 0;width:28px;"><div style="width:24px;height:24px;line-height:24px;border-radius:12px;background:#e8ece4;color:#2f4232;text-align:center;font-size:12px;font-weight:bold;">1</div></td>
+              <td style="padding:6px 0;"><b>Choose your experience</b><br/><span style="color:#6b7368;">Pick one or more menu sets; their dishes come together course by course.</span></td></tr>
+          <tr><td style="vertical-align:top;padding:6px 12px 6px 0;width:28px;"><div style="width:24px;height:24px;line-height:24px;border-radius:12px;background:#e8ece4;color:#2f4232;text-align:center;font-size:12px;font-weight:bold;">2</div></td>
+              <td style="padding:6px 0;"><b>Select your dishes</b><br/><span style="color:#6b7368;">Choose what you like in each course and build your own combinations.</span></td></tr>
+          <tr><td style="vertical-align:top;padding:6px 12px 6px 0;width:28px;"><div style="width:24px;height:24px;line-height:24px;border-radius:12px;background:#e8ece4;color:#2f4232;text-align:center;font-size:12px;font-weight:bold;">3</div></td>
+              <td style="padding:6px 0;"><b>Tailor the recipes</b><br/><span style="color:#6b7368;">Adjust spice, ingredients or portions for some of your guests.</span></td></tr>
+          <tr><td style="vertical-align:top;padding:6px 12px 6px 0;width:28px;"><div style="width:24px;height:24px;line-height:24px;border-radius:12px;background:#e8ece4;color:#2f4232;text-align:center;font-size:12px;font-weight:bold;">4</div></td>
+              <td style="padding:6px 0;"><b>Submit</b><br/><span style="color:#6b7368;">Our team reviews your menu and sends the quotation.</span></td></tr>
+      </table>
+      <p style="margin:0 0 6px;font-size:12px;color:#8a9187;">If the button does not open, copy this link into your browser:<br/>
+        <t t-out="object.get_base_url() + object.get_portal_url()"/></p>
+    </td></tr>
+    <tr><td style="padding:16px 28px 24px;font-size:14px;line-height:1.5;border-top:1px solid #ece8df;">
+      Kind regards,<br/>
+      <b><t t-out="object.lead_id.user_id.name or user.name"/></b><br/>
+      <span style="color:#6b7368;"><t t-out="object.company_id.name"/></span>
+      <t t-if="object.lead_id.user_id.phone or object.company_id.phone"><br/><span style="color:#6b7368;"><t t-out="object.lead_id.user_id.phone or object.company_id.phone"/></span></t>
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</div>
+    </field>
+  </record>
+
+  <record id="mail_template_esg_menu_cycle" model="mail.template">
+    <field name="name">Menu planner: invitation to plan the menu cycle</field>
+    <field name="model_id" ref="custom_crm_sales.model_esg_menu_cycle_share"/>
+    <field name="subject">Plan your menu – {{ object.lead_id.name }}</field>
+    <field name="email_from">{{ (object.lead_id.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+    <field name="partner_to">{{ object.partner_id.id or '' }}</field>
+    <field name="email_to">{{ (not object.partner_id and object.lead_id.email_from) or '' }}</field>
+    <field name="lang">{{ object.partner_id.lang or object.lead_id.lang_id.code or '' }}</field>
+    <field name="description">Sent from a client menu planner: link for the client to plan the menu rotation.</field>
+    <field name="body_html" type="html">
+<div style="margin:0;padding:0;background:#f5f3ee;">
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f3ee;font-family:Arial,Helvetica,sans-serif;color:#1f2a20;">
+<tr><td align="center" style="padding:24px 12px;">
+  <table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e3dfd6;">
+    <tr><td style="background:#2f4232;padding:22px 28px;">
+      <div style="color:#d9c9a3;font-size:11px;letter-spacing:2px;text-transform:uppercase;"><t t-out="object.company_id.name"/></div>
+      <div style="color:#ffffff;font-size:22px;font-family:Georgia,'Times New Roman',serif;margin-top:6px;"><t t-out="object.lead_id.name"/></div>
+    </td></tr>
+    <tr><td style="padding:26px 28px 8px;font-size:15px;line-height:1.55;">
+      <p style="margin:0 0 14px;">Dear <t t-out="object.lead_id.contact_name or object.partner_id.name or 'Sir / Madam'"/>,</p>
+      <p style="margin:0 0 18px;">You can now plan the menu rotation for <b><t t-out="object.lead_id.name"/></b> online, day by day and week by week.</p>
+      <table cellpadding="0" cellspacing="0" border="0" style="width:100%;font-size:14px;border-top:1px solid #ece8df;border-bottom:1px solid #ece8df;margin:0 0 20px;">
+        <tr><td style="padding:6px 0;" colspan="2"></td></tr>
+        <tr t-if="object.workers"><td style="padding:4px 0;color:#6b7368;width:120px;">Workers</td><td style="padding:4px 0;font-weight:bold;"><t t-out="object.workers"/></td></tr>
+        <tr t-if="object.weeks"><td style="padding:4px 0;color:#6b7368;">Rotation</td><td style="padding:4px 0;font-weight:bold;"><t t-out="object.weeks"/> weeks</td></tr>
+        <tr t-if="object.contract_start"><td style="padding:4px 0;color:#6b7368;">Starts</td><td style="padding:4px 0;font-weight:bold;"><t t-out="format_date(object.contract_start)"/></td></tr>
+        <tr><td style="padding:6px 0;" colspan="2"></td></tr>
+      </table>
+      <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 22px;">
+        <tr><td align="center" bgcolor="#2f4232" style="border-radius:8px;background:#2f4232;">
+          <a t-att-href="object.get_base_url() + object.get_portal_url()" target="_blank"
+             style="display:inline-block;padding:14px 30px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:8px;background:#2f4232;">Plan your menu</a>
+        </td></tr>
+      </table>
+      <table cellpadding="0" cellspacing="0" border="0" style="width:100%;font-size:14px;margin:0 0 16px;">
+          <tr><td style="vertical-align:top;padding:6px 12px 6px 0;width:28px;"><div style="width:24px;height:24px;line-height:24px;border-radius:12px;background:#e8ece4;color:#2f4232;text-align:center;font-size:12px;font-weight:bold;">1</div></td>
+              <td style="padding:6px 0;"><b>Open the planner</b><br/><span style="color:#6b7368;">See the proposed menu for every day of the rotation.</span></td></tr>
+          <tr><td style="vertical-align:top;padding:6px 12px 6px 0;width:28px;"><div style="width:24px;height:24px;line-height:24px;border-radius:12px;background:#e8ece4;color:#2f4232;text-align:center;font-size:12px;font-weight:bold;">2</div></td>
+              <td style="padding:6px 0;"><b>Choose the dishes</b><br/><span style="color:#6b7368;">Pick a dish for each course and copy a week where it suits you.</span></td></tr>
+          <tr><td style="vertical-align:top;padding:6px 12px 6px 0;width:28px;"><div style="width:24px;height:24px;line-height:24px;border-radius:12px;background:#e8ece4;color:#2f4232;text-align:center;font-size:12px;font-weight:bold;">3</div></td>
+              <td style="padding:6px 0;"><b>Tailor the recipes</b><br/><span style="color:#6b7368;">Adjust spice or ingredients where your team needs it.</span></td></tr>
+          <tr><td style="vertical-align:top;padding:6px 12px 6px 0;width:28px;"><div style="width:24px;height:24px;line-height:24px;border-radius:12px;background:#e8ece4;color:#2f4232;text-align:center;font-size:12px;font-weight:bold;">4</div></td>
+              <td style="padding:6px 0;"><b>Save</b><br/><span style="color:#6b7368;">Save as often as you like; our team reviews every change.</span></td></tr>
+      </table>
+      <p style="margin:0 0 6px;font-size:12px;color:#8a9187;">If the button does not open, copy this link into your browser:<br/>
+        <t t-out="object.get_base_url() + object.get_portal_url()"/></p>
+    </td></tr>
+    <tr><td style="padding:16px 28px 24px;font-size:14px;line-height:1.5;border-top:1px solid #ece8df;">
+      Kind regards,<br/>
+      <b><t t-out="object.lead_id.user_id.name or user.name"/></b><br/>
+      <span style="color:#6b7368;"><t t-out="object.company_id.name"/></span>
+      <t t-if="object.lead_id.user_id.phone or object.company_id.phone"><br/><span style="color:#6b7368;"><t t-out="object.lead_id.user_id.phone or object.company_id.phone"/></span></t>
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</div>
+    </field>
+  </record>
+</odoo>

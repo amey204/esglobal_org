@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="purchase_order_view_form_dyn_approval" model="ir.ui.view">
+        <field name="name">purchase.order.form.dyn.approval</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="context">{'dyn_from_ui_purchase_order': True}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='partner_id']" position="before">
+                <field name="can_submit_dyn_approval" invisible="1"/>
+                <field name="approval_configured" invisible="1"/>
+                <field name="can_dyn_approve_current" invisible="1"/>
+                <field name="dyn_approval_request_id" invisible="1"/>
+                <field name="is_dyn_approval_required" invisible="1"/>
+                <field name="dyn_approval_level_display" invisible="1"/>
+                <field name="dyn_can_escalate" invisible="1"/>
+                <field name="dyn_is_restrict_edit" invisible="1"/>
+                <field name="dyn_is_creator_in_approvers" invisible="1"/>
+            </xpath>
+
+            <xpath expr="(//header/button[@name='button_confirm'])[1]" position="attributes">
+                <attribute name="invisible" add="(is_dyn_approval_required and dyn_approval_state != 'approved')" separator=" or "/>
+            </xpath>
+
+            <xpath expr="(//header/button[@name='button_confirm'])[2]" position="attributes">
+                <attribute name="invisible" add="(is_dyn_approval_required and dyn_approval_state != 'approved')" separator=" or "/>
+            </xpath>
+
+            <xpath expr="(//header/button[@name='button_approve'])[1]" position="attributes">
+                <attribute name="invisible" add="(is_dyn_approval_required and dyn_approval_state != 'approved')" separator=" or "/>
+            </xpath>
+
+
+
+            <xpath expr="(//header/button[@name='action_rfq_send'])[1]" position="attributes">
+                <attribute name="invisible" add="(is_dyn_approval_required and dyn_approval_state != 'approved')" separator=" or "/>
+            </xpath>
+
+            <xpath expr="(//header/button[@name='action_rfq_send'])[2]" position="attributes">
+                <attribute name="invisible" add="(is_dyn_approval_required and dyn_approval_state != 'approved')" separator=" or "/>
+            </xpath>
+
+            <xpath expr="(//header/button[@name='action_rfq_send'])[3]" position="attributes">
+                <attribute name="invisible" add="(is_dyn_approval_required and dyn_approval_state != 'approved')" separator=" or "/>
+            </xpath>
+
+            <xpath expr="//header" position="inside">
+                <button name="action_submit_for_dyn_approval"
+                        string="Submit for Approval"
+                        type="object"
+                        class="btn-primary"
+                        invisible="not approval_configured or not is_dyn_approval_required or state not in ('draft', 'sent') or dyn_approval_state != 'draft' or not can_submit_dyn_approval"/>
+                <button name="action_dyn_approve"
+                        string="Approve"
+                        type="object"
+                        class="btn-success"
+                        invisible="not approval_configured or (not can_dyn_approve_current)"
+                        confirm="Approve this purchase order?"/>
+                <button name="action_dyn_reject"
+                        string="Reject"
+                        type="object"
+                        class="btn-danger"
+                        invisible="not approval_configured or (not can_dyn_approve_current)"/>
+                    <button name="action_dyn_escalate"
+                            string="Escalate to Next Level"
+                            type="object"
+                            class="btn-warning"
+                            invisible="not dyn_can_escalate"/>
+                <button name="action_cancel_dyn_approval"
+                        string="Cancel Approval"
+                        type="object"
+                        invisible="not approval_configured or (dyn_approval_state != 'pending')"/>
+
+                                    <button name="action_dyn_reset_to_draft"
+                            string="Reset to Draft"
+                            type="object"
+                            class="btn-secondary"
+                            invisible="not approval_configured or (not dyn_is_restrict_edit or dyn_approval_state == 'draft')"
+                            confirm="This will reset the approval status to Draft and allow editing. You will need to re-submit for approval. Continue?"/>
+                    <field name="dyn_approval_state" widget="statusbar"
+                       statusbar_visible="draft,pending,approved"
+                       invisible="not approval_configured or (not is_dyn_approval_required)"/>
+            </xpath>
+
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning text-center mb-0"
+                     role="alert"
+                     invisible="dyn_approval_state != 'pending'">
+                    <strong>Pending Approval</strong> —
+                    <field name="dyn_approval_level_display"
+                           readonly="1" nolabel="1"
+                           class="d-inline"/>
+                    <button name="action_view_dyn_approval_request"
+                            string="View Details"
+                            type="object"
+                            class="btn-link p-0 ms-2"
+                            icon="fa-external-link"/>
+                </div>
+                <div class="alert alert-warning text-center mb-0"
+                     role="alert"
+                     invisible="not dyn_is_creator_in_approvers">
+                    You are the creator of this document, hence
+                    not allowed to approve it.
+                </div>
+                <div class="alert alert-danger text-center mb-0"
+                     role="alert"
+                     invisible="dyn_approval_state != 'rejected'">
+                    <strong>Approval Rejected</strong> —
+                    Click "Reset to Draft" to re-submit.
+                </div>
+                <div class="alert alert-success text-center mb-0"
+                     role="alert"
+                     invisible="dyn_approval_state != 'approved'">
+                    <strong>Approved</strong> —
+                    You can now confirm this purchase order.
+                </div>
+            </xpath>
+
+            <xpath expr="//notebook" position="inside">
+
+                        <page string="Approval" name="dyn_approval_tab"
+                              invisible="not approval_configured or (dyn_approval_state == 'draft')">
+                    <group string="Approval Timeline">
+                        <field name="dyn_timeline_status" readonly="1"/>
+                        <field name="dyn_timeline_deadline" readonly="1"/>
+                    </group>
+                    <field name="dyn_level_timeline_ids" nolabel="1" readonly="1">
+                    <list create="0" edit="0" delete="0" decoration-danger="level_due_status in ('overdue', 'escalated')" decoration-success="level_due_status == 'approved'">
+                        <field name="cycle" optional="hide"/>
+                        <field name="level_name"/>
+                        <field name="level_assigned_user_ids" widget="many2many_tags"/>
+                        <field name="approval_hours"/>
+                        <field name="escalation_delay_hours" optional="hide"/>
+                        <field name="started_at"/>
+                        <field name="deadline"/>
+                        <field name="escalation_at"/>
+                        <field name="level_due_status" widget="badge"/>
+                        <field name="level_pending_user_ids" widget="many2many_tags"/>
+                        <field name="handed_over_at" optional="hide"/>
+                        <field name="level_approved_user_ids" widget="many2many_tags"/>
+                    </list>
+                </field>
+
+                            <group>
+                                <group string="Status">
+                                    <field name="dyn_approval_state" readonly="1"/>
+                                    <field name="dyn_approval_level_display" readonly="1"/>
+                                    <field name="dyn_request_user_id" readonly="1"/>
+                                    <field name="dyn_request_date" readonly="1"/>
+                                </group>
+                                <group string="Pending Approvers"
+                                       invisible="dyn_approval_state != 'pending'">
+                                    <field name="dyn_pending_approver_ids"
+                                           widget="many2many_tags"
+                                           nolabel="1" readonly="1"/>
+                                </group>
+                            </group>
+                            <group string="Escalation"
+                                   invisible="not dyn_is_escalated">
+                                <group>
+                                    <field name="dyn_is_escalated" readonly="1"/>
+                                    <field name="dyn_escalated_at" readonly="1"/>
+                                </group>
+                                <group>
+                                    <field name="dyn_escalation_approver_ids"
+                                           widget="many2many_tags"
+                                           readonly="1"/>
+                                </group>
+                                <group colspan="2">
+                                    <field name="dyn_escalation_remark"
+                                           readonly="1"
+                                           string="Escalation Remark"/>
+                                </group>
+                            </group>
+                            <group string="Rejection"
+                                   invisible="dyn_approval_state != 'rejected'">
+                                <field name="dyn_rejection_remark"
+                                       readonly="1" nolabel="1"
+                                       colspan="2"
+                                       placeholder="No rejection remark"/>
+                            </group>
+                            <field name="dyn_approval_history_ids"
+                                   readonly="1"
+                                   invisible="not dyn_approval_request_id">
+                                <list decoration-success="state == 'approved'"
+                                      decoration-danger="state == 'rejected'">
+                                    <field name="date"/>
+                                    <field name="level_name"/>
+                                    <field name="level" string="Level #"/>
+                                    <field name="approver_id"/>
+                                    <field name="state"
+                                           widget="badge"
+                                           decoration-success="state == 'approved'"
+                                           decoration-danger="state == 'rejected'"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+            </xpath>
+
+        </field>
+    </record>
+
+
+    <record id="purchase_order_list_dyn_approval" model="ir.ui.view">
+        <field name="name">purchase.order.list.dyn.approval</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_kpis_tree"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="dyn_approval_state"
+                       widget="badge"
+                       decoration-info="dyn_approval_state == 'pending'"
+                       decoration-success="dyn_approval_state == 'approved'"
+                       decoration-danger="dyn_approval_state == 'rejected'"
+                       optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,613 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <!-- ================= Packages ================= -->
+  <record id="esg_menu_package_form" model="ir.ui.view">
+    <field name="name">esg.menu.package.form</field>
+    <field name="model">esg.menu.package</field>
+    <field name="arch" type="xml">
+      <form>
+        <sheet>
+          <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+          <field name="active" invisible="1"/>
+          <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_128'}"/>
+          <div class="oe_title"><h1><field name="name" placeholder="e.g. Gala Dinner - 5 courses"/></h1>
+            <field name="tagline" placeholder="Tagline, e.g. Most popular"/></div>
+          <group>
+            <group>
+              <field name="meal"/>
+              <field name="price_per_head" string="Minimum Price / Guest"/>
+              <field name="currency_id" invisible="1"/>
+              <field name="min_guests"/>
+              <field name="course_count"/>
+            </group>
+            <group>
+              <field name="company_id" groups="base.group_multi_company"/>
+              <field name="description" placeholder="Shown to the client under the package name"/>
+            </group>
+          </group>
+          <field name="slot_ids" context="{'form_view_ref': 'custom_crm_sales.esg_menu_package_slot_form'}">
+            <list>
+              <field name="sequence" widget="handle"/>
+              <field name="name"/>
+              <field name="kind"/>
+              <field name="course_id" options="{'no_create': True}"
+                     domain="[('service_kind', 'in', ('event', 'both'))]"/>
+              <field name="fixed"/>
+              <field name="choose_qty" invisible="fixed or kind == 'builder'"/>
+              <field name="part_ids" widget="many2many_tags" string="Combo Parts" optional="show"/>
+              <field name="note" optional="show"/>
+              <field name="dish_ids" widget="many2many_tags" options="{'no_create': True}"/>
+            </list>
+          </field>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="esg_menu_package_list" model="ir.ui.view">
+    <field name="name">esg.menu.package.list</field>
+    <field name="model">esg.menu.package</field>
+    <field name="arch" type="xml">
+      <list>
+        <field name="sequence" widget="handle"/>
+        <field name="name"/>
+        <field name="meal"/>
+        <field name="course_count"/>
+        <field name="min_guests"/>
+        <field name="price_per_head"/>
+        <field name="currency_id" column_invisible="1"/>
+      </list>
+    </field>
+  </record>
+  <record id="esg_menu_package_action" model="ir.actions.act_window">
+    <field name="name">Event Menu Packages</field>
+    <field name="res_model">esg.menu.package</field>
+    <field name="view_mode">list,form</field>
+    <field name="help" type="html">
+      <p class="o_view_nocontent_smiling_face">Create event menu packages</p>
+      <p>Each package has its course structure (4, 5, 6 courses), the dishes the client may choose in each
+        course and how many, plus the common items served with every menu.</p>
+    </field>
+  </record>
+  <menuitem id="esg_menu_package_menu" name="Event Menu Packages" parent="crm.crm_menu_config"
+            action="esg_menu_package_action" sequence="44"/>
+
+  <!-- ================= Proposal ================= -->
+  <record id="esg_menu_proposal_form" model="ir.ui.view">
+    <field name="name">esg.menu.proposal.form</field>
+    <field name="model">esg.menu.proposal</field>
+    <field name="arch" type="xml">
+      <form>
+        <header>
+          <field name="esg_locked" invisible="1"/>
+          <button name="action_send" type="object" string="Send to Client" class="btn-primary"
+                  invisible="state != 'draft' or esg_locked"/>
+          <button name="action_send" type="object" string="Send Again" invisible="state != 'sent' or esg_locked"/>
+          <button name="action_copy_link" type="object" string="Preview Client Page" icon="fa-external-link"
+                  invisible="state == 'cancel'"/>
+          <field name="esg_client_edit_allowed" invisible="1"/>
+          <button name="action_esg_edit_menu_backend" type="object" string="Edit Menu" icon="fa-pencil"
+                  invisible="state not in ('submitted', 'applied') or esg_locked"/>
+          <button name="action_esg_allow_client_edit" type="object" string="Allow Client to Edit" icon="fa-unlock"
+                  invisible="state not in ('submitted', 'applied') or esg_locked or esg_client_edit_allowed"/>
+          <button name="action_esg_withdraw_client_edit" type="object" string="Lock for Client" icon="fa-lock"
+                  invisible="not esg_client_edit_allowed"/>
+          <button name="action_apply_to_lead" type="object" string="Apply to Enquiry" class="btn-primary"
+                  invisible="state != 'submitted' or esg_locked"/>
+          <button name="action_cancel" type="object" string="Cancel" invisible="state in ('applied', 'cancel') or esg_locked"/>
+          <field name="state" widget="statusbar" statusbar_visible="draft,sent,submitted,applied"/>
+        </header>
+        <sheet>
+          <widget name="web_ribbon" title="Final - quotation signed" bg_color="text-bg-success" invisible="not esg_locked"/>
+          <field name="esg_change_requested_at" invisible="1"/>
+          <div class="alert alert-warning" role="alert" invisible="not esg_change_requested_at or esg_locked">
+            <strong>The client asked for a change</strong> (<field name="esg_change_requested_at" readonly="1" class="oe_inline"/>):
+            <field name="esg_change_request" readonly="1" class="d-block"/>
+            Use <b>Edit Menu</b> to change it yourself, or <b>Allow Client to Edit</b> to open their link.
+          </div>
+          <div class="alert alert-info" role="status" invisible="not esg_client_edit_allowed">
+            The client's link is open for changes. It locks again when they resubmit.
+          </div>
+          <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+          <group>
+            <group>
+              <field name="lead_id" readonly="1"/>
+              <field name="partner_id"/>
+              <field name="guests" readonly="state not in ('draft', 'sent') or esg_locked"/>
+              <field name="event_date"/>
+              <field name="venue"/>
+            </group>
+            <group>
+              <field name="selected_package_ids" widget="many2many_tags" invisible="not selected_package_ids"/>
+              <field name="selected_package_id" invisible="selected_package_ids"/>
+              <field name="price_per_head" string="Minimum per Guest (set)"/>
+              <field name="food_cost_per_guest"/>
+              <field name="price_per_guest"/>
+              <field name="offer_amount"/>
+              <field name="currency_id" invisible="1"/>
+              <field name="submitted_by" invisible="not submitted_by"/>
+              <field name="submitted_at" invisible="not submitted_at"/>
+            </group>
+          </group>
+          <group string="Pricing (cost-plus, set on the enquiry)">
+            <group>
+              <field name="margin_percent"/>
+              <field name="overhead_per_guest"/>
+            </group>
+            <group>
+              <field name="show_prices"/>
+            </group>
+          </group>
+          <field name="package_ids" widget="many2many_tags" readonly="state not in ('draft', 'sent')"
+                 options="{'no_create': True}" placeholder="Packages to offer"/>
+          <notebook>
+            <page string="Courses for the Client" name="courses">
+              <div class="text-muted small mb-2">
+                Choose the courses this client gets (welcome drink, starter, soup, main course, dessert, drinks ...).
+                Clients pick as many dishes as they like in each course unless you set Max Picks. A course switched
+                off disappears from the client's page in every menu set.
+              </div>
+              <field name="course_line_ids" readonly="state not in ('draft', 'sent') or esg_locked">
+                <list editable="bottom" create="0" decoration-muted="not included">
+                  <field name="sequence" column_invisible="1"/>
+                  <field name="course_id" readonly="1"/>
+                  <field name="included" widget="boolean_toggle"/>
+                  <field name="picks" readonly="not included"/>
+                  <field name="set_picks"/>
+                  <field name="note" readonly="not included" optional="show"/>
+                </list>
+              </field>
+              <button name="action_esg_load_courses" type="object" string="Refresh courses from the menu sets"
+                      class="btn-link" icon="fa-refresh" invisible="state not in ('draft', 'sent')"/>
+            </page>
+            <page string="Client's Menu" name="choices">
+              <field name="choice_ids">
+                <list>
+                  <field name="slot_id"/>
+                  <field name="combo_name" optional="show"/>
+                  <field name="part_id" optional="show"/>
+                  <field name="dish_id"/>
+                  <field name="option_ids" widget="many2many_tags"/>
+                  <field name="recipe_summary" optional="show"/>
+                  <field name="extra_per_head" sum="Total"/>
+                </list>
+              </field>
+              <field name="client_notes" readonly="1" placeholder="Client notes"/>
+            </page>
+          </notebook>
+        </sheet>
+        <chatter/>
+      </form>
+    </field>
+  </record>
+  <record id="esg_menu_proposal_list" model="ir.ui.view">
+    <field name="name">esg.menu.proposal.list</field>
+    <field name="model">esg.menu.proposal</field>
+    <field name="arch" type="xml">
+      <list>
+        <field name="name"/>
+        <field name="lead_id"/>
+        <field name="partner_id"/>
+        <field name="guests"/>
+        <field name="selected_package_id"/>
+        <field name="offer_amount"/>
+        <field name="currency_id" column_invisible="1"/>
+        <field name="state" widget="badge"/>
+      </list>
+    </field>
+  </record>
+
+  <record id="crm_lead_form_esg_menu_proposal" model="ir.ui.view">
+    <field name="name">crm.lead.form.esg.menu.proposal</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+    <field name="priority">215</field>
+    <field name="arch" type="xml">
+      <xpath expr="//div[@name='button_box']" position="inside">
+        <button name="action_esg_menu_proposal" type="object" class="oe_stat_button" icon="fa-cutlery"
+                invisible="esg_cat_mode != 'event'">
+          <field name="esg_menu_proposal_count" widget="statinfo" string="Menu Proposal"/>
+        </button>
+      </xpath>
+    </field>
+  </record>
+
+  <!-- The client's submitted menu on the lead itself, next to Lead capture -->
+  <record id="crm_lead_form_esg_client_menu" model="ir.ui.view">
+    <field name="name">crm.lead.form.esg.client.menu</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+    <field name="priority">230</field>
+    <field name="arch" type="xml">
+      <xpath expr="//page[@name='lead_capture']" position="after">
+        <page name="esg_client_menu" string="Client Menu" invisible="esg_cat_mode != 'event' or not esg_menu_current_id or type == 'opportunity'">
+          <field name="esg_menu_current_id" invisible="1"/>
+          <field name="esg_menu_current_state" invisible="1"/>
+          <field name="esg_menu_locked" invisible="1"/>
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <button name="action_esg_open_menu_proposal" type="object" string="Open Menu Proposal"
+                    icon="fa-cutlery" class="btn-secondary"/>
+            <button name="action_esg_apply_client_menu" type="object" string="Apply to Enquiry"
+                    icon="fa-check" class="btn-primary" invisible="esg_menu_current_state != 'submitted' or esg_menu_locked"/>
+            <span class="badge text-bg-success align-self-center" invisible="esg_menu_current_state != 'applied' or esg_menu_locked">Applied to the enquiry - the client can still change it until the quotation is signed</span>
+            <span class="badge text-bg-dark align-self-center" invisible="not esg_menu_locked"><i class="fa fa-lock"/> Final - quotation signed</span>
+          </div>
+          <field name="esg_client_menu_html" nolabel="1" readonly="1"/>
+        </page>
+      </xpath>
+    </field>
+  </record>
+
+  <!-- ================= Client page ================= -->
+  <template id="esg_menu_proposal_portal" name="Event Menu Proposal">
+    <t t-call="portal.frontend_layout">
+      <t t-set="cur" t-value="proposal.currency_id"/>
+      <t t-set="company" t-value="proposal.company_id"/>
+      <link rel="preconnect" href="https://fonts.googleapis.com"/>
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Inter:wght@400;500;600&amp;display=swap"/>
+      <div class="esgm" id="emirates-menu" data-stage="1" t-att-data-guests="proposal.guests" t-att-data-currency="cur.name"
+           t-att-data-base="book['base']" t-att-data-show-prices="'1' if show_prices else '0'"
+           t-att-data-book="book_json" t-att-data-done="'1' if just_now else None"
+           t-att-data-submitted="'1' if submitted else '0'"
+           t-att-data-locked="'1' if proposal.state not in ('sent', 'submitted') else '0'">
+
+        <section class="esgm-hero">
+          <div class="esgm-hero-inner">
+            <div class="esgm-brand-row">
+              <img t-if="company.logo" class="esgm-logo" t-att-src="image_data_uri(company.logo)" t-att-alt="company.name"/>
+              <div class="esgm-brand-note"><t t-out="company.name"/><span class="esgm-service-kind" t-out="proposal.lead_id.esg_service_type_id.name or 'Event catering'"/></div>
+            </div>
+            <div class="esgm-eyebrow">Your event menu</div>
+            <h2 class="esgm-editorial-title">An occasion to remember.<br/><em>A menu that’s yours.</em></h2>
+            <h1 class="esgm-title" t-out="proposal.lead_id.name"/>
+            <div class="esgm-meta">
+              <span t-if="proposal.event_date"><i class="fa fa-calendar"/> <t t-out="proposal.event_date" t-options="{'widget': 'date'}"/></span>
+              <span t-if="proposal.venue"><i class="fa fa-map-marker"/> <t t-out="proposal.venue"/></span>
+              <span><i class="fa fa-users"/> <t t-out="proposal.guests"/> guests</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="esgm-wrap">
+          <div t-if="error" class="esgm-alert esgm-alert-error"><i class="fa fa-exclamation-circle"/> <t t-out="error"/></div>
+
+          <section t-if="submitted" class="esgm-confirm" aria-labelledby="esgm-receipt-title">
+            <div class="esgm-receipt-banner">
+              <span class="esgm-receipt-mark" aria-hidden="true">✓</span>
+              <div>
+                <div class="esgm-eyebrow">Menu received<t t-if="just_now"> just now</t></div>
+                <h2 id="esgm-receipt-title">Thank you<t t-if="proposal.submitted_by">, <t t-out="proposal.submitted_by"/></t>.</h2>
+                <p t-if="proposal.state == 'submitted'">Our team is reviewing your menu and will send the quotation.</p>
+                <p t-else="">Your menu is with our team and the quotation is being prepared.</p>
+              </div>
+            </div>
+            <div class="esgm-confirm-head">
+              <div>
+                <div class="esgm-eyebrow">Your menu</div>
+                <h2 class="esgm-h2" t-out="' + '.join((proposal.selected_package_ids or proposal.selected_package_id).mapped('name'))"/>
+                <div class="esgm-muted">Submitted by <t t-out="proposal.submitted_by or proposal.partner_id.name or 'you'"/><t t-if="proposal.submitted_at"> on <t t-out="proposal.submitted_at" t-options="{'widget': 'datetime'}"/></t></div>
+                <span class="esgm-receipt-guests"><i class="fa fa-users"/> <t t-out="proposal.guests"/> guests</span>
+              </div>
+              <div t-if="show_prices" class="esgm-offer">
+                <div class="esgm-offer-line"><t t-out="proposal.price_per_guest or proposal.price_per_head" t-options="{'widget': 'monetary', 'display_currency': cur}"/> per guest × <t t-out="proposal.guests"/> guests</div>
+                <div class="esgm-offer-total" t-out="proposal.offer_amount" t-options="{'widget': 'monetary', 'display_currency': cur}"/>
+                <div class="esgm-muted">Estimate before VAT · our quotation follows</div>
+              </div>
+            </div>
+            <div class="esgm-menu-card">
+              <div t-foreach="receipt" t-as="course" class="esgm-menu-course">
+                <div class="esgm-menu-course-name"><t t-out="course['name']"/><t t-if="course['fixed']"> · included</t></div>
+                <t t-foreach="course['items']" t-as="item">
+                  <div class="esgm-menu-dish"><t t-out="item['name']"/>
+                    <span t-if="item.get('veg')" class="esgm-dot esgm-dot-veg" title="Vegetarian"/></div>
+                  <div t-if="item.get('parts')" class="esgm-recipe-summary" t-out="' + '.join(item['parts'])"/>
+                  <div t-if="item.get('options')" class="esgm-recipe-summary" t-out="item['options']"/>
+                  <div t-if="item.get('recipe')" class="esgm-recipe-summary" t-out="item['recipe']"/>
+                </t>
+              </div>
+            </div>
+            <div t-if="proposal.client_notes" class="esgm-receipt-notes">
+              <div class="esgm-eyebrow">Your notes for the kitchen</div>
+              <p t-out="proposal.client_notes"/>
+            </div>
+            <div class="esgm-receipt-actions">
+              <div>
+                <t t-if="can_edit and staff_edit">
+                  <strong>Editing for the client</strong>
+                  <small>You are signed in as our team: your changes are saved on the client's behalf and logged.</small>
+                </t>
+                <t t-elif="can_edit">
+                  <strong>Your menu is open for changes</strong>
+                  <small>Make your changes and submit again. The menu locks once you submit.</small>
+                </t>
+                <t t-elif="locked">
+                  <strong>Your menu is final</strong>
+                  <small>It was confirmed with your signed quotation and can no longer be changed.</small>
+                </t>
+                <t t-else="">
+                  <strong>Your menu is submitted and locked</strong>
+                  <small t-if="proposal.esg_change_requested_at">We received your change request on <span t-out="proposal.esg_change_requested_at" t-options="{'widget': 'datetime'}"/>. Our team will update the menu or open it for you to change.</small>
+                  <small t-else="">Need a change? Send us a request below and our team will take care of it.</small>
+                </t>
+              </div>
+              <button t-if="can_edit" type="button" class="esgm-receipt-edit">Edit this menu</button>
+              <button type="button" class="esgm-receipt-print"><i class="fa fa-print"/> Print / Save PDF</button>
+            </div>
+            <form t-if="not can_edit and not locked" class="esgm-change-request mt-3" method="post"
+                  t-attf-action="/menu-proposal/#{proposal.id}/request-change?access_token=#{access_token}">
+              <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+              <label for="esgm_change_msg" class="esgm-eyebrow d-block mb-1">Request a change</label>
+              <textarea id="esgm_change_msg" name="message" rows="3" class="form-control mb-2" required="required"
+                        placeholder="For example: replace the soup with lentil soup, add 20 vegan covers"/>
+              <button type="submit" class="btn btn-primary">Send request</button>
+            </form>
+          </section>
+
+          <div t-if="proposal.state == 'draft'" class="esgm-alert esgm-alert-info"><i class="fa fa-eye"/> Preview: this is what the client will see. Send the proposal to let the client submit.</div>
+          <div t-if="not proposal.package_ids and proposal.state != 'cancel'" class="esgm-card esgm-empty">
+            <div class="esgm-h2">Your menu is being prepared</div>
+            <p class="esgm-muted">Our team is putting together the menu sets for your event. We will send you the link as soon as it is ready.</p>
+          </div>
+          <div t-if="proposal.state in ('applied', 'cancel') and not proposal.choice_ids" class="esgm-card esgm-empty">
+            <div class="esgm-h2">This menu link is closed</div>
+            <p class="esgm-muted">Please contact us for any change to your menu.</p>
+          </div>
+
+          <form t-if="proposal.state in ('draft', 'sent', 'submitted') and proposal.package_ids" method="POST" class="esgm-form"
+                t-attf-action="/menu-proposal/#{proposal.id}/submit" novalidate="novalidate">
+            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <input type="hidden" name="access_token" t-att-value="access_token"/>
+
+            <nav class="esgm-journey" aria-label="Build your event menu">
+              <button type="button" data-go="1"><span>01</span> Your experience</button>
+              <button type="button" data-go="2"><span>02</span> Explore dishes</button>
+              <button type="button" data-go="3"><span>03</span> Review your menu</button>
+            </nav>
+
+            <!-- 1 · experience -->
+            <div class="esgm-experience-intro" data-screen="1">
+              <div class="esgm-eyebrow">A beautiful beginning</div>
+              <h2>What’s your style of celebration?</h2>
+              <p>Choose one or more experiences. Their dishes come together on the next screen, course by course, so you can make the menu your own.</p>
+            </div>
+            <div class="esgm-pkgs" data-screen="1">
+              <t t-foreach="proposal.package_ids" t-as="pkg">
+                <label class="esgm-pkg" t-att-data-pkg="pkg.id">
+                  <input type="checkbox" name="package_ids" t-att-value="pkg.id"
+                         t-att-data-min="pkg.price_per_head" t-att-data-name="pkg.name"
+                         t-att-checked="(pkg.id in selected_ids or (not selected_ids and pkg_first)) or None"/>
+                  <div class="esgm-pkg-media">
+                    <img t-if="pkg.image_512" t-att-src="image_data_uri(pkg.image_512)" alt=""/>
+                    <div t-else="" class="esgm-pkg-ph"><span t-out="len(proposal._esg_slots(pkg).filtered(lambda s: not s.fixed))"/><small>courses</small></div>
+                  </div>
+                  <div class="esgm-pkg-body">
+                    <div t-if="pkg.tagline" class="esgm-tag" t-out="pkg.tagline"/>
+                    <div class="esgm-pkg-name" t-out="pkg.name"/>
+                    <div t-if="show_prices" class="esgm-pkg-price"><t t-out="pkg.price_per_head" t-options="{'widget': 'monetary', 'display_currency': cur}"/> <small>from, per guest</small></div>
+                    <div class="esgm-muted"><t t-out="len(proposal._esg_slots(pkg).filtered(lambda s: not s.fixed))"/> courses · from <t t-out="pkg.min_guests"/> guests</div>
+                    <p t-if="pkg.description" class="esgm-pkg-desc" t-out="pkg.description"/>
+                  </div>
+                  <span class="esgm-check"><i class="fa fa-check"/></span>
+                </label>
+              </t>
+            </div>
+
+            <!-- 2 · explore dishes -->
+            <div class="esgm-browser" data-screen="2" hidden="hidden">
+              <aside class="esgm-course-sidebar">
+                <div class="esgm-eyebrow">Build your menu</div>
+                <h2>A course at a time.</h2>
+                <div t-if="len(proposal.package_ids) &gt; 1" class="esgm-set-switch" aria-label="Menu sets">
+                  <div class="esgm-set-switch-label">Menu sets in your menu</div>
+                  <t t-foreach="proposal.package_ids" t-as="pkg">
+                    <button type="button" class="esgm-set-chip" t-att-data-switch-pkg="pkg.id">
+                      <span class="esgm-set-chip-name" t-out="pkg.name"/>
+                      <span class="esgm-set-chip-meta">0 chosen</span>
+                    </button>
+                  </t>
+                </div>
+                <nav class="esgm-courses-nav" aria-label="Menu courses"/>
+                <div class="esgm-sidebar-note"><span>✦</span> Your taste.<br/>Your occasion.<br/>Your menu.</div>
+              </aside>
+              <div class="esgm-browse-content">
+                <div class="esgm-browse-tools">
+                  <label class="esgm-search"><i class="fa fa-search" aria-hidden="true"/><input type="search" placeholder="Find a dish or ingredient…" aria-label="Find a dish or ingredient"/></label>
+                  <button class="esgm-picked-filter" type="button" aria-pressed="false">Selected only <span>0</span></button>
+                </div>
+                <p class="esgm-results" aria-live="polite"/>
+                <t t-foreach="proposal.package_ids" t-as="pkg">
+                  <div class="esgm-pkg-courses" t-att-data-pkg="pkg.id">
+                    <t t-foreach="proposal._esg_slots(pkg)" t-as="slot">
+                      <t t-set="builder" t-value="slot.kind == 'builder'"/>
+                      <section t-att-class="'esgm-course' + (' is-builder' if builder else '') + (' is-fixed-course' if slot.fixed else '')"
+                               t-att-data-slot="slot.id"
+                               t-att-data-group="('f' if slot.fixed else 'b' if builder else 'c') + (str(slot.course_id.id) if slot.course_id and not builder else 's%s' % slot.id)"
+                               t-att-data-group-name="slot.course_id.name if (slot.course_id and not builder and not slot.fixed) else slot.name"
+                               t-att-data-seq="(slot.course_id.sequence or 50) * 1000 + slot.sequence"
+                               t-att-data-limit="proposal._esg_slot_limit(slot)"
+                               t-att-data-set="pkg.name"
+                               t-att-data-max="'0' if (slot.fixed or builder) else str(proposal._esg_slot_limit(slot))"
+                               t-att-data-parts="sum(slot.part_ids.mapped('choose_qty')) if builder else None">
+                        <header class="esgm-course-head">
+                          <div>
+                            <h3 class="esgm-course-name" t-out="slot.name"/>
+                            <div class="esgm-course-set" t-out="pkg.name"/>
+                            <div t-if="proposal._esg_slot_note(slot)" class="esgm-muted" t-out="proposal._esg_slot_note(slot)"/>
+                          </div>
+                          <span t-if="slot.fixed" class="esgm-pill esgm-pill-incl">Included</span>
+                          <span t-elif="builder" class="esgm-pill esgm-pill-build"><i class="fa fa-magic"/> Build your own</span>
+                          <span t-else="" class="esgm-pill"><b class="esgm-count">0</b><span class="esgm-of"/> chosen</span>
+                        </header>
+                        <div t-if="builder" class="esgm-build">
+                          <div t-foreach="slot.part_ids" t-as="part" class="esgm-part" t-att-data-part="part.id" t-att-data-max="part.choose_qty">
+                            <div class="esgm-part-head">
+                              <span class="esgm-part-step" t-out="part_index + 1"/>
+                              <span class="esgm-part-name" t-out="part.name"/>
+                              <span class="esgm-pill"><b class="esgm-count">0</b> of <t t-out="part.choose_qty"/></span>
+                            </div>
+                            <div class="esgm-grid esgm-grid-sm">
+                              <t t-foreach="part.dish_ids" t-as="dish">
+                                <t t-call="custom_crm_sales.esg_menu_dish_tile">
+                                  <t t-set="input_name" t-value="'p%s_q%s' % (pkg.id, part.id)"/>
+                                  <t t-set="checked" t-value="dish.id in chosen_parts.get(part.id, [])"/>
+                                  <t t-set="custom" t-value="False"/>
+                                </t>
+                              </t>
+                            </div>
+                          </div>
+                          <div class="esgm-build-summary">
+                            <div class="esgm-build-preview">
+                              <span class="esgm-build-label">Your combo</span>
+                              <span class="esgm-build-items">Pick from each step above</span>
+                            </div>
+                            <label class="esgm-field esgm-build-name"><span>Name your combo</span>
+                              <input type="text" t-att-name="'cn%s_s%s' % (pkg.id, slot.id)" maxlength="60"
+                                     placeholder="e.g. Chef's grill trio" t-att-value="combo_names.get(slot.id) or None"/></label>
+                          </div>
+                        </div>
+                        <div t-else="" class="esgm-grid">
+                          <t t-foreach="slot.dish_ids" t-as="dish">
+                            <t t-call="custom_crm_sales.esg_menu_dish_tile">
+                              <t t-set="input_name" t-value="False if slot.fixed else 'p%s_s%s' % (pkg.id, slot.id)"/>
+                              <t t-set="checked" t-value="dish.id in chosen.get(slot.id, [])"/>
+                              <t t-set="custom" t-value="not slot.fixed"/>
+                            </t>
+                          </t>
+                        </div>
+                      </section>
+                    </t>
+                  </div>
+                </t>
+                <div class="esgm-empty-results" hidden="hidden">No dishes match. Try another search or course.</div>
+                <div class="esgm-pagination" hidden="hidden"><button type="button" data-page="prev">← Previous</button><span aria-live="polite"/><button type="button" data-page="next">Next →</button></div>
+                <div class="esgm-course-actions"><button type="button" class="esgm-next-course">Next course →</button></div>
+              </div>
+            </div>
+
+            <!-- 3 · review -->
+            <section class="esgm-review" data-screen="3" hidden="hidden">
+              <div class="esgm-eyebrow">The finishing touches</div>
+              <h2>Your celebration, on a menu.</h2>
+              <p class="esgm-muted">Review your dishes and ingredient requests before sending them to our team.</p>
+              <div class="esgm-review-list"/>
+              <p class="esgm-custom-note">Ingredient requests are confirmed by our chef. Removing an ingredient does not make a dish allergen-free.</p>
+              <div class="esgm-card esgm-details">
+                <label class="esgm-field"><span>Your name</span>
+                  <input type="text" name="name" t-att-value="form_name"/></label>
+                <label class="esgm-field"><span>Dietary needs or comments</span>
+                  <input type="text" name="notes" placeholder="e.g. 12 guests vegan, nut-free table" t-att-value="form_notes or None"/></label>
+              </div>
+            </section>
+
+            <template id="esgm-deep-template">
+              <div class="esgm-cx-workspace">
+                <aside class="esgm-cx-sidebar">
+                  <div class="esgm-cx-eyebrow">Inside your combo</div>
+                  <h2>Pick a dish to tailor.</h2>
+                  <nav aria-label="Dishes inside this combo"/>
+                  <p class="esgm-cx-sidebar-note">✦<br/>Change one dish without changing the rest of your combo.</p>
+                </aside>
+                <section class="esgm-cx-editor" aria-label="Recipe editor">
+                  <div class="esgm-cx-editor-head"><div><div class="esgm-cx-eyebrow">Your recipe</div><h2 class="esgm-cx-dish-title"/></div><span class="esgm-cx-edit-count" aria-live="polite">Original recipe</span></div>
+                  <p class="esgm-cx-help">Keep, remove or adjust each ingredient per serving.</p>
+                  <div class="esgm-cx-recipe-form">
+                    <div class="esgm-cx-portions">
+                      <label>Guests receiving this version<input class="esgm-cx-servings" type="number" min="1" step="1"/></label>
+                      <p class="esgm-cx-portion-note"/>
+                    </div>
+                    <div class="esgm-cx-ingredient-head"><span>Ingredient</span><span>Per serving</span><span>Keep</span></div>
+                    <div class="esgm-cx-ingredient-list"/>
+                    <div class="esgm-cx-add-row"><label>Add an ingredient<select class="esgm-cx-extra-select" aria-label="Ingredient to add"/></label><button class="esgm-cx-add" type="button">+ Add</button></div>
+                    <p class="esgm-cx-add-status" role="status"/>
+                    <div class="esgm-cx-preferences"><label>Chef notes<textarea class="esgm-cx-notes" maxlength="400" placeholder="e.g. finely chopped, lemon served on the side"/></label></div>
+                    <p class="esgm-cx-safety">Recipe changes and dietary requests need chef confirmation. Removing an ingredient does not establish an allergen-free meal.</p>
+                  </div>
+                </section>
+                <section class="esgm-cx-review" aria-label="Your recipe requests" hidden="hidden">
+                  <div class="esgm-cx-eyebrow">Your personal recipe requests</div><h2>Your dish, made your way.</h2>
+                  <div class="esgm-cx-review-items"/>
+                </section>
+              </div>
+              <footer class="esgm-cx-footer"><div><strong class="esgm-cx-total-status" aria-live="polite">Your original dish</strong><small>Changes apply to this event only. Our standard recipes stay unchanged.</small></div><button type="button" class="esgm-cx-review-button">Review my changes →</button></footer>
+            </template>
+
+            <dialog class="esgm-recipe-dialog" aria-labelledby="esgm-editor-title">
+              <div class="esgm-dialog-head"><div><div class="esgm-eyebrow">The details make it yours</div><h2 id="esgm-editor-title">Tailor your dish</h2></div><button type="button" class="esgm-close-editor" aria-label="Close ingredient editor">×</button></div>
+              <div class="esgm-editor-slot"/>
+              <button type="button" class="esgm-done-editor">Done · back to my menu</button>
+            </dialog>
+
+            <div class="esgm-bar">
+              <div class="esgm-bar-info">
+                <div class="esgm-bar-pkg"><span class="esgm-js-pkg">Choose a menu set</span> · <span class="esgm-js-progress">0 of 0 dishes chosen</span></div>
+                <div t-if="show_prices" class="esgm-bar-total"><span class="esgm-js-total"/> <small class="esgm-js-calc"/></div>
+                <div class="esgm-flow-caption"/>
+              </div>
+              <button type="submit" class="esgm-submit" t-att-data-preview="'1' if proposal.state == 'draft' else None">Explore this menu</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </t>
+  </template>
+  <template id="esg_menu_dish_tile" name="Event menu dish tile">
+    <t t-set="is_combo" t-value="'ecs_is_combo' in dish._fields and dish.ecs_is_combo"/>
+    <t t-set="my_opts" t-value="chosen_opts.get((slot.id, dish.id), [])"/>
+    <t t-set="can_tailor" t-value="custom and (dish.esg_custom_group_ids or dish.id in book['rec'])"/>
+    <div t-att-class="'esgm-item' + (' esgm-item-combo' if is_combo else '')" t-att-data-dish="dish.id"
+         t-att-data-fixed-price="book['dish'].get(dish.id, 0) if not input_name else None"
+         t-att-data-search="' '.join([dish.name or '', dish.menu_description or ''] + [l['n'] for c in book['rec'].get(dish.id, []) for l in c['lines']])">
+      <div t-att-class="'esgm-dish' + (' is-fixed' if not input_name else '') + (' is-combo' if is_combo else '')">
+        <label class="esgm-dish-hit">
+          <input t-if="input_name" type="checkbox" t-att-name="input_name" t-att-value="dish.id" t-att-checked="checked or None"
+                 t-att-data-price="book['dish'].get(dish.id, 0)"/>
+          <div class="esgm-dish-media">
+            <img t-if="dish.image_256" t-att-src="image_data_uri(dish.image_256)" alt=""/>
+            <div t-else="" t-attf-class="esgm-dish-ph esgm-ph-#{(dish.course_id.sequence or 0) % 6}"><t t-out="(dish.name or '?')[:1]"/></div>
+          </div>
+          <div class="esgm-dish-body">
+            <div class="esgm-badges">
+              <span t-if="is_combo" class="esgm-badge esgm-badge-combo">Combo</span>
+              <span t-if="dish.chef_special" class="esgm-badge esgm-badge-chef">Chef's special</span>
+              <span t-if="dish.is_veg" class="esgm-badge esgm-badge-veg">Veg</span>
+              <span t-if="dish.spicy" class="esgm-badge esgm-badge-spicy">Spicy</span>
+              <span t-if="can_tailor" class="esgm-badge esgm-badge-custom">Customisable</span>
+            </div>
+            <div class="esgm-dish-name" t-out="dish.name"/>
+            <div t-if="show_prices and input_name" class="esgm-dish-price">+<t t-out="'%.2f' % book['dish'].get(dish.id, 0)"/> <small><t t-out="cur.name"/> / guest</small></div>
+            <div t-if="dish.menu_description" class="esgm-dish-desc" t-out="dish.menu_description"/>
+            <div t-if="is_combo and dish.ecs_combo_line_ids" class="esgm-combo">
+              <div class="esgm-combo-title">In this combo</div>
+              <ul><li t-foreach="dish.ecs_combo_line_ids" t-as="cl"><t t-out="cl.dish_id.name"/></li></ul>
+            </div>
+            <div t-if="dish.allergens" class="esgm-allergen">Contains: <t t-out="dish.allergens"/></div>
+          </div>
+          <span t-if="input_name" class="esgm-tick"><i class="fa fa-check"/></span>
+        </label>
+        <div t-if="custom and dish.esg_custom_group_ids" class="esgm-custom">
+          <div class="esgm-custom-title"><i class="fa fa-sliders"/> Quick choices</div>
+          <fieldset t-foreach="dish.esg_custom_group_ids" t-as="grp" class="esgm-opt-group">
+            <legend t-out="grp.name"/>
+            <t t-set="grp_name" t-value="'o%s_s%s_d%s_g%s' % (pkg.id, slot.id, dish.id, grp.id)"/>
+            <t t-set="grp_has" t-value="bool(set(my_opts) &amp; set(grp.option_ids.ids))"/>
+            <div class="esgm-opts">
+              <label t-if="grp.kind == 'one' and not grp.required" class="esgm-opt">
+                <input type="radio" t-att-name="grp_name" value="" data-price="0" t-att-checked="(not grp_has) or None"/>
+                <span>As standard</span>
+              </label>
+              <label t-foreach="grp.option_ids" t-as="opt" class="esgm-opt">
+                <input t-att-type="'radio' if grp.kind == 'one' else 'checkbox'" t-att-name="grp_name" t-att-value="opt.id"
+                       t-att-data-price="book['opt'].get((dish.id, opt.id), 0)"
+                       t-att-checked="(opt.id in my_opts or (grp.kind == 'one' and grp.required and not grp_has and opt_first)) or None"/>
+                <t t-set="opt_delta" t-value="book['opt'].get((dish.id, opt.id), 0)"/>
+                <span><t t-out="opt.name"/><small t-if="show_prices and opt_delta" class="esgm-opt-price"> <t t-out="('+%.2f' if opt_delta &gt; 0 else '−%.2f') % abs(opt_delta)"/></small><i t-if="opt.changes_recipe" class="fa fa-flask esgm-opt-recipe" title="Adjusts the recipe"/></span>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+      </div>
+      <input t-if="can_tailor and dish.id in book['rec']" type="hidden" class="esgm-recipe-json"
+             t-att-name="'r%s_s%s_d%s' % (pkg.id, slot.id, dish.id)" t-att-value="chosen_recipes.get((slot.id, dish.id)) or ''"/>
+      <button t-if="can_tailor" type="button" class="esgm-item-customize">Customise this dish</button>
+    </div>
+  </template>
+</odoo>

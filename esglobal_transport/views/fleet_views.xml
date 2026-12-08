@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_fleet_vehicle_form_transport" model="ir.ui.view">
+        <field name="name">fleet.vehicle.form.transport</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='driver_id']" position="before">
+                <field name="ecs_third_party"/>
+                <field name="ecs_vendor_id" invisible="not ecs_third_party" required="ecs_third_party"
+                       context="{'res_partner_search_mode': 'supplier'}"/>
+                <field name="ecs_temperature_controlled"/>
+                <field name="ecs_status" widget="badge" decoration-success="ecs_status == 'free'"
+                       decoration-warning="ecs_status == 'reserved'" decoration-info="ecs_status == 'on_route'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

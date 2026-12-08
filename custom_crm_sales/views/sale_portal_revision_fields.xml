@@ -1,0 +1,30 @@
+<odoo>
+    <record id="sale_order_form_portal_revision_fields" model="ir.ui.view">
+        <field name="name">sale.order.form.portal.revision.fields</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="custom_crm_sales.sale_order_form_service_requirements"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']/list/field[@name='price_unit']" position="after">
+                <field name="esg_ot_flat_rate" optional="show" invisible="not esg_is_manpower"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="sale_order_form_customer_revision_source" model="ir.ui.view">
+        <field name="name">sale.order.form.customer.revision.source</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="custom_crm_sales.sale_order_revision_notebook"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='esg_revision_history']/group/group/field[@name='esg_revision_reason']" position="after">
+                <field name="esg_revision_source"/>
+                <field name="esg_revision_customer_id" invisible="esg_revision_source != 'customer'"/>
+            </xpath>
+            <xpath expr="//field[@name='esg_revision_ids']/list/field[@name='esg_revision_created_by']" position="after">
+                <field name="esg_revision_customer_id" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='esg_revision_ids']/list" position="inside">
+                <field name="esg_revision_preview_available" column_invisible="True"/>
+                <button name="action_esg_preview_revision" type="object" string="Preview" icon="fa-eye" invisible="not esg_revision_preview_available"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

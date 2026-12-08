@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Single or Bundle, said where products are actually chosen. A
+         salesperson picking an item needs to know whether its price is one
+         number or something built from parts, because only the second kind
+         has a rate that can go stale and a status that decides whether it may
+         be sold. "BOQ" is our word; "Bundle" is theirs. -->
+
+    <record id="product_template_tree_esg_kind" model="ir.ui.view">
+        <field name="name">product.template.list.esg.kind</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="esg_product_kind" string="Kind" optional="show"
+                       widget="badge"
+                       decoration-info="esg_product_kind == 'bundle'"/>
+                <field name="esg_boq_state" string="BOQ Status" optional="show"
+                       widget="badge" invisible="esg_product_kind != 'bundle'"
+                       decoration-success="esg_boq_state == 'fixed'"
+                       decoration-warning="esg_boq_state == 'draft'"
+                       decoration-danger="esg_boq_state == 'revise'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_template_kanban_esg_kind" model="ir.ui.view">
+        <field name="name">product.template.kanban.esg.kind</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_kanban_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='list_price']" position="after">
+                <field name="esg_product_kind" invisible="1"/>
+                <field name="esg_boq_state" invisible="1"/>
+                <div class="mt-1 d-flex flex-wrap gap-1"
+                     invisible="esg_product_kind != 'bundle'">
+                    <span class="badge text-bg-info" title="Priced from its own Bill of Quantities">
+                        Bundle
+                    </span>
+                    <span class="badge text-bg-warning" invisible="esg_boq_state != 'draft'"
+                          title="The BOQ is still being built - not sellable yet">
+                        BOQ draft
+                    </span>
+                    <span class="badge text-bg-danger" invisible="esg_boq_state != 'revise'"
+                          title="Sent back for revision - not sellable until fixed">
+                        BOQ to revise
+                    </span>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

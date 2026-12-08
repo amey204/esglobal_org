@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <!-- Devices -->
+  <record id="view_ecs_kitchen_device_list" model="ir.ui.view">
+    <field name="name">ecs.kitchen.device.list</field>
+    <field name="model">ecs.kitchen.device</field>
+    <field name="arch" type="xml">
+      <list>
+        <field name="name"/>
+        <field name="kitchen_id"/>
+        <field name="screen_link" widget="CopyClipboardChar"/>
+        <field name="pending_note"/>
+        <field name="paired_on" optional="hide"/>
+        <field name="last_sync" optional="show"/>
+        <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+      </list>
+    </field>
+  </record>
+  <record id="view_ecs_kitchen_device_form" model="ir.ui.view">
+    <field name="name">ecs.kitchen.device.form</field>
+    <field name="model">ecs.kitchen.device</field>
+    <field name="arch" type="xml">
+      <form>
+        <header>
+          <button name="action_open_screen" type="object" string="Open Kitchen Screen" class="btn-primary"/>
+          <button name="action_new_link" type="object" string="New Link"
+                  confirm="Phones and tablets using the current link will stop syncing until they open the new one. Continue?"/>
+        </header>
+        <sheet>
+          <div class="oe_title"><h1><field name="name" placeholder="e.g. CK1 hot kitchen tablet"/></h1></div>
+          <group>
+            <group>
+              <field name="kitchen_id"/>
+              <field name="screen_link" widget="CopyClipboardChar"/>
+              <field name="pending_note"/>
+            </group>
+            <group>
+              <field name="paired_on"/>
+              <field name="last_sync"/>
+              <field name="active" widget="boolean_toggle"/>
+            </group>
+          </group>
+          <div class="text-muted">
+            Open the link on any phone or tablet in the kitchen (then Add to Home Screen). Each cook taps their
+            name and enters their kitchen PIN. Anyone with the link sees this kitchen's plan, so keep it inside
+            the team; New Link replaces it. It shows the production plans released to this kitchen (yesterday, today, tomorrow)
+            and keeps working without internet.
+          </div>
+          <notebook>
+            <page string="Activity" name="activity">
+              <field name="event_ids" readonly="1">
+                <list decoration-danger="state == 'error'">
+                  <field name="happened_at"/>
+                  <field name="employee_id"/>
+                  <field name="kind"/>
+                  <field name="summary"/>
+                  <field name="offline"/>
+                  <field name="state"/>
+                  <field name="message" optional="hide"/>
+                </list>
+              </field>
+            </page>
+          </notebook>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="view_ecs_kitchen_pair_wizard_form" model="ir.ui.view">
+    <field name="name">ecs.kitchen.pair.wizard.form</field>
+    <field name="model">ecs.kitchen.pair.wizard</field>
+    <field name="arch" type="xml">
+      <form>
+        <p>Open this link once on the kitchen tablet or phone, then use <b>Add to Home Screen</b> so it opens
+          like an app. Keep it private: anyone with the link can see this kitchen's plan.</p>
+        <field name="link" widget="CopyClipboardChar"/>
+        <p class="text-muted mt-2">The link is shown only now. Pair again to get a new one.</p>
+        <footer><button string="Done" special="cancel" class="btn-primary"/></footer>
+      </form>
+    </field>
+  </record>
+  <record id="action_ecs_kitchen_device" model="ir.actions.act_window">
+    <field name="name">Kitchen Screen Links</field>
+    <field name="res_model">ecs.kitchen.device</field>
+    <field name="view_mode">list,form</field>
+  </record>
+
+  <!-- Activity -->
+  <record id="view_ecs_kitchen_event_list" model="ir.ui.view">
+    <field name="name">ecs.kitchen.event.list</field>
+    <field name="model">ecs.kitchen.event</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0" decoration-danger="state == 'error'">
+        <field name="happened_at"/>
+        <field name="received_at" optional="show"/>
+        <field name="kitchen_id"/>
+        <field name="employee_id"/>
+        <field name="kind"/>
+        <field name="summary"/>
+        <field name="offline"/>
+        <field name="state"/>
+        <field name="message" optional="hide"/>
+        <field name="device_id" optional="hide"/>
+        <button name="action_open_record" type="object" icon="fa-external-link" title="Open" invisible="not res_id"/>
+      </list>
+    </field>
+  </record>
+  <record id="view_ecs_kitchen_event_search" model="ir.ui.view">
+    <field name="name">ecs.kitchen.event.search</field>
+    <field name="model">ecs.kitchen.event</field>
+    <field name="arch" type="xml">
+      <search>
+        <field name="summary"/>
+        <field name="employee_id"/>
+        <field name="kitchen_id"/>
+        <filter name="refused" string="Refused" domain="[('state', '=', 'error')]"/>
+        <filter name="offline" string="Entered Offline" domain="[('offline', '=', True)]"/>
+        <group>
+          <filter name="by_kitchen" string="Kitchen" context="{'group_by': 'kitchen_id'}"/>
+          <filter name="by_cook" string="Cook" context="{'group_by': 'employee_id'}"/>
+          <filter name="by_kind" string="Type" context="{'group_by': 'kind'}"/>
+          <filter name="by_day" string="Day" context="{'group_by': 'happened_at:day'}"/>
+        </group>
+      </search>
+    </field>
+  </record>
+  <record id="action_ecs_kitchen_event" model="ir.actions.act_window">
+    <field name="name">Kitchen Activity</field>
+    <field name="res_model">ecs.kitchen.event</field>
+    <field name="view_mode">list</field>
+  </record>
+
+  <!-- Kitchen access: employees and their PIN -->
+  <record id="view_hr_employee_kitchen_list" model="ir.ui.view">
+    <field name="name">hr.employee.kitchen.list</field>
+    <field name="model">hr.employee</field>
+    <field name="priority">90</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" decoration-muted="not ecs_has_pin">
+        <field name="name"/>
+        <field name="job_title"/>
+        <field name="ecs_kitchen_id" string="Kitchen"/>
+        <field name="ecs_has_pin" string="Access" widget="boolean_toggle" readonly="1"/>
+        <button name="action_ecs_set_pin" type="object" string="Set PIN" icon="fa-key" class="btn-link"/>
+        <button name="action_ecs_remove_pin" type="object" string="Remove" icon="fa-ban" class="btn-link text-danger"
+                invisible="not ecs_has_pin" confirm="Remove this person's access to the kitchen screen?"/>
+      </list>
+    </field>
+  </record>
+  <record id="view_hr_employee_kitchen_search" model="ir.ui.view">
+    <field name="name">hr.employee.kitchen.search</field>
+    <field name="model">hr.employee</field>
+    <field name="priority">90</field>
+    <field name="arch" type="xml">
+      <search>
+        <field name="name"/>
+        <field name="ecs_kitchen_id"/>
+        <filter name="in_kitchen" string="Kitchen Team" domain="[('ecs_kitchen_id', '!=', False)]"/>
+        <filter name="no_kitchen" string="Not in a Kitchen" domain="[('ecs_kitchen_id', '=', False)]"/>
+        <group>
+          <filter name="by_kitchen" string="Kitchen" context="{'group_by': 'ecs_kitchen_id'}"/>
+        </group>
+      </search>
+    </field>
+  </record>
+  <record id="view_ecs_kitchen_pin_wizard_form" model="ir.ui.view">
+    <field name="name">ecs.kitchen.pin.wizard.form</field>
+    <field name="model">ecs.kitchen.pin.wizard</field>
+    <field name="arch" type="xml">
+      <form>
+        <div class="text-muted mb-3">The person taps their name on the kitchen screen of this kitchen and enters this
+          PIN. Each member of a kitchen needs a different PIN.</div>
+        <group>
+          <field name="employee_id"/>
+          <field name="kitchen_id" options="{'no_create': True}"/>
+          <field name="pin" password="True" placeholder="4 to 6 digits"/>
+          <field name="pin_confirm" password="True" placeholder="repeat the PIN"/>
+        </group>
+        <footer>
+          <button name="action_set" type="object" string="Save PIN" class="btn-primary"/>
+          <button special="cancel" string="Cancel" class="btn-secondary"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+  <record id="action_ecs_kitchen_team" model="ir.actions.act_window">
+    <field name="name">Kitchen Access</field>
+    <field name="res_model">hr.employee</field>
+    <field name="view_mode">list</field>
+    <field name="view_id" ref="view_hr_employee_kitchen_list"/>
+    <field name="search_view_id" ref="view_hr_employee_kitchen_search"/>
+    <field name="domain">[]</field>
+    <field name="context">{'search_default_by_kitchen': 1}</field>
+    <field name="help" type="html"><p>Choose who can sign in on the kitchen screen: Set PIN picks the kitchen and a
+      4-6 digit PIN. The person then taps their name on that kitchen's screen and enters the PIN.</p></field>
+  </record>
+
+  <record id="action_ecs_kitchen_open_screen" model="ir.actions.act_url">
+    <field name="name">Open Kitchen Screen</field>
+    <field name="url">/kitchen</field>
+    <field name="target">new</field>
+  </record>
+
+  <!-- Kitchen form: its screen link -->
+  <record id="view_ecs_kitchen_form_screen_link" model="ir.ui.view">
+    <field name="name">ecs.kitchen.form.screen.link</field>
+    <field name="model">ecs.kitchen</field>
+    <field name="inherit_id" ref="esglobal_ecs_delivery.view_ecs_kitchen_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='code']" position="after">
+        <field name="ecs_screen_link" widget="CopyClipboardChar" groups="esglobal_ecs_delivery.group_ecs_manager"/>
+      </xpath>
+    </field>
+  </record>
+  <record id="action_ecs_kitchen_kitchens" model="ir.actions.act_window">
+    <field name="name">Kitchens</field>
+    <field name="res_model">ecs.kitchen</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <function model="ecs.kitchen.device" name="_ecs_ensure_links"/>
+
+  <!-- App -->
+  <menuitem id="menu_kitchen_root" name="Kitchen" sequence="47"
+            web_icon="esglobal_ecs_kitchen,static/description/icon.png"
+            groups="esglobal_ecs_delivery.group_ecs_manager"/>
+  <menuitem id="menu_kitchen_activity" name="Activity" parent="menu_kitchen_root" sequence="30"
+            action="action_ecs_kitchen_event"/>
+  <menuitem id="menu_kitchen_wastage" name="Production Wastage" parent="menu_kitchen_root" sequence="40"
+            action="esglobal_ecs_delivery.action_ecs_production_wastage"/>
+  <menuitem id="menu_kitchen_screen" name="Open Kitchen Screen" parent="menu_kitchen_root" sequence="50"
+            action="action_ecs_kitchen_open_screen"/>
+  <menuitem id="menu_kitchen_config" name="Configuration" parent="menu_kitchen_root" sequence="90"/>
+  <menuitem id="menu_kitchen_kitchens" name="Kitchens" parent="menu_kitchen_config" sequence="5"
+            action="action_ecs_kitchen_kitchens"/>
+  <menuitem id="menu_kitchen_team" name="Kitchen Staff &amp; PINs" parent="menu_kitchen_config" sequence="10"
+            action="action_ecs_kitchen_team"/>
+  <menuitem id="menu_kitchen_devices" name="Screen Links (Devices)" parent="menu_kitchen_config" sequence="20"
+            action="action_ecs_kitchen_device"/>
+  <menuitem id="menu_kitchen_wastage_reasons" name="Wastage Reasons" parent="menu_kitchen_config" sequence="30"
+            action="esglobal_ecs_delivery.action_ecs_wastage_reason"/>
+</odoo>

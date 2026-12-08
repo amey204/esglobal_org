@@ -1,0 +1,318 @@
+.esgk{--kg:#4e6b51;--kd:#2f4232;--kr:#a9473f;--kl:#dfe5d6;--km:#6d7864;background:#f5f3eb;color:#23321f;font:400 13px/1.5 Inter,Arial,sans-serif;isolation:isolate}
+.esgk *{box-sizing:border-box;min-width:0}
+.esgk [hidden]{display:none!important}
+.esgk :is(h1,h2,h3,h4,p){margin:0}
+.esgk button,.esgk input,.esgk select,.esgk textarea{font-family:Inter,Arial,sans-serif}
+.esgk button{cursor:pointer}
+.esgk button:disabled{cursor:not-allowed;opacity:.5}
+.esgk :is(button,input,select,textarea,summary):focus-visible{outline:3px solid #a9473f;outline-offset:3px}
+.esgk .esgk-header{background:#243f35;color:#fff9ec;padding:21px 30px;display:flex;justify-content:space-between;align-items:center;gap:24px}
+.esgk .esgk-brand{display:flex;align-items:center;gap:16px}
+.esgk .esgk-brand img{width:90px;height:62px;object-fit:contain;background:#fff;padding:5px;border-radius:6px}
+.esgk .esgk-brand div>span{display:block;color:#ddcda8;font-size:9px;letter-spacing:.17em;margin-bottom:5px}
+.esgk .esgk-brand strong{font-weight:500;font-size:18px;display:block}
+.esgk .esgk-brand strong small{font-size:9px;vertical-align:middle;padding:4px 7px;border-radius:5px;background:#ffffff12;margin-left:7px;color:#d2dfc8}
+.esgk .esgk-user{display:flex;align-items:center;gap:10px;font-size:11px}
+.esgk .esgk-user small{display:block;font-size:9px;margin-top:3px;color:#b8cbb3}
+.esgk .esgk-demo{font-size:8px;color:#d9cda9;letter-spacing:.1em;border:1px solid #ffffff25;border-radius:4px;padding:5px 7px;margin-right:10px}
+.esgk .esgk-avatar{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#e1d8be;color:#3d5945;font-size:10px}
+.esgk .esgk-main{max-width:1320px;padding:28px 28px 24px;margin:auto}
+.esgk .esgk-title-row{display:flex;justify-content:space-between;align-items:flex-end;gap:25px;margin:0 0 24px}
+.esgk .esgk-eyebrow{font-size:9px;letter-spacing:.17em;text-transform:uppercase;color:#a9473f;margin-bottom:9px}
+.esgk .esgk-title-row h1{font:500 43px/1.05 'Cormorant Garamond',Georgia,serif;color:#2f4232;letter-spacing:-.01em;margin-bottom:10px}
+.esgk .esgk-title-row p{font-size:11px;color:#627454}
+.esgk .esgk-date{text-align:right;flex-shrink:0}
+.esgk .esgk-date strong{font-size:12px;font-weight:500;display:block;color:#3b573c}
+.esgk .esgk-date span{display:block;font-size:10px;margin-top:5px;color:#627454}
+.esgk .esgk-stats{display:grid;grid-template-columns:1fr 1fr 1.2fr;background:#fffefa;border:1px solid #dbe3d0;border-radius:12px;padding:20px 24px;margin-bottom:24px;box-shadow:0 3px 15px #2f423204}
+.esgk .esgk-stats>div{padding:0 24px;border-left:1px solid #e5e9dd}
+.esgk .esgk-stats>div:first-child{padding-left:0;border-left:0}
+.esgk .esgk-stats small{display:block;font-size:8px;letter-spacing:.14em;color:#627454;margin-bottom:8px}
+.esgk .esgk-stats strong{display:block;color:#2f4232;font-size:27px;font-weight:500;line-height:1.25;font-variant-numeric:tabular-nums}
+.esgk .esgk-stats strong span{font-size:11px;color:#627454;font-weight:400}
+.esgk .esgk-stats .esgk-plan-ref{font-size:15px;line-height:2}
+.esgk .esgk-stats>div>span{font-size:9px;color:#627454;display:block}
+.esgk .esgk-toolbar{display:flex;justify-content:space-between;align-items:center;gap:18px;border:1px solid #dce4d0;border-radius:10px;background:#edf1e4;padding:9px 12px;margin-bottom:23px}
+.esgk .esgk-toolbar nav{display:flex;flex-wrap:wrap;gap:5px}
+.esgk .esgk-toolbar nav button{border:1px solid transparent;background:transparent;color:#627454;border-radius:6px;font-size:10px;padding:10px 13px;min-height:36px}
+.esgk .esgk-toolbar nav button[aria-pressed=true]{border-color:#d9e2cb;background:#fffefa;color:#2f4232;box-shadow:0 2px 6px #2f423207}
+.esgk .esgk-toolbar>label{display:flex;align-items:center;gap:9px;font-size:9px;color:#627454}
+.esgk .esgk-toolbar select{border:1px solid #d7dfca;background:#fffefa;border-radius:6px;padding:8px 10px;color:#506449;font-size:10px;min-height:35px}
+.esgk .esgk-meal-section{margin-bottom:25px}
+.esgk .esgk-meal-heading{display:flex;align-items:center;gap:10px;margin:0 0 13px}
+.esgk .esgk-meal-heading h2{font:500 25px/1.1 'Cormorant Garamond',Georgia,serif;color:#3e5a3c}
+.esgk .esgk-meal-heading span{font-size:9px;color:#627454}
+.esgk .esgk-meal-heading::after{content:'';height:1px;background:#dde3d3;flex:1;margin-left:8px}
+.esgk .esgk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.esgk .esgk-dish{background:#fffefa;border:1px solid #dce4d1;border-radius:13px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 18px #2f423206}
+.esgk .esgk-card-body{padding:19px 20px 17px;flex:1}
+.esgk .esgk-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.esgk .esgk-status{font-size:8px;text-transform:uppercase;letter-spacing:.07em;color:#7c5833;background:#f5ecdc;border-radius:4px;padding:4px 7px}
+.esgk .esgk-status.is-booked{color:#59704b;background:#e9f0df}
+.esgk .esgk-thermal{font-size:8px;color:#854c3b;background:#f8ece2;border-radius:4px;padding:4px 7px;white-space:nowrap}
+.esgk .esgk-thermal.is-cold{background:#eaf0e9;color:#5b7c6a}
+.esgk .esgk-dish h3{font:500 26px/1.05 'Cormorant Garamond',Georgia,serif;color:#2f4232;margin-bottom:14px;min-height:54px;text-wrap:balance}
+.esgk .esgk-output{display:flex;align-items:baseline;gap:9px;margin-bottom:8px}
+.esgk .esgk-output>strong{font:500 38px/1 Inter,Arial,sans-serif;color:#3d5d3c;font-variant-numeric:tabular-nums}
+.esgk .esgk-output>span{font-size:10px;color:#627454}
+.esgk .esgk-order-line{font-size:10px;color:#627454;margin-bottom:15px}
+.esgk .esgk-card-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:13px}
+.esgk .esgk-card-meta span{font-size:9px;background:#f1f3ea;border:1px solid #e3e8d9;border-radius:5px;padding:4px 7px;color:#627454}
+.esgk .esgk-sites{font-size:10px;color:#627454;border-top:1px solid #e9ecdf;padding-top:11px}
+.esgk .esgk-sites summary{cursor:pointer;list-style:none;color:#627454}
+.esgk .esgk-sites summary::after{content:' +';float:right}
+.esgk .esgk-sites p{padding-top:6px;font-size:10px;color:#627454}
+.esgk .esgk-booked-note{font-size:9px;color:#627454;padding-top:10px}
+.esgk .esgk-card-actions{display:flex;gap:8px;padding:13px 16px;border-top:1px solid #e5e9dc;background:#fbfcf6}
+.esgk .esgk-card-actions button{font-size:10px;border:1px solid #cddbc0;border-radius:7px;padding:10px 13px;background:#2f4232;color:#fffefa;min-height:39px;flex:1}
+.esgk .esgk-card-actions button.esgk-stage-log{background:#f0f4e7;color:#5b7450;border-color:#dbe5d1}
+.esgk .esgk-preview-note{font-size:9px;color:#627454;border-top:1px solid #e1e7d6;padding:18px 0 0;margin-top:15px;text-align:center}
+.esgk .esgk-notice{font-size:11px;color:#536e43;margin:10px 0}
+.esgk .esgk-empty{padding:30px 0;color:#7e8b6f;text-align:center}
+.esgk .esgk-dialog{width:940px;max-width:calc(100% - 24px);max-height:86dvh;border:0;border-radius:17px;padding:0;background:#f9f7f0;color:#283b23;box-shadow:0 25px 90px #1e352050}
+.esgk .esgk-dialog::backdrop{background:#183126c9;backdrop-filter:blur(4px)}
+.esgk .esgk-dialog-header{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding:24px 27px;background:#f9f7f0;border-bottom:1px solid #e1e7d7;position:sticky;top:0;z-index:3}
+.esgk .esgk-dialog-header h2{font:500 32px/1.08 'Cormorant Garamond',Georgia,serif;color:#2f4232}
+.esgk .esgk-dialog-header p{font-size:10px;color:#627454;margin-top:7px}
+.esgk .esgk-close{width:38px;height:38px;border:1px solid #d9e2cc;border-radius:50%;background:transparent;color:#58714b;font:400 24px Arial,sans-serif;flex-shrink:0}
+.esgk .esgk-dialog-layout{display:grid;grid-template-columns:200px minmax(0,1fr)}
+.esgk .esgk-steps{padding:22px 15px;background:#f0f3e8;border-right:1px solid #dfe6d4;display:flex;flex-direction:column;gap:9px}
+.esgk .esgk-steps button{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid transparent;border-radius:8px;background:transparent;color:#627454;padding:12px 9px;font-size:11px}
+.esgk .esgk-steps button>span{font-size:9px;border-radius:50%;width:25px;height:25px;display:grid;place-items:center;background:#e6eddb;color:#6f845b;flex-shrink:0}
+.esgk .esgk-steps button small{display:block;font-size:8px;margin-top:5px;line-height:1.5;color:inherit}
+.esgk .esgk-steps button[aria-current=step]{background:#2f4232;color:#fff9eb}
+.esgk .esgk-steps button[aria-current=step]>span{background:#ffffff20;color:#e3d6b7}
+.esgk .esgk-step-content{padding:25px 27px 28px}
+.esgk .esgk-step-content h3{font:500 30px/1.1 'Cormorant Garamond',Georgia,serif;color:#2f4232;margin:0 0 18px}
+.esgk .esgk-step-content h4{font-size:11px;font-weight:500;color:#526c44;margin:20px 0 8px}
+.esgk .esgk-help{font-size:10px;line-height:1.7;color:#627454;margin-bottom:16px}
+.esgk .esgk-output-field{display:flex;align-items:center;gap:23px;background:#edf1e3;padding:16px 18px;border-radius:9px;margin-bottom:20px}
+.esgk .esgk-output-field label{font-size:10px;color:#627b51;flex:1}
+.esgk .esgk-output-field input{display:block;margin-top:7px;max-width:150px}
+.esgk .esgk-output-field p{font-size:10px;color:#7f8d6e;flex:1}
+.esgk .esgk-step-content :is(input[type=number],input[type=text],select,textarea){width:100%;font:400 14px/1.5 Inter,Arial,sans-serif;color:#2f4232;border:1px solid #cfdcc1;border-radius:7px;padding:10px 11px;background:#fffefa;min-height:42px}
+.esgk .esgk-step-content input[type=checkbox],.esgk .esgk-step-content input[type=radio]{accent-color:#4e6b51;width:17px;height:17px;flex-shrink:0}
+.esgk .esgk-ingredient-row{display:grid;grid-template-columns:minmax(0,1fr) 105px 50px;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #e3e9da;font-size:11px}
+.esgk .esgk-ingredient-row small{display:block;font-size:9px;color:#627454;margin-top:4px}
+.esgk .esgk-ingredient-row>span{font-size:10px;color:#627454}
+.esgk .esgk-check{display:flex;align-items:center;gap:9px;font-size:10px;color:#627454;margin-top:18px;min-height:44px}
+.esgk .esgk-waste-choice{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.esgk .esgk-waste-choice label{display:flex;align-items:center;flex-wrap:wrap;gap:9px;border:1px solid #d8e2cb;padding:15px;border-radius:9px;background:#fffefa;color:#587247;font-size:11px;cursor:pointer}
+.esgk .esgk-waste-choice label:has(input:checked){border-color:#759665;background:#edf4e4}
+.esgk .esgk-waste-choice small{display:block;flex-basis:100%;font-size:9px;color:#627454;margin-left:26px}
+.esgk .esgk-loss{border:1px solid #e0dfca;border-radius:9px;padding:16px;background:#fffdf5;margin-top:13px}
+.esgk .esgk-loss-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:#9b7954;font-size:10px}
+.esgk .esgk-loss-head button{background:transparent;color:#9b7954;border:0;padding:5px;font-size:11px}
+.esgk .esgk-loss-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.esgk .esgk-loss-grid label{font-size:9px;color:#627454}
+.esgk .esgk-loss-grid :is(select,input){display:block;margin-top:6px}
+.esgk .esgk-loss-grid label:last-child{grid-column:1/-1}
+.esgk .esgk-add-loss{margin:13px 0;border:1px solid #d3dec6;background:#edf2e4;color:#57734a;padding:10px 13px;border-radius:6px;font-size:10px;min-height:40px}
+.esgk .esgk-photo{display:block;font-size:10px;color:#627454;margin:10px 0}
+.esgk .esgk-photo input{display:block;margin-top:8px;font-size:10px;max-width:100%}
+.esgk .esgk-temp-stages{display:flex;gap:6px;margin:0 0 14px}
+.esgk .esgk-temp-stages button{border:1px solid #dbe3cf;background:#f0f4e8;color:#627454;padding:9px 12px;border-radius:6px;font-size:10px;min-height:38px}
+.esgk .esgk-temp-stages button[aria-pressed=true]{background:#2f4232;color:#fff;border-color:#2f4232}
+.esgk .esgk-temp-stage-note{font-size:10px;color:#627454;margin-bottom:16px}
+.esgk .esgk-temp-row{border:1px solid #dce4d1;border-radius:9px;padding:15px 17px;background:#fffefa;display:grid;grid-template-columns:minmax(0,1fr) 105px;gap:16px;align-items:center;margin-bottom:12px}
+.esgk .esgk-temp-row h4{font-size:12px;margin:0 0 6px;font-weight:500;color:#45623a}
+.esgk .esgk-temp-row small{font-size:9px;color:#627454;display:block;line-height:1.6}
+.esgk .esgk-temp-row label{font-size:9px;color:#627454}
+.esgk .esgk-temp-row input{display:block;margin-top:6px}
+.esgk .esgk-policy-note,.esgk .esgk-review-warning{font-size:10px;line-height:1.7;color:#967345;background:#f8efdc;border-left:3px solid #cfaf78;border-radius:5px;padding:13px 15px;margin-top:16px}
+.esgk .esgk-review-counts{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #dbe4cf;border-radius:9px;background:#eef3e5;padding:17px;gap:15px;margin-bottom:18px}
+.esgk .esgk-review-counts strong{display:block;font:500 27px Inter,Arial,sans-serif;color:#3b6035}
+.esgk .esgk-review-counts span{font-size:9px;color:#627454;display:block;margin-top:4px}
+.esgk .esgk-review-content h4{margin:17px 0 8px;font-size:10px;color:#627454;text-transform:uppercase;letter-spacing:.1em}
+.esgk .esgk-review-content ul{padding-left:17px;margin:5px 0;font-size:11px;line-height:1.8;color:#627454}
+.esgk .esgk-review-content p{font-size:11px;color:#627454;line-height:1.8}
+.esgk .esgk-form-error{padding:12px 14px;background:#f8e9df;color:#a34a36;border-radius:7px;font-size:11px;margin-top:18px}
+.esgk .esgk-dialog-footer{position:sticky;bottom:0;display:flex;gap:15px;align-items:center;padding:17px 25px;background:#fffdf7;border-top:1px solid #dfe7d3;z-index:3}
+.esgk .esgk-back{border:1px solid #d5e0c8;background:transparent;border-radius:7px;padding:12px 18px;color:#6d8558;font-size:11px;min-height:43px}
+.esgk .esgk-step-caption{flex:1;text-align:center;font-size:9px;color:#627454}
+.esgk .esgk-next{background:#2f4232;color:#fff;border:0;border-radius:7px;padding:13px 21px;font-size:11px;min-height:44px}
+@media(max-width:1000px){.esgk .esgk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.esgk .esgk-header{padding:17px 18px;gap:15px}
+.esgk .esgk-brand{gap:11px}
+.esgk .esgk-brand img{width:73px;height:52px}
+.esgk .esgk-brand div>span{font-size:7px}
+.esgk .esgk-brand strong{font-size:14px}
+.esgk .esgk-user>span:last-child,.esgk .esgk-demo{display:none}
+.esgk .esgk-avatar{width:30px;height:30px}
+.esgk .esgk-main{padding:24px 16px}
+.esgk .esgk-title-row{align-items:flex-start;flex-direction:column;gap:14px}
+.esgk .esgk-title-row h1{font-size:37px}
+.esgk .esgk-date{text-align:left;display:flex;gap:10px;align-items:center}
+.esgk .esgk-date strong{font-size:10px}
+.esgk .esgk-date span{font-size:9px;margin:0}
+.esgk .esgk-stats{padding:16px;grid-template-columns:1fr 1fr;gap:17px}
+.esgk .esgk-stats>div{padding:0 0 0 15px}
+.esgk .esgk-stats>div:last-child{grid-column:1/-1;border:0;border-top:1px solid #e1e8d6;padding:14px 0 0}
+.esgk .esgk-stats strong{font-size:24px}
+.esgk .esgk-stats .esgk-plan-ref{font-size:14px}
+.esgk .esgk-stats small{font-size:7px}
+.esgk .esgk-toolbar{flex-wrap:wrap;padding:10px;gap:9px}
+.esgk .esgk-toolbar nav{width:100%;gap:3px}
+.esgk .esgk-toolbar nav button{font-size:9px;padding:10px 11px;min-height:40px}
+.esgk .esgk-toolbar>label{margin-left:auto}
+.esgk .esgk-grid{grid-template-columns:1fr}
+.esgk .esgk-dish h3{font-size:28px;min-height:0}
+.esgk .esgk-card-actions button{min-height:44px;font-size:11px}
+.esgk .esgk-dialog-header{padding:19px}
+.esgk .esgk-dialog-header h2{font-size:29px}
+.esgk .esgk-close{width:38px;height:38px}
+.esgk .esgk-dialog-layout{grid-template-columns:1fr}
+.esgk .esgk-steps{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid #dfe6d4;padding:10px 12px;gap:5px}
+.esgk .esgk-steps button{flex:1;flex-shrink:0;justify-content:center;padding:9px 7px;font-size:9px;gap:5px;min-height:43px}
+.esgk .esgk-steps button>span{display:none}
+.esgk .esgk-steps button small{display:none}
+.esgk .esgk-step-content{padding:23px 19px}
+.esgk .esgk-step-content h3{font-size:28px}
+.esgk .esgk-step-content :is(input[type=number],input[type=text],select,textarea){font-size:16px}
+.esgk .esgk-output-field{gap:15px;padding:14px}
+.esgk .esgk-ingredient-row{grid-template-columns:minmax(0,1fr) 85px 35px;gap:9px;font-size:11px}
+.esgk .esgk-waste-choice{grid-template-columns:1fr}
+.esgk .esgk-temp-stages button{font-size:9px;min-height:42px}
+.esgk .esgk-temp-row{padding:14px;grid-template-columns:minmax(0,1fr) 85px;gap:12px}
+.esgk .esgk-temp-row h4{font-size:11px}
+.esgk .esgk-temp-row small{font-size:9px}
+.esgk .esgk-dialog-footer{padding:14px;gap:9px}
+.esgk .esgk-back{padding:11px 13px}
+.esgk .esgk-next{padding:12px 15px}
+.esgk .esgk-step-caption{font-size:8px}
+.esgk .esgk-review-counts{gap:10px;padding:14px}
+.esgk .esgk-review-counts strong{font-size:23px}
+.esgk .esgk-review-counts span{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.esgk *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.esgk .esgk-checkpoints{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+.esgk .esgk-checkpoints span{display:flex;align-items:center;gap:4px;font-size:8px;color:#71815f;border-radius:4px;background:#f1f4e9;padding:4px 6px}
+.esgk .esgk-checkpoints span::before{content:"";width:5px;height:5px;border-radius:50%;background:#c3cfb5}
+.esgk .esgk-checkpoints span.is-recorded{background:#e5eedb;color:#47653a}
+.esgk .esgk-checkpoints span.is-recorded::before{background:#698956}
+.esgk /* Emirates logo theme: green actions,.esgk red accents and light neutral surfaces. */
+.esgk{background:#f5f7f2;color:#233b2b;font:400 16px/1.5 Arial,sans-serif;--kd:#426d49;--kg:#426d49;--kr:#b7443f}
+.esgk button,.esgk input,.esgk select,.esgk textarea{font-family:Arial,sans-serif;font-size:16px;min-height:52px}
+.esgk .esgk-header{background:#294b34;padding:20px 24px}
+.esgk .esgk-brand strong{font-size:22px}
+.esgk .esgk-brand div>span{font-size:11px;color:#d8e7d5}
+.esgk .esgk-avatar{background:#f0d6d1;color:#233b2b}
+.esgk .esgk-user{font-size:16px}
+.esgk .esgk-user small,.esgk .esgk-demo{font-size:12px}
+.esgk .esgk-main{max-width:980px;margin:auto;padding:30px 24px}
+.esgk .km-heading>span{font-size:12px;font-weight:700;color:#536b56;letter-spacing:.08em}
+.esgk .km-heading h1{font:700 42px/1.1 Arial,sans-serif;margin:12px 0}
+.esgk .km-heading p{font-size:20px;color:#536b56}
+.esgk .km-meals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:26px 0 18px}
+.esgk .km-meals button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;border-radius:22px;padding:24px;gap:18px;background:#e3eddc;color:#2f5737;box-shadow:0 8px 20px #294b3409}
+.esgk .km-meals button:nth-child(2){background:#f7e5e1;color:#8b3834}
+.esgk .km-meals button:nth-child(3){background:#edf0e6;color:#36543a}
+.esgk .km-meal-symbol{font-size:42px;line-height:1}
+.esgk .km-meals strong{display:block;font-size:26px}
+.esgk .km-meals small{display:block;font-size:14px;margin-top:6px}
+.esgk .km-meals b{align-self:flex-end;font-size:24px}
+.esgk .km-today{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:20px;border:1px solid #cad8c4;background:white;border-radius:16px;color:#365f3d;text-align:left;font-weight:700}
+.esgk .km-today span{font-size:14px;font-weight:400}
+.esgk .km-meal-bar{margin-bottom:24px}
+.esgk .km-meal-bar button{background:transparent;color:#426d49;border:0;padding:0;font-weight:700}
+.esgk .km-meal-bar h2{font-size:34px;margin-top:12px}
+.esgk .km-meal-bar p{color:#536b56;font-size:16px}
+.esgk .esgk-meal-heading h2{font:700 21px Arial,sans-serif;color:#365a3b}
+.esgk .esgk-meal-heading span{font-size:14px;color:#536b56}
+.esgk .esgk-grid{grid-template-columns:1fr;gap:18px}
+.esgk .esgk-dish{border:1px solid #d0dccb;background:#fff;border-radius:20px;box-shadow:0 5px 16px #294b3406}
+.esgk .esgk-card-body{padding:22px}
+.esgk .esgk-dish h3{font:700 27px/1.2 Arial,sans-serif;min-height:0;margin:16px 0;color:#294b34}
+.esgk .esgk-output strong{font-size:42px;color:#426d49}
+.esgk .esgk-output span{font-size:16px;color:#536b56}
+.esgk .esgk-order-line{font-size:14px;color:#536b56}
+.esgk .esgk-card-meta span{font-size:13px;background:#edf3e8;color:#47644a}
+.esgk .esgk-status,.esgk .esgk-thermal{font-size:12px}
+.esgk .esgk-status{background:#f7e5e1;color:#8b3834}
+.esgk .esgk-status.is-booked{background:#e2f2e9;color:#216043}
+.esgk .esgk-sites{font-size:14px;border-color:#d5dfce}
+.esgk .esgk-sites summary{min-height:44px;display:flex;align-items:center}
+.esgk .esgk-sites p{font-size:14px}
+.esgk .esgk-checkpoints{gap:6px}
+.esgk .esgk-checkpoints span{font-size:12px;background:#edf3e8;color:#4e6850;padding:6px}
+.esgk .esgk-booked-note{font-size:13px;color:#3b5e62;background:#edf7f3}
+.esgk .esgk-card-actions{padding:16px 22px;background:#f6f8f2;border-color:#d5dfce}
+.esgk .esgk-card-actions button{background:#426d49;color:#fff;font-weight:700;border-radius:12px;font-size:18px}
+.esgk .esgk-card-actions .esgk-stage-log{background:#e5eddf;color:#365f3d}
+.esgk .km-close-area{margin:28px 0}
+.esgk .km-close-help{font-size:16px;margin-bottom:12px!important;color:#536b56}
+.esgk .km-close-meal{width:100%;background:#426d49;color:#fff;font-size:19px!important;border:0;border-radius:14px;padding:18px;font-weight:700}
+.esgk .km-close-meal:disabled{background:#e0e7dc;color:#536b56;opacity:1}
+.esgk .esgk-notice{font-size:16px;color:#1b4f40}
+.esgk .esgk-preview-note{font-size:12px;color:#536b56}
+.esgk .esgk-dialog{background:#fff;border-color:#d0dccb;border-radius:20px;max-width:760px}
+.esgk .esgk-dialog-header{background:#294b34;color:white;padding:22px}
+.esgk .esgk-dialog-header h2{font:700 27px/1.2 Arial,sans-serif}
+.esgk .esgk-dialog-header .esgk-eyebrow{color:#d8e7d5;font-size:11px}
+.esgk .esgk-dialog-subtitle{font-size:14px;color:#e8f0e3}
+.esgk .esgk-close{color:white;background:#3e6147;border-color:#69866c;min-width:52px}
+.esgk .esgk-dialog-layout{grid-template-columns:1fr}
+.esgk .esgk-steps{display:flex;flex-direction:row;border-right:0;border-bottom:1px solid #d5dfce;padding:12px;gap:6px;background:#edf3e8}
+.esgk .esgk-steps button{flex:1;padding:8px 6px;font-size:13px;justify-content:center;gap:4px;color:#47644a}
+.esgk .esgk-steps button span,.esgk .esgk-steps button small{display:none}
+.esgk .esgk-steps button[aria-current=step]{background:#426d49;color:white}
+.esgk .esgk-step-content{padding:24px}
+.esgk .esgk-step-content h3{font:700 25px/1.2 Arial,sans-serif;color:#294b34}
+.esgk .esgk-eyebrow{font-size:11px;color:#ae423b}
+.esgk .esgk-step-content :is(p,label,h4,small,li){font-size:15px}
+.esgk .esgk-step-content :is(input[type=number],input[type=text],select,textarea){font-size:18px;border-color:#b3c6ac;color:#294b34;border-radius:10px}
+.esgk .esgk-output-field,.esgk .esgk-review-counts{background:#edf3e8;border-color:#d0dccb}
+.esgk .esgk-ingredient-row{grid-template-columns:minmax(0,1fr) 90px 42px;font-size:16px;gap:10px}
+.esgk .esgk-ingredient-row small{font-size:13px}
+.esgk .esgk-waste-choice label{min-height:90px;padding:18px;font-size:18px;border-color:#c4d3bc}
+.esgk .esgk-waste-choice small{font-size:13px}
+.esgk .esgk-temp-row{grid-template-columns:minmax(0,1fr) 100px;padding:16px;border-color:#c4d3bc}
+.esgk .esgk-temp-row h4{font-size:17px}
+.esgk .esgk-temp-row small{font-size:13px}
+.esgk .esgk-temp-stages button{font-size:14px}
+.esgk .esgk-dialog-footer{padding:16px;gap:12px;background:white}
+.esgk .esgk-next{background:#426d49;font-size:18px!important;font-weight:700;border-radius:12px;padding:14px 22px}
+.esgk .esgk-back{color:#426d49;border-color:#c4d3bc;font-size:16px}
+.esgk .esgk-step-caption{font-size:12px;color:#536b56}
+.esgk .esgk-form-error{font-size:15px}
+.esgk .esgk-review-counts span{font-size:13px}
+.esgk .esgk-policy-note,.esgk .esgk-review-warning{font-size:14px!important}
+.esgk .esgk-help{color:#536b56}
+.esgk .esgk-check{font-size:15px;min-height:52px}
+.esgk .esgk-check input{width:24px;height:24px;min-height:24px;flex-shrink:0}
+@media(max-width:650px){.esgk .esgk-header{padding:16px}
+.esgk .esgk-brand strong{font-size:18px}
+.esgk .esgk-brand img{width:62px;height:46px}
+.esgk .esgk-brand div>span{font-size:10px}
+.esgk .esgk-avatar{width:38px;height:38px}
+.esgk .esgk-main{padding:24px 16px}
+.esgk .km-heading h1{font-size:34px}
+.esgk .km-heading p{font-size:18px}
+.esgk .km-meals{grid-template-columns:1fr;gap:12px;margin-top:24px}
+.esgk .km-meals button{flex-direction:row;align-items:center;gap:20px;padding:22px;min-height:112px;border-radius:18px}
+.esgk .km-meal-symbol{font-size:40px;width:45px;text-align:center}
+.esgk .km-meals strong{font-size:26px}
+.esgk .km-meals small{font-size:14px}
+.esgk .km-meals b{margin-left:auto;align-self:center}
+.esgk .km-today{flex-wrap:wrap;font-size:18px}
+.esgk .km-today span{font-size:14px}
+.esgk .esgk-dish h3{font-size:25px}
+.esgk .esgk-card-body{padding:20px}
+.esgk .esgk-card-actions{padding:16px}
+.esgk .esgk-card-actions button{font-size:17px}
+.esgk .esgk-dialog{width:calc(100% - 16px);max-width:none}
+.esgk .esgk-dialog-header{padding:20px 16px}
+.esgk .esgk-dialog-header h2{font-size:23px}
+.esgk .esgk-step-content{padding:22px 16px}
+.esgk .esgk-step-content h3{font-size:24px}
+.esgk .esgk-steps button{font-size:12px;min-height:48px}
+.esgk .esgk-step-caption{display:none}
+.esgk .esgk-next{flex:1}
+.esgk .esgk-temp-stages{gap:5px}
+.esgk .esgk-temp-stages button{font-size:13px}
+.esgk .esgk-card-top{flex-wrap:wrap;gap:8px}
+.esgk .esgk-review-counts strong{font-size:28px}}
+.esgk{background:#f5f7f2;color:#233b2b}
+.esgk .km-heading h1{color:#294b34}
+.esgk .km-meals button{border-left:5px solid #5a8056}
+.esgk .km-meals button:nth-child(2){border-left-color:#bd514a}
+.esgk .km-meals button:nth-child(3){border-left-color:#5a8056}

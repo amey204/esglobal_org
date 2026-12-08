@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="seq_ecs_purchase_request" model="ir.sequence">
+        <field name="name">Purchase Request</field>
+        <field name="code">ecs.purchase.request</field>
+        <field name="prefix">PR/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="view_ecs_purchase_request_form" model="ir.ui.view">
+        <field name="name">ecs.purchase.request.form</field>
+        <field name="model">ecs.purchase.request</field>
+        <field name="arch" type="xml">
+            <form string="Purchase Request">
+                <header>
+                    <button name="action_submit" type="object" string="Submit for Approval" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state not in ('draft', 'submitted')"
+                            groups="esglobal_ecs_delivery.group_ecs_manager,purchase.group_purchase_manager"/>
+                    <button name="action_create_rfqs" type="object" string="Create RFQs" class="btn-primary" invisible="state not in ('approved', 'rfq')"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('cancel', 'done')"/>
+                    <button name="action_draft" type="object" string="Back to Draft" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,rfq,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_purchases" type="object" class="oe_stat_button" icon="fa-shopping-cart"
+                                invisible="not purchase_count">
+                            <div class="o_stat_info"><span class="o_stat_value"><field name="purchase_count"/></span>
+                                <span class="o_stat_text">RFQs / POs</span></div>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="requested_by" readonly="state != 'draft'"/>
+                            <field name="approved_by" invisible="not approved_by"/>
+                            <field name="order_names"/>
+                        </group>
+                        <group>
+                            <field name="need_date"/>
+                            <field name="amount"/>
+                            <field name="no_vendor" invisible="not no_vendor" decoration-warning="no_vendor"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info py-2" role="status" invisible="state not in ('draft', 'submitted', 'approved')">
+                        A vendor is optional on the request. Choose it per line before <b>Create RFQs</b>: one RFQ per vendor
+                        and kitchen store. To compare vendors, add alternatives on the RFQ.
+                    </div>
+                    <notebook>
+                        <page string="Items" name="items">
+                            <field name="line_ids" readonly="state in ('done', 'cancel')">
+                                <list editable="bottom" decoration-muted="purchase_line_id">
+                                    <field name="product_id" options="{'no_create': True}"/>
+                                    <field name="categ_id" optional="show"/>
+                                    <field name="qty"/>
+                                    <field name="uom_id"/>
+                                    <field name="kitchen_id" options="{'no_create': True}"/>
+                                    <field name="need_date"/>
+                                    <field name="order_by" optional="show"/>
+                                    <field name="vendor_id" context="{'res_partner_search_mode': 'supplier'}" options="{'no_create': True}"/>
+                                    <field name="price"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="last_price_note" optional="show"/>
+                                    <field name="order_names" optional="show"/>
+                                    <field name="purchase_id" optional="show"/>
+                                    <field name="purchase_state" optional="hide"/>
+                                    <field name="purchase_line_id" column_invisible="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes"><field name="note"/></page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ecs_purchase_request_list" model="ir.ui.view">
+        <field name="name">ecs.purchase.request.list</field>
+        <field name="model">ecs.purchase.request</field>
+        <field name="arch" type="xml">
+            <list decoration-info="state == 'submitted'" decoration-warning="state == 'approved'" decoration-muted="state in ('done', 'cancel')">
+                <field name="name"/>
+                <field name="need_date"/>
+                <field name="order_names"/>
+                <field name="requested_by"/>
+                <field name="no_vendor" string="No Vendor" optional="show"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-info="state == 'submitted'" decoration-warning="state == 'approved'"
+                       decoration-success="state in ('rfq', 'done')"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecs_purchase_request_search" model="ir.ui.view">
+        <field name="name">ecs.purchase.request.search</field>
+        <field name="model">ecs.purchase.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="order_names"/>
+                <field name="line_ids" string="Item" filter_domain="[('line_ids.product_id', 'ilike', self)]"/>
+                <filter name="open" string="Open" domain="[('state', 'in', ('draft', 'submitted', 'approved'))]"/>
+                <filter name="to_approve" string="To Approve" domain="[('state', '=', 'submitted')]"/>
+                <filter name="approved" string="Approved, no RFQ" domain="[('state', '=', 'approved')]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_requester" string="Requested By" context="{'group_by': 'requested_by'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ecs_purchase_request" model="ir.actions.act_window">
+        <field name="name">Purchase Requests</field>
+        <field name="res_model">ecs.purchase.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_ecs_purchase_request_search"/>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No open purchase requests</p>
+            <p>Raise them from the Procurement Forecast: tick what to buy and create the request. Vendors are chosen when
+                the RFQs are made.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_ecs_purchase_request" name="Purchase Requests" parent="menu_ecs_procurement"
+              action="action_ecs_purchase_request" sequence="7"/>
+</odoo>

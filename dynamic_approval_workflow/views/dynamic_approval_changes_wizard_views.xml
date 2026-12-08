@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="dynamic_approval_changes_wizard_form"
+            model="ir.ui.view">
+        <field name="name">dynamic.approval.changes.wizard.form</field>
+        <field name="model">dynamic.approval.changes.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="request_id" readonly="1"/>
+                    <field name="remark"
+                           required="1"
+                           placeholder="Describe what needs to be corrected before resubmitting…"/>
+                </group>
+                <footer>
+                    <button name="action_confirm"
+                            string="Request Changes"
+                            type="object"
+                            class="btn-warning"/>
+                    <button string="Cancel"
+                            class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

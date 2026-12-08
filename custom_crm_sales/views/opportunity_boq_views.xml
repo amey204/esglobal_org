@@ -1,0 +1,401 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="esg_boq_line_form" model="ir.ui.view">
+        <field name="name">esg.boq.line.form</field>
+        <field name="model">esg.boq.line</field>
+        <field name="arch" type="xml">
+            <form string="BOQ Service – Cost &amp; Margin" class="esg_boq_detail_form">
+                <header>
+                    <button name="action_load_bom_from_product" type="object" string="Reset to Product BOQ" icon="fa-refresh"/>
+                    <button name="action_save_as_product_rate" type="object" string="Save as Product Rate" groups="sales_team.group_sale_manager"/>
+                    <button name="action_clear_components" type="object" string="Clear and Build Ad Hoc" class="btn-secondary"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Below Minimum Margin" bg_color="text-bg-danger" invisible="not below_margin_min"/>
+                    <div class="oe_title">
+                        <label for="product_id" string="Service"/>
+                        <h1><field name="product_id" options="{'no_create': True}" placeholder="Choose a service product"/></h1>
+                    </div>
+                    <div class="alert alert-info" role="status">
+                        Cost and price the service here. The BOQ components are internal costing; the main service remains the customer-facing quotation item.
+                    </div>
+                    <group col="4">
+                        <field name="lead_id" readonly="1"/>
+                        <field name="description" placeholder="Quotation/service description"/>
+                        <field name="quantity" string="Billable Quantity"/>
+                        <field name="product_uom_id" string="Service Unit" options="{'no_create': True}"/>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="esg_charge_rule"/>
+                        <field name="esg_minimum_quantity" invisible="esg_charge_rule != 'minimum_charge'"/>
+                        <field name="esg_minimum_charge" invisible="esg_charge_rule != 'minimum_charge'"/>
+                    </group>
+                    <group string="Service Rate and Margin" col="4" class="mt-2">
+                        <field name="esg_product_kind" invisible="1"/>
+                        <!-- Derived for a bundle: typing over a number the
+                             components will overwrite is how the two drifted
+                             apart in the first place. -->
+                        <field name="unit_cost" string="Cost / Service Unit"
+                               readonly="esg_product_kind == 'bundle'"/>
+                        <field name="unit_price" string="Client Rate / Service Unit"
+                               readonly="esg_product_kind == 'bundle'"/>
+                        <field name="markup_percent" string="Markup %" invisible="1"/>
+                        <field name="margin_percent" string="Margin % (target)"
+                               readonly="esg_product_kind == 'bundle'"
+                               help="Enter target margin; client rate recalculates from cost. The displayed result is the achieved margin after minimum-charge rules. A bundle carries its margin on each component instead - use Apply markup to all BOQ lines."/>
+                        <field name="margin_min_percent" string="Policy Minimum %" readonly="1" invisible="not margin_min_percent"/>
+                        <field name="margin_max_percent" string="Policy Maximum %" readonly="1" invisible="not margin_max_percent"/>
+                        <field name="margin_policy_state" string="Policy" widget="badge" readonly="1"
+                               decoration-success="margin_policy_state == 'within'" decoration-danger="margin_policy_state in ('below', 'above')"/>
+                        <field name="below_margin_min" invisible="1"/>
+                        <field name="esg_rate_applied_to_requirement" invisible="1"/>
+                        <field name="esg_manual_requirement_rate" invisible="1"/>
+                        <field name="esg_rate_applied_to_requirement" string="Calculator rate is in use" readonly="1" widget="boolean_toggle"/>
+                        <field name="esg_manual_requirement_rate" string="Product List Rate Reference" readonly="1"/>
+                        <div colspan="4" class="d-flex flex-wrap gap-2 mt-2">
+                            <!-- The artifact's rate panel carries both of these and the
+                                 model has had the methods all along; neither was ever
+                                 put on screen. Without the first, a markup has to be
+                                 retyped on every component; without the second, the
+                                 calculated rate never reaches the line being quoted and
+                                 the quotation goes out at the product list price. -->
+                            <button name="action_apply_markup_to_components" type="object"
+                                    string="Apply markup to all BOQ lines" class="btn-link"
+                                    invisible="esg_product_kind != 'bundle'"
+                                    title="Set every component to this markup and re-price the service"/>
+                            <button name="action_apply_rate_to_requirement" type="object"
+                                    string="Apply this rate to the requirement line" class="btn-primary"
+                                    invisible="esg_rate_applied_to_requirement"
+                                    title="Quote the service at the rate calculated here instead of the product list price"/>
+                            <button name="action_use_manual_requirement_rate" type="object"
+                                    string="Revert to the product list rate" class="btn-link"
+                                    invisible="not esg_rate_applied_to_requirement"/>
+                        </div>
+                    </group>
+                    <!-- A standalone item has no components, so the line itself is
+                         the only place its source can live. A bundle states its
+                         source per component instead, and so hides this. -->
+                    <group string="Cost Source" col="4" invisible="esg_product_kind == 'bundle'">
+                        <field name="esg_source_type" string="Source"/>
+                        <field name="esg_vendor_id" invisible="esg_source_type != 'vendor'" options="{'no_create': True}"/>
+                        <field name="esg_cost_basis" invisible="esg_source_type != 'vendor'"/>
+                        <field name="esg_valid_until" string="Rate Valid Until" invisible="esg_source_type != 'vendor'"/>
+                        <field name="esg_rate_expired" readonly="1" widget="boolean_toggle" invisible="esg_source_type != 'vendor'"/>
+                        <!-- Choosing a vendor without being able to compare them is
+                             the decision without the evidence. Both methods have
+                             existed on this model; neither had a button once the
+                             line-level source group was rebuilt. -->
+                        <div colspan="4" class="d-flex flex-wrap gap-2" invisible="esg_source_type != 'vendor'">
+                            <button name="action_esg_pick_vendor_price" type="object"
+                                    string="Compare vendors" class="btn-secondary"
+                                    title="Compare the vendors who can supply this item, by total for this line"/>
+                            <button name="action_esg_request_vendor_quote" type="object"
+                                    string="Request quotes" class="btn-link"
+                                    title="No usable price on file: ask the vendors for one"/>
+                        </div>
+                        <div colspan="4" class="text-muted">
+                            Own resource for internal delivery. Third party records the supplier, the price basis and when the rate expires.
+                        </div>
+                    </group>
+                    <group string="Service Pricing Totals" col="4">
+                        <field name="cost_total" string="Cost for Quantity" readonly="1"/>
+                        <field name="price_total" string="Client Revenue for Quantity" readonly="1"/>
+                        <field name="esg_margin" string="Gross Margin" readonly="1"/>
+                        <field name="unit_cost" string="Cost / Unit (incl. overhead)" readonly="1"/>
+                        <field name="unit_price" string="Rate / Unit" readonly="1"/>
+                        <field name="component_cost_total" string="Components / Unit (before overhead)" readonly="1"/>
+                        <field name="component_price_total" string="Components Sell / Unit" readonly="1" invisible="not component_price_total"/>
+                        <field name="esg_charged_quantity" readonly="1" invisible="not esg_minimum_qty_applied"/>
+                        <field name="esg_minimum_qty_applied" readonly="1" widget="boolean_toggle" invisible="esg_charge_rule != 'minimum_charge'"/>
+                        <field name="esg_minimum_applied" readonly="1" widget="boolean_toggle" invisible="esg_charge_rule != 'minimum_charge'"/>
+                    </group>
+                    <separator string="BOQ Service Items — Internal Cost Build-up" invisible="esg_product_kind != 'bundle'"/>
+                    <div class="text-muted mb-2" invisible="esg_product_kind != 'bundle'">
+                        Each row is one cost item per service unit. Cost totals roll up into Cost / Service Unit. These components do not print as quotation lines.
+                    </div>
+                    <field name="component_line_ids" nolabel="1" invisible="esg_product_kind != 'bundle'">
+                        <list editable="bottom" default_order="sequence, id" decoration-danger="is_expired">
+                            <field name="sequence" widget="handle"/>
+                            <!-- Row actions lead, as on the service lines above. In
+                                 the last column Odoo clips the label to whatever
+                                 width is left, which is how Compare and Open BOQ
+                                 both went missing. -->
+                            <button name="action_esg_refresh_rate" type="object" string="Current rate" class="btn-link"
+                                    title="Read the cost again from the vendor price or the cost master, and restore the product's markup"/>
+                            <button name="action_request_vendor_quote" type="object" string="RFQ" class="btn-link"
+                                    invisible="source_type != 'vendor'"
+                                    title="Request or split a vendor quote for this BOQ component"/>
+                            <!-- A bundle is priced from its own BOQ, so nesting one
+                                 inside another has no defined cost. Components are
+                                 standalone items only. -->
+                            <!-- Event catering: the menu's dish / combo products (product master) and
+                                 service costs (staff, disposables, transport) only. -->
+                            <field name="component_id" string="Service Item (BOQ)" options="{'no_create': True}"
+                                   domain="[('product_tmpl_id.esg_product_kind', '=', 'single')] + (['|', ('categ_id.complete_name', '=ilike', 'Dishes%'), ('type', '=', 'service')] if parent.esg_cat_mode == 'event' else [])"/>
+                            <field name="description" optional="hide"/>
+                            <field name="source_type" string="Source"/>
+                            <field name="vendor_id" string="Vendor" optional="show" invisible="source_type != 'vendor'" options="{'no_create': True}"/>
+                            <!-- Only means anything on a bought-in line, and the
+                                 width it takes is what pushed Price off screen. -->
+                            <field name="cost_basis" string="Source / Basis" optional="hide"/>
+                            <field name="product_uom_id" string="Line UoM" options="{'no_create': True}"/>
+                            <field name="quantity" string="Qty / Service Unit"/>
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="unit_cost" string="Unit Cost"/>
+                            <field name="cost_subtotal" string="Cost / Service Unit" sum="BOQ Cost"/>
+                            <field name="esg_margin_percent" string="Margin %"/>
+                            <field name="markup_percent" string="Markup %" optional="hide"/>
+                            <field name="unit_price" string="Price / UoM"/>
+                            <field name="price_subtotal" string="Price / Service Unit" sum="BOQ Price" optional="show"/>
+                            <field name="valid_until" string="Valid Until" optional="show"
+                                   invisible="source_type != 'vendor'"/>
+                            <field name="is_expired" column_invisible="True"/>
+                            <field name="rfq_requested" optional="hide" widget="boolean_toggle" string="RFQ Requested" readonly="1"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="crm_lead_opportunity_boq_form" model="ir.ui.view">
+        <field name="name">crm.lead.opportunity.boq.form</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">160</field>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="before">
+                    <!-- The answer first: the number that leaves the
+                     building, and whether it may. Three cards of equal
+                     weight made the reader assemble the client rate out of
+                     nine rows; it is now stated, and the cards explain it.
+                -->
+                <div class="d-flex flex-wrap align-items-center gap-4 p-3 mb-3 border rounded esg_boq_rate_headline"
+                     invisible="type != 'opportunity'">
+                    <div>
+                        <div class="text-muted text-uppercase small fw-bold">Client rate</div>
+                        <div class="fs-2 fw-bold">
+                            <field name="esg_boq_client_rate" nolabel="1" readonly="1"/>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-muted text-uppercase small fw-bold">Margin on it</div>
+                        <div class="fs-2 fw-bold">
+                            <field name="esg_boq_margin_on_client_rate" nolabel="1" readonly="1"/>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <field name="esg_margin_policy_verdict" nolabel="1" widget="badge" readonly="1"
+                               decoration-danger="esg_margin_policy_breached"
+                               decoration-success="not esg_margin_policy_breached"/>
+                        <field name="esg_approval_requirement" nolabel="1" widget="badge" readonly="1"
+                               decoration-warning="esg_margin_policy_breached"
+                               decoration-info="not esg_margin_policy_breached"/>
+                    </div>
+                    <div class="ms-auto text-muted small">
+                        <field name="esg_rate_draft_label" nolabel="1" readonly="1"/>
+                        <div><field name="esg_client_sees" nolabel="1" readonly="1"/></div>
+                    </div>
+                </div>
+            </xpath>
+            <xpath expr="//page[@name='esg_service_scope']" position="after">
+                <page name="esg_opportunity_boq" invisible="1"><div class="d-none"/></page>
+            </xpath>
+            <xpath expr="//page[@name='esg_manpower']" position="inside">
+                <separator string="Costing and Margin"/>
+                <div class="text-muted mb-2">Cost and margin sit on the service lines above. Open a line's BOQ to change its components, markup or target rate. Nothing here prints on the quotation.</div>
+                <div name="esg_opportunity_boq_block" class="esg_opportunity_boq_page">
+                    <group invisible="1">
+                        <field name="esg_boq_currency_id"/>
+                        <field name="esg_boq_available_product_ids"/>
+                    </group>
+                    <!-- The flow's rate panel, stated for the deal: what the
+                         cost is made of, how the rate was arrived at, and
+                         whether it may leave the building. Six loose totals
+                         said none of that, and every figure they carried
+                         reappears inside these three. -->
+                    <group invisible="1">
+                        <field name="esg_margin_policy_breached"/>
+                        <field name="esg_rate_fixed"/>
+                        <field name="esg_rate_approval_state"/>
+                    </group>
+                    <!-- The price is built in order: lines, then an optional
+                         percentage over all of them, then one last step that is
+                         a markup OR a target rate, never both. Three cards of
+                         equal weight said none of that, which is why build-up,
+                         markup and target rate read as three of the same thing.
+                         Each rung states its scope, whether it is optional, what
+                         it adds and what the running total becomes. -->
+                    <div class="row g-3 esg_boq_rate_panels">
+                        <div class="col-lg-7">
+                            <div class="esg_boq_rate_panel">
+                                <div class="esg_boq_rate_panel_title">How the price is built</div>
+
+                                <div class="d-flex gap-3 py-2 border-bottom">
+                                    <span class="badge rounded-pill text-bg-secondary" style="flex:none;align-self:flex-start">1</span>
+                                    <div class="flex-grow-1" style="min-width:0">
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                            <strong>Each line's own margin</strong>
+                                            <span class="badge text-bg-success">Per line</span>
+                                        </div>
+                                        <div class="text-muted small mt-1">
+                                            A line is quantity &#215; product price, then its own margin on top. Set them on the scope items above, so each can differ.
+                                        </div>
+                                    </div>
+                                    <div class="text-end" style="white-space:nowrap">
+                                        <div class="text-muted small">Lines add up to</div>
+                                        <div class="fw-bold fs-5"><field name="esg_boq_total_price" nolabel="1" readonly="1"/></div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex gap-3 py-2 border-bottom">
+                                    <span class="badge rounded-pill text-bg-secondary" style="flex:none;align-self:flex-start">2</span>
+                                    <div class="flex-grow-1" style="min-width:0">
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                            <strong>Overhead &amp; admin uplift</strong>
+                                            <span class="badge text-bg-primary">Whole deal</span>
+                                            <span class="badge text-bg-light border">Optional</span>
+                                        </div>
+                                        <div class="text-muted small mt-1">
+                                            A percentage of what the lines sell for, covering the overhead and admin this deal carries. Worked out on the lines' total above, not on what the work costs us. On the quotation each line takes its share of this and of the last step, so the lines add up to the client rate.
+                                        </div>
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                            <span class="text-muted small">Add</span>
+                                            <span class="d-inline-flex align-items-center gap-1" style="white-space:nowrap">
+                                                <field name="esg_overhead_percent" readonly="esg_rate_fixed" nolabel="1" class="oe_inline"/>
+                                                <span class="text-muted small">%</span>
+                                            </span>
+                                            <span class="text-muted small">of the lines =</span>
+                                            <field name="esg_buildup_amount" nolabel="1" readonly="1" class="oe_inline"/>
+                                        </div>
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                            <span class="text-muted small">Uplift and markup go on</span>
+                                            <field name="esg_uplift_allocation" readonly="esg_rate_fixed" nolabel="1" widget="radio"
+                                                   options="{'horizontal': true}" class="oe_inline"/>
+                                        </div>
+                                    </div>
+                                    <div class="text-end" style="white-space:nowrap">
+                                        <div class="text-muted small">After uplift</div>
+                                        <div class="fw-bold fs-5"><field name="esg_price_after_buildup" nolabel="1" readonly="1"/></div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex gap-3 py-2">
+                                    <span class="badge rounded-pill text-bg-secondary" style="flex:none;align-self:flex-start">3</span>
+                                    <div class="flex-grow-1" style="min-width:0">
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                            <strong>Last step</strong>
+                                            <span class="badge text-bg-primary">Whole deal</span>
+                                            <span class="badge text-bg-light border">Optional</span>
+                                        </div>
+                                        <div class="text-muted small mt-1">
+                                            Either add a percentage to the running total above, or name the rate you want to land on and let the markup follow from it. Two ways to do the same thing, so only one applies.
+                                        </div>
+                                        <field name="esg_pricing_method" readonly="esg_rate_fixed" widget="radio" nolabel="1" class="mt-2"/>
+                                        <div class="d-flex flex-wrap align-items-center gap-2" invisible="esg_pricing_method != 'markup'">
+                                            <span class="text-muted small">Markup</span>
+                                            <span class="d-inline-flex align-items-center gap-1" style="white-space:nowrap">
+                                                <field name="esg_markup_percent" readonly="esg_rate_fixed" nolabel="1" class="oe_inline"/>
+                                                <span class="text-muted small">%</span>
+                                            </span>
+                                        </div>
+                                        <div class="d-flex flex-wrap align-items-center gap-2" invisible="esg_pricing_method != 'target'">
+                                            <span class="text-muted small">Target client rate</span>
+                                            <field name="esg_target_client_rate" readonly="esg_rate_fixed" nolabel="1" class="oe_inline"
+                                                   help="The tender ceiling. The margin follows from it."/>
+                                        </div>
+                                        <div class="mt-1">
+                                            <button name="action_esg_apply_target_rate_to_lines" type="object" class="btn-link p-0"
+                                                    string="Scale the lines to the target"
+                                                    invisible="esg_pricing_method != 'target' or esg_rate_fixed"
+                                                    title="Scale every line proportionally so the deal lands on the target rate"/>
+                                        </div>
+                                    </div>
+                                    <div class="text-end" style="white-space:nowrap">
+                                        <div class="text-muted small">= Client rate</div>
+                                        <div class="fw-bold fs-4"><field name="esg_boq_client_rate" nolabel="1" readonly="1"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-5">
+                            <div class="esg_boq_rate_panel mb-3">
+                                <div class="esg_boq_rate_panel_title">What it costs us</div>
+                                <group col="2" class="esg_boq_rate_grid">
+                                    <field name="esg_boq_own_cost_total" string="Own resource" readonly="1"/>
+                                    <div colspan="2" class="text-muted small mb-1">
+                                        <field name="esg_boq_own_cost_label" nolabel="1" readonly="1"/>
+                                    </div>
+                                    <field name="esg_boq_vendor_cost_total" string="Third party" readonly="1"/>
+                                    <div colspan="2" class="text-muted small mb-1">
+                                        <field name="esg_boq_vendor_cost_label" nolabel="1" readonly="1"/>
+                                    </div>
+                                    <field name="esg_boq_total_cost" string="Total cost" readonly="1" class="fw-bold"/>
+                                </group>
+                                <div class="text-muted small mt-1" role="note">
+                                    This is what the margin above is measured against.
+                                </div>
+                            </div>
+                            <div class="esg_boq_rate_panel">
+                                <div class="esg_boq_rate_panel_title">Policy &amp; approval</div>
+                                <group col="2" class="esg_boq_rate_grid">
+                                    <field name="esg_margin_policy_band" string="Policy for this service" readonly="1"/>
+                                    <field name="esg_policy_target_percent" string="Target margin %"
+                                           readonly="1" invisible="not esg_policy_target_percent"/>
+                                    <field name="esg_approval_requirement" string="Approval needed" readonly="1"/>
+                                    <field name="esg_rate_validity_label" string="Vendor rates" readonly="1"/>
+                                    <field name="esg_rate_approval_reason" string="Approved because" readonly="1"
+                                           invisible="esg_rate_approval_state != 'approved'"/>
+                                </group>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="esg_boq_client_presentation">
+                        <div class="esg_boq_client_presentation_title">Client presentation <span>What prints on the quotation — BOQ items never print</span></div>
+                        <group col="4" invisible="esg_cat_mode == 'event'">
+                            <field name="esg_present_service_lines_as_bundle" string="Present service lines as one bundle" widget="boolean_toggle"
+                                   readonly="esg_rate_fixed"/>
+                            <field name="esg_bundle_product_id" string="Customer-facing bundle product" options="{'no_create': True}"
+                                   invisible="not esg_present_service_lines_as_bundle" required="esg_present_service_lines_as_bundle and esg_cat_mode != 'event'"
+                                   readonly="esg_rate_fixed"/>
+                            <field name="esg_bundle_description" string="Quotation description"
+                                   invisible="not esg_present_service_lines_as_bundle" readonly="esg_rate_fixed"/>
+                        </group>
+                        <div class="text-muted" role="note" invisible="esg_cat_mode == 'event'">When enabled, requirement service lines are combined into one quotation line. Standalone services remain separate. Odoo validates tax compatibility before combining lines.</div>
+                        <group col="4" invisible="esg_cat_mode != 'event'">
+                            <field name="esg_evt_layout" string="Quotation layout" widget="radio" readonly="esg_rate_fixed"/>
+                            <field name="esg_evt_pricing" string="Pricing basis" widget="radio" readonly="esg_rate_fixed"/>
+                            <field name="esg_bundle_description" string="Package description" readonly="esg_rate_fixed"
+                                   invisible="esg_evt_layout != 'package'" placeholder="All-inclusive event catering package"/>
+                        </group>
+                        <div class="text-muted" role="note" invisible="esg_cat_mode != 'event'">Itemised shows food, staff, equipment and transport on their own lines. One package line shows a single all-inclusive line: per guest when priced per head, otherwise one lump sum. Standalone services stay on their own lines.</div>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
+                        <field name="esg_rate_draft_label" nolabel="1" readonly="1" class="esg_boq_rate_chip"/>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button name="action_esg_fix_rate" type="object" class="btn-primary"
+                                    string="Freeze rate &amp; request approval"
+                                    invisible="esg_rate_fixed or not esg_margin_policy_breached"
+                                    title="Freeze the costing and ask the commercial team to approve a rate outside the band"/>
+                            <button name="action_esg_fix_rate" type="object" class="btn-primary"
+                                    string="Freeze rate"
+                                    invisible="esg_rate_fixed or esg_margin_policy_breached"
+                                    title="Freeze the costing so a quotation can be built from it"/>
+                            <button name="action_esg_open_rate_approval" type="object" class="btn-primary"
+                                    string="Record the approval"
+                                    invisible="esg_rate_approval_state != 'pending'"/>
+                            <button name="action_esg_reopen_rate" type="object" class="btn-secondary"
+                                    string="Unfreeze for revision" invisible="not esg_rate_fixed"/>
+                        </div>
+                    </div>
+                    <div class="text-muted small mt-1">
+                        Expired vendor quotes must be refreshed before the rate is frozen. Components from any service can be used on any line.
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+
+
+
+

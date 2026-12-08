@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- One-time company profiles are stored in editable res.company fields. Customer-specific
+         identity, scope, quantities, menu rates and taxes remain on each quotation. -->
+    <function model="res.company" name="_esg_seed_manpower_commercial_offer"/>
+    <function model="res.company" name="_esg_seed_catering_commercial_offer"/>
+    <function model="res.company" name="_esg_seed_logistics_commercial_offer"/>
+    <function model="res.company" name="_esg_seed_shipping_commercial_offer"/>
+</odoo>

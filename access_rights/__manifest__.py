@@ -1,0 +1,15 @@
+{
+    'name': 'Access Rights Management',
+    'version': '19.0.1.0.0',
+    'category': 'Administration',
+    'author': 'Teckzilla Technologies',
+    'summary': 'Per-user model restrictions and hidden menus',
+    'description': 'Configure additional restrictions without granting access beyond native Odoo permissions.',
+    'depends': ['base', 'web'],
+    'data': ['security/ir.model.access.csv', 'views/access_rights_view.xml'],
+    'assets': {'web.assets_backend': ['access_rights/static/src/js/access_actions.js']},
+    'installable': True,
+    'application': True,
+    'auto_install': False,
+    'license': 'AGPL-3',
+}

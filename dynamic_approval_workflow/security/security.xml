@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Approver group -->
+        <record id="group_approval_user" model="res.groups">
+            <field name="name">Dynamic Approval: Approver</field>
+            <field name="comment">
+                Can approve / reject requests assigned to them.
+            </field>
+        </record>
+
+        <!-- Manager group (implies Approver) -->
+        <record id="group_approval_manager" model="res.groups">
+            <field name="name">Dynamic Approval: Manager</field>
+            <field name="implied_ids"
+                   eval="[(4, ref('group_approval_user'))]"/>
+            <field name="comment">
+                Full access to configurations and all requests.
+            </field>
+        </record>
+    </data>
+</odoo>

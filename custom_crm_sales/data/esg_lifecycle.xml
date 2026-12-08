@@ -1,0 +1,23 @@
+<odoo>
+  <data noupdate="1">
+    <record id="ir_cron_esg_stale_leads" model="ir.cron">
+      <field name="name">CRM: remind on idle enquiries</field>
+      <field name="model_id" ref="crm.model_crm_lead"/>
+      <field name="state">code</field>
+      <field name="code">model._cron_esg_stale_leads()</field>
+      <field name="interval_number">1</field>
+      <field name="interval_type">days</field>
+      <field name="active" eval="True"/>
+    </record>
+
+    <record id="ir_cron_esg_contract_renewals" model="ir.cron">
+      <field name="name">Sales: raise renewal enquiries before contract expiry</field>
+      <field name="model_id" ref="sale.model_sale_order"/>
+      <field name="state">code</field>
+      <field name="code">model._cron_esg_contract_renewals()</field>
+      <field name="interval_number">1</field>
+      <field name="interval_type">days</field>
+      <field name="active" eval="True"/>
+    </record>
+  </data>
+</odoo>

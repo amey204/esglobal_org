@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_tx_duplicate_group_tree" model="ir.ui.view">
+        <field name="name">tx.duplicate.group.tree</field>
+        <field name="model">tx.duplicate.group</field>
+        <field name="arch" type="xml">
+            <list string="Duplicate Groups" create="false" edit="false"
+                  decoration-warning="partner_count > 2">
+                <field name="criterion"/>
+                <field name="matched_on"/>
+                <field name="partner_count" string="Contacts"/>
+                <field name="partner_ids" widget="many2many_tags"/>
+                <field name="kept_id" string="Oldest"/>
+                <button name="action_open_contacts" type="object"
+                        icon="fa-users" title="Open these contacts"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_tx_duplicate_scan_form" model="ir.ui.view">
+        <field name="name">tx.duplicate.scan.form</field>
+        <field name="model">tx.duplicate.scan</field>
+        <field name="arch" type="xml">
+            <form string="Duplicate Contacts">
+                <header>
+                    <button name="action_scan" type="object" string="Scan Again"
+                            class="oe_highlight"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>Duplicate Contacts</h1>
+                        <div class="text-muted">
+                            Contacts that share an identifier once case,
+                            spacing and formatting are ignored.
+                        </div>
+                    </div>
+                    <group>
+                        <group string="Match On">
+                            <field name="match_email"/>
+                            <field name="match_phone"/>
+                            <field name="match_vat"/>
+                            <field name="match_name"/>
+                        </group>
+                        <group string="Scope">
+                            <field name="companies_only"/>
+                            <field name="include_children"/>
+                            <field name="include_archived"/>
+                            <field name="scanned_on" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Result">
+                            <field name="group_count" string="Groups Found"/>
+                            <field name="duplicate_count"
+                                   string="Contacts That Could Be Merged Away"/>
+                        </group>
+                    </group>
+                    <field name="group_ids" readonly="1"/>
+                    <div class="text-muted">
+                        <p>Open a group to see its contacts, then use Odoo's own
+                           <b>Merge</b> action from the contacts list: it knows
+                           how to move orders, invoices and messages onto the
+                           record you keep. Nothing here merges or edits a
+                           contact.</p>
+                        <p>Matching on name is off by default because two
+                           different people really are called John Smith. It is
+                           most useful for reviewing companies, where legal-form
+                           words like Ltd and GmbH are ignored.</p>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_tx_duplicate_scan" model="ir.actions.server">
+        <field name="name">Duplicate Contacts</field>
+        <field name="model_id" ref="model_tx_duplicate_scan"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open()</field>
+    </record>
+
+    <menuitem id="menu_tx_duplicate_scan" name="Duplicate Contacts"
+              parent="contacts.menu_contacts"
+              action="action_tx_duplicate_scan" sequence="95"
+              groups="base.group_user"/>
+
+</odoo>

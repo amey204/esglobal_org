@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+  <record id="wastage_reason_trim" model="ecs.wastage.reason"><field name="name">Trimming / peeling beyond usual yield</field><field name="stage">preparation</field><field name="sequence">10</field></record>
+  <record id="wastage_reason_quality" model="ecs.wastage.reason"><field name="name">Ingredient not fit for use</field><field name="stage">preparation</field><field name="sequence">20</field></record>
+  <record id="wastage_reason_burnt" model="ecs.wastage.reason"><field name="name">Burnt / overcooked</field><field name="stage">cooking</field><field name="sequence">30</field></record>
+  <record id="wastage_reason_spill" model="ecs.wastage.reason"><field name="name">Spillage / dropped</field><field name="stage">cooking</field><field name="sequence">40</field></record>
+  <record id="wastage_reason_temp" model="ecs.wastage.reason"><field name="name">Temperature / holding time exceeded</field><field name="stage">holding</field><field name="sequence">50</field></record>
+  <record id="wastage_reason_leftover" model="ecs.wastage.reason"><field name="name">Leftover not served</field><field name="stage">serving</field><field name="sequence">60</field></record>
+</odoo>

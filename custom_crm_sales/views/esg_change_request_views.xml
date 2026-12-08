@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="esg_change_request_list" model="ir.ui.view">
+    <field name="name">sale.order.change.request.list</field>
+    <field name="model">sale.order</field>
+    <field name="priority">90</field>
+    <field name="arch" type="xml">
+      <list string="Change Requests" create="0" default_order="esg_revision_created_on desc, id desc"
+            decoration-warning="esg_change_status == 'open'" decoration-muted="esg_change_status == 'closed'">
+        <field name="esg_revision_created_on" string="Requested On"/>
+        <field name="esg_revision_source" string="Raised Via"/>
+        <field name="esg_revision_customer_id" string="Requested By" optional="show"/>
+        <field name="esg_revision_reason" string="Client Asked For"/>
+        <field name="name" string="Revision"/>
+        <field name="currency_id" column_invisible="1"/>
+        <field name="amount_untaxed" string="Revised Value" sum="0"/>
+        <field name="esg_change_status" widget="badge"
+               decoration-warning="esg_change_status == 'open'"
+               decoration-success="esg_change_status == 'answered'"/>
+      </list>
+    </field>
+  </record>
+
+  <record id="crm_lead_change_request_button" model="ir.ui.view">
+    <field name="name">crm.lead.change.request.button</field>
+    <field name="model">crm.lead</field>
+    <field name="inherit_id" ref="sale_crm.crm_case_form_view_oppor"/>
+    <field name="priority">240</field>
+    <field name="arch" type="xml">
+      <xpath expr="//button[@name='action_view_sale_quotation']" position="before">
+        <button name="action_esg_view_change_requests" type="object" class="oe_stat_button"
+                icon="fa-exchange" invisible="not esg_change_request_count"
+                title="What the client asked to change, newest first">
+          <div class="o_field_widget o_stat_info">
+            <span class="o_stat_value"><field name="esg_change_request_open"/> open / <field name="esg_change_request_count"/></span>
+            <span class="o_stat_text">Change Requests</span>
+          </div>
+        </button>
+      </xpath>
+    </field>
+  </record>
+
+  <record id="sale_order_on_hold_banner" model="ir.ui.view">
+    <field name="name">sale.order.on.hold.banner</field>
+    <field name="model">sale.order</field>
+    <field name="inherit_id" ref="sale.view_order_form"/>
+    <field name="priority">240</field>
+    <field name="arch" type="xml">
+      <xpath expr="//sheet" position="before">
+        <div class="alert alert-warning mb-0 d-flex flex-wrap align-items-center gap-2" role="alert"
+             invisible="not esg_revision_superseded">
+          <strong>On hold: the client asked for changes</strong>
+          <span invisible="not esg_hold_since">on <field name="esg_hold_since" widget="date" readonly="1" class="d-inline"/></span>
+          <span>— <field name="esg_hold_reason" readonly="1" class="d-inline"/></span>
+          <button name="action_esg_open_successor" type="object" class="btn btn-link p-0"
+                  invisible="not esg_superseded_by_id" icon="fa-arrow-right">
+            <span>Work continues on <field name="esg_superseded_by_id" readonly="1" class="d-inline"/></span>
+          </button>
+        </div>
+      </xpath>
+      <xpath expr="//sheet" position="inside">
+        <widget name="web_ribbon" title="On hold" bg_color="text-bg-warning" invisible="not esg_revision_superseded"/>
+      </xpath>
+    </field>
+  </record>
+</odoo>

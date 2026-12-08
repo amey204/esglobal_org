@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecs_week_plan_day_list" model="ir.ui.view">
+        <field name="name">ecs.week.plan.day.list</field>
+        <field name="model">ecs.week.plan.day</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" decoration-bf="is_tomorrow" decoration-info="is_tomorrow">
+                <field name="is_tomorrow" column_invisible="1"/>
+                <field name="weekday" string="Day"/>
+                <field name="meals"/>
+                <field name="numbers_state" widget="badge" decoration-success="numbers_state == 'confirmed'"
+                       decoration-warning="numbers_state == 'forecast'"/>
+                <button name="action_numbers" type="object" string="Numbers" icon="fa-users" class="btn-link"/>
+                <button name="action_confirm_numbers" type="object" string="Confirm" icon="fa-check" class="btn-link"
+                        invisible="numbers_state != 'forecast'"/>
+                <field name="production_state" string="Kitchen"/>
+                <button name="action_kitchen_plan" type="object" string="Kitchen plan" icon="fa-fire" class="btn-link"/>
+                <field name="fleet_state" string="Fleet"/>
+                <button name="action_fleet" type="object" string="Fleet" icon="fa-truck" class="btn-link"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecs_week_plan_form_workspace" model="ir.ui.view">
+        <field name="name">ecs.week.plan.form.workspace</field>
+        <field name="model">ecs.week.plan</field>
+        <field name="inherit_id" ref="view_ecs_week_plan_form_recurring"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_mark_prepared" type="object" string="Mark Week Prepared" class="btn-primary"
+                        invisible="prep_state == 'prepared'"/>
+                <button name="action_reopen_preparation" type="object" string="Reopen Preparation"
+                        invisible="prep_state != 'prepared'"/>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]" position="inside">
+                <div class="mt-2">
+                    <field name="prep_state" widget="badge" decoration-success="prep_state == 'prepared'"
+                           decoration-warning="prep_state == 'to_prepare'"/>
+                    <button name="action_open_contract_plan" type="object" string="Contract plan" icon="fa-sitemap"
+                            class="btn-link ms-2"/>
+                </div>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]" position="after">
+                <div class="o_ecs_ws_card mb-3">
+                    <div class="o_ecs_ws_h">Prepare this week</div>
+                    <field name="checklist_html" nolabel="1" readonly="1"/>
+                </div>
+            </xpath>
+            <xpath expr="//page[@name='heads']" position="before">
+                <page string="Days" name="days">
+                    <div class="text-muted small mb-2">One row per day. The day before: confirm the numbers, release
+                        the kitchen plan (MOs with the wastage allowance) and plan the fleet; to-dos are created
+                        automatically. Operators mark progress on the kitchen screen.</div>
+                    <field name="day_ids" nolabel="1" context="{'list_view_ref': 'esglobal_ecs_delivery.view_ecs_week_plan_day_list'}"/>
+                </page>
+                <page string="Procurement" name="procurement">
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        <field name="proc_to_buy" invisible="1"/>
+                        <button name="action_raise_purchase_request" type="object" string="Raise Purchase Request"
+                                icon="fa-shopping-cart" class="btn-primary" invisible="not proc_to_buy"/>
+                        <button name="action_open_procurement" type="object" string="Procurement Forecast"
+                                icon="fa-th" class="btn-secondary"/>
+                    </div>
+                    <field name="procurement_html" nolabel="1" readonly="1"/>
+                </page>
+                <page string="Equipment" name="equipment">
+                    <field name="equipment_html" nolabel="1" readonly="1"/>
+                </page>
+            </xpath>
+            <xpath expr="//page[@name='heads']" position="attributes">
+                <attribute name="string">Delivery Points &amp; Heads</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <function model="ecs.week.plan" name="_ecs_ensure_all_days"/>
+    <function model="ecs.order.planning" name="_ecs_fill_all_points"/>
+    <function model="ecs.order.planning" name="_ecs_auto_recipes_all"/>
+</odoo>

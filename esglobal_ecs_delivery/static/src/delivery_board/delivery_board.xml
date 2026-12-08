@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="esglobal_ecs_delivery.DeliveryBoard">
+        <div class="o_action o_ecs_board h-100 overflow-auto">
+            <t t-set="d" t-value="state.data"/>
+            <div class="o_ecs_wrap" t-if="d">
+                <div class="o_ecs_head">
+                    <div>
+                        <div class="o_ecs_crumb"><t t-esc="d.company"/> · Dispatch &amp; proof of delivery</div>
+                        <h1 class="o_ecs_title">Deliveries</h1>
+                    </div>
+                    <div class="o_ecs_tools">
+                        <label class="o_ecs_field">Meal
+                            <select class="form-select" t-on-change="onMeal">
+                                <option value="" t-att-selected="!state.meal">All meals</option>
+                                <t t-foreach="d.meals" t-as="m" t-key="m.code">
+                                    <option t-att-value="m.code" t-att-selected="state.meal == m.code" t-esc="m.name"/>
+                                </t>
+                            </select>
+                        </label>
+                        <div class="o_ecs_nav">
+                            <button class="btn btn-light" t-on-click="() => this.move('prev')" aria-label="Previous day"><i class="fa fa-chevron-left"/></button>
+                            <button class="btn btn-light" t-on-click="() => this.move('today')">Today</button>
+                            <button class="btn btn-light" t-on-click="() => this.move('next')" aria-label="Next day"><i class="fa fa-chevron-right"/></button>
+                            <span class="o_ecs_range" t-esc="d.label"/>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="o_ecs_kpis">
+                    <div class="o_ecs_kpi" role="button" tabindex="0" t-on-click="() => this.openKpi('notes')"><div class="o_ecs_kpi_l">Deliveries <i class="fa fa-angle-right"/></div>
+                        <div class="o_ecs_kpi_v"><t t-esc="d.kpis.signed"/> / <t t-esc="d.kpis.notes"/></div>
+                        <div class="o_ecs_kpi_n">signed · <t t-esc="d.kpis.road"/> on the road or at site</div></div>
+                    <div class="o_ecs_kpi" role="button" tabindex="0" t-on-click="() => this.openKpi('accepted')"><div class="o_ecs_kpi_l">Meals accepted <i class="fa fa-angle-right"/></div>
+                        <div class="o_ecs_kpi_v"><t t-esc="d.kpis.meals"/></div>
+                        <div class="o_ecs_kpi_n"><t t-esc="d.kpis.rejected"/> rejected at handover</div></div>
+                    <div class="o_ecs_kpi" role="button" tabindex="0" t-on-click="() => this.openKpi('alerts')"><div class="o_ecs_kpi_l">Temperature alerts <i class="fa fa-angle-right"/></div>
+                        <div t-att-class="'o_ecs_kpi_v' + (d.kpis.alerts ? ' o_ecs_bad' : '')"><t t-esc="d.kpis.alerts"/></div>
+                        <div class="o_ecs_kpi_n">Readings outside food-safety limits</div></div>
+                    <div class="o_ecs_kpi" role="button" tabindex="0" t-on-click="() => this.openKpi('awaiting')"><div class="o_ecs_kpi_l">Waiting for client <i class="fa fa-angle-right"/></div>
+                        <div t-att-class="'o_ecs_kpi_v' + (d.kpis.awaiting ? ' o_ecs_warn' : '')"><t t-esc="d.kpis.awaiting"/></div>
+                        <div class="o_ecs_kpi_n">Countersigned, e-sign link or disputed</div></div>
+                </div>
+
+                <div t-if="d.unplanned.length" class="o_ecs_card o_ecs_unplanned">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div><span class="o_ecs_card_t"><t t-esc="d.unplanned.length"/> confirmed meal order(s) have no delivery note yet</span>
+                            <div class="o_ecs_muted"><t t-foreach="d.unplanned" t-as="u" t-key="u.id"><t t-esc="u.meal"/> · <t t-esc="u.site"/> (<t t-esc="u.qty"/>)<t t-if="!u_last">, </t></t></div></div>
+                        <button class="btn btn-primary" t-on-click="createNotes">Create delivery notes</button>
+                    </div>
+                </div>
+
+                <div class="o_ecs_lanes">
+                    <t t-foreach="d.columns" t-as="col" t-key="col.key">
+                        <div class="o_ecs_lane">
+                            <div class="o_ecs_lane_h" role="button" tabindex="0" t-on-click="() => this.openLane(col)">
+                                <span><t t-esc="col.label"/> <i class="fa fa-angle-right"/></span>
+                                <span class="o_ecs_muted"><t t-esc="col.cards.length"/> · <t t-esc="col.meals"/> meals</span>
+                            </div>
+                            <t t-if="!col.cards.length"><div class="o_ecs_lane_empty">Nothing here</div></t>
+                            <t t-foreach="col.cards" t-as="c" t-key="c.id">
+                                <div t-att-class="'o_ecs_dcard' + (c.temp == 'fail' ? ' alert-temp' : '')">
+                                    <button class="o_ecs_dcard_body" t-on-click="() => this.open(c.id)">
+                                        <div class="o_ecs_dcard_top">
+                                            <span class="fw-bold"><t t-esc="c.meal"/><span t-if="c.window" class="o_ecs_muted"> · <t t-esc="c.window"/></span></span>
+                                            <span class="o_ecs_muted" t-esc="c.name"/>
+                                        </div>
+                                        <div class="o_ecs_dcard_client" t-esc="c.client"/>
+                                        <div class="o_ecs_muted" t-esc="c.site"/>
+                                        <div class="o_ecs_dcard_qty">
+                                            <span class="o_ecs_big" t-esc="col.key == 'signed' ? c.accepted : c.planned"/>
+                                            <span class="o_ecs_muted"><t t-esc="col.key == 'signed' ? 'accepted' : 'meals'"/></span>
+                                            <span t-if="c.rejected" class="o_ecs_pill chg">−<t t-esc="c.rejected"/> rejected</span>
+                                        </div>
+                                        <div class="o_ecs_muted" t-if="c.vehicle or c.driver">
+                                            <i class="fa fa-truck me-1"/><t t-esc="c.vehicle"/><t t-if="c.third_party"> (hired)</t><t t-if="c.driver"> · <t t-esc="c.driver"/></t>
+                                        </div>
+                                        <div class="o_ecs_muted" t-if="c.last_seen">
+                                            <i class="fa fa-map-marker me-1"/>GPS <t t-esc="c.last_seen"/>
+                                            <a t-att-href="c.map_url" target="_blank" class="ms-1" t-on-click.stop="">map</a>
+                                        </div>
+                                        <div class="o_ecs_dcard_tags">
+                                            <span t-if="c.temp == 'fail'" class="o_ecs_pill bad">Temperature alert</span>
+                                            <span t-elif="c.temp == 'ok'" class="o_ecs_pill done">Temps OK</span>
+                                            <span t-if="c.client_state == 'awaiting'" class="o_ecs_pill fc">Awaiting client</span>
+                                            <span t-if="c.client_state == 'disputed'" class="o_ecs_pill bad">Disputed</span>
+                                            <span t-if="c.client_state == 'confirmed'" class="o_ecs_pill done">Client signed</span>
+                                        </div>
+                                    </button>
+                                    <div class="o_ecs_dcard_actions" t-if="c.next_method or c.needs_sign">
+                                        <button t-if="c.next_method" class="btn btn-sm btn-primary" t-on-click="() => this.step(c)" t-esc="c.next_label"/>
+                                        <button t-if="c.needs_sign" class="btn btn-sm btn-secondary" t-on-click="() => this.open(c.id)">Get signature</button>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>
