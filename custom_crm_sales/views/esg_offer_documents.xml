@@ -245,6 +245,18 @@
                 </t>
             </t>
 
+            <div t-if="sale_order.esg_milestone_ids or sale_order.esg_retention_percent or sale_order.esg_performance_bond_percent" class="esg-keep">
+                <div class="esg-sec-bold">Payment Schedule: -</div>
+                <table class="esg-rates" t-if="sale_order.esg_milestone_ids">
+                    <thead><tr><th>Sl. No</th><th>Milestone</th><th>%</th><th>Amount (<span t-out="sale_order.currency_id.name"/>)</th></tr></thead>
+                    <tbody><tr t-foreach="sale_order.esg_milestone_ids" t-as="ms">
+                        <td t-out="'%02d' % (ms_index + 1)"/><td class="l" t-out="ms.name"/><td><span t-out="'%g' % ms.percent"/>%</td>
+                        <td><span t-field="ms.amount" t-options="{'widget': 'float', 'precision': 2}"/></td></tr></tbody>
+                </table>
+                <p t-if="sale_order.esg_retention_percent"><strong>Retention</strong> – <span t-out="'%g' % sale_order.esg_retention_percent"/>% of each payment is retained<t t-if="sale_order.esg_retention_release">; released: <span t-out="sale_order.esg_retention_release"/></t>.</p>
+                <p t-if="sale_order.esg_performance_bond_percent"><strong>Performance Bond</strong> – <span t-out="'%g' % sale_order.esg_performance_bond_percent"/>% of the contract value.</p>
+            </div>
+
             <t t-set="bank" t-value="co.esg_offer_bank_id"/>
             <div t-if="bank or co.esg_offer_bank_name" style="margin-top:10px">
                 <div>Bank Details: -</div>
@@ -331,7 +343,7 @@
             </table>
             <table class="esg-fr" style="margin-top:8px">
                 <tr><th colspan="2">Shipment Information</th></tr>
-                <t t-foreach="[('Freight Forwarder / Carrier Line', sale_order.esg_logistics_carrier_line), ('Service', sale_order.esg_logistics_service or sale_order.esg_service_type_id.display_name), ('Commodity', sale_order.esg_logistics_commodity), ('Transport', sale_order._esg_doc_label('esg_logistics_transport_mode')), ('Shipment', sale_order._esg_doc_label('esg_logistics_shipment_type')), ('Est. Volume', sale_order.esg_logistics_volume and ('%s %s' % (sale_order.esg_logistics_volume, sale_order._esg_doc_label('esg_logistics_volume_uom')))), ('Shipment Weight', sale_order.esg_logistics_gross_weight and ('%s %s' % (sale_order.esg_logistics_gross_weight, sale_order._esg_doc_label('esg_logistics_weight_uom')))), ('Chargeable Weight', sale_order.esg_logistics_chargeable_weight and ('%s %s' % (sale_order.esg_logistics_chargeable_weight, sale_order._esg_doc_label('esg_logistics_chargeable_weight_uom')))), ('No of Packets', sale_order.esg_logistics_package_count), ('Origin Address', sale_order.esg_logistics_origin_address), ('Destination Address', sale_order.esg_logistics_destination_address), ('Port of Exit', sale_order.esg_logistics_port_of_exit), ('Port of Entry', sale_order.esg_logistics_port_of_entry), ('Frequency / Transit Time (in days)', sale_order.esg_logistics_transit_time), ('Collection From', sale_order.esg_logistics_collection_from), ('Delivery to', sale_order.esg_logistics_delivery_to), ('Incoterms', sale_order._esg_doc_label('esg_logistics_incoterms')), ('Validity Date', sale_order.validity_date and sale_order.validity_date.strftime('%d %b %Y'))]" t-as="row">
+                <t t-foreach="[('Freight Forwarder / Carrier Line', sale_order.esg_logistics_carrier_line), ('Service', sale_order.esg_logistics_service or sale_order.esg_service_type_id.display_name), ('Commodity', sale_order.esg_logistics_commodity), ('Transport', sale_order._esg_doc_label('esg_logistics_transport_mode')), ('Shipment', sale_order._esg_doc_label('esg_logistics_shipment_type')), ('Est. Volume', sale_order.esg_logistics_volume and ('%s %s' % (sale_order.esg_logistics_volume, sale_order._esg_doc_label('esg_logistics_volume_uom')))), ('Shipment Weight', sale_order.esg_logistics_gross_weight and ('%s %s' % (sale_order.esg_logistics_gross_weight, sale_order._esg_doc_label('esg_logistics_weight_uom')))), ('Chargeable Weight', sale_order.esg_logistics_chargeable_weight and ('%s %s' % (sale_order.esg_logistics_chargeable_weight, sale_order._esg_doc_label('esg_logistics_chargeable_weight_uom')))), ('No of Packets', sale_order.esg_logistics_package_count), ('Origin Address', sale_order.esg_logistics_origin_address), ('Destination Address', sale_order.esg_logistics_destination_address), ('Port of Exit', sale_order.esg_logistics_port_of_exit), ('Port of Entry', sale_order.esg_logistics_port_of_entry), ('Frequency / Transit Time (in days)', sale_order.esg_logistics_transit_time), ('Collection From', sale_order.esg_logistics_collection_from), ('Delivery to', sale_order.esg_logistics_delivery_to), ('Incoterms', sale_order._esg_doc_label('esg_logistics_incoterms')), ('Free Days', sale_order.esg_free_days and ('%s days' % sale_order.esg_free_days)), ('Validity Date', sale_order.validity_date and sale_order.validity_date.strftime('%d %b %Y'))]" t-as="row">
                     <tr><td style="width:45%" t-out="row[0]"/><td style="white-space:pre-line" t-out="row[1] or ''"/></tr>
                 </t>
             </table>

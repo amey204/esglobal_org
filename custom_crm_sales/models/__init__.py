@@ -84,3 +84,4 @@ from . import esg_menu_rotation
 from . import esg_menu_slot
 from . import esg_offer_format
 from . import esg_offer_document
+from . import esg_industry
