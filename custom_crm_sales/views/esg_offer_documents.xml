@@ -6,7 +6,8 @@
         <style>
             .esg-doc { font-family: Arial, Helvetica, sans-serif; font-size: 12.5px; color: #222; line-height: 1.45; }
             .esg-doc p { margin: 0 0 8px 0; text-align: justify; }
-            .esg-doc .esg-doc-meta td { padding: 0 6px 0 0; border: 0; }
+            .esg-doc table.esg-doc-meta { width: auto; border: 0 !important; }
+            .esg-doc .esg-doc-meta td { padding: 0 6px 0 0; border: 0 !important; }
             .esg-doc .esg-doc-title { text-align: center; font-weight: bold; text-decoration: underline; font-size: 15px; margin: 10px 0; letter-spacing: .3px; }
             .esg-doc table.esg-grid { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
             .esg-doc table.esg-grid td { border: 1px dashed #555; padding: 4px 6px; vertical-align: top; font-weight: bold; }
@@ -17,7 +18,8 @@
             .esg-doc ul.esg-check { list-style: none; padding-left: 14px; margin: 0 0 6px 0; }
             .esg-doc ul.esg-check > li:before { content: "\2713\00a0\00a0"; }
             .esg-doc ul.esg-check ul { list-style: disc; padding-left: 52px; margin: 4px 0 8px 0; }
-            .esg-doc table.esg-kv td { border: 0; padding: 2px 10px 2px 0; vertical-align: top; }
+            .esg-doc table.esg-kv { width: auto; border: 0 !important; }
+            .esg-doc table.esg-kv td { border: 0 !important; padding: 2px 10px 2px 0; vertical-align: top; }
             .esg-doc table.esg-rates { width: 100%; border-collapse: collapse; margin: 6px 0; }
             .esg-doc table.esg-rates th, .esg-doc table.esg-rates td { border: 1px solid #999; padding: 5px 6px; text-align: center; vertical-align: middle; }
             .esg-doc table.esg-rates th { background: #ececec; font-weight: bold; }
@@ -26,6 +28,8 @@
             .esg-doc ol.esg-terms li { margin-bottom: 4px; text-align: justify; }
             .esg-doc table.esg-plain { width: 100%; border-collapse: collapse; margin: 6px 0; }
             .esg-doc table.esg-plain th, .esg-doc table.esg-plain td { border: 1px solid #999; padding: 4px 6px; }
+            .esg-doc table.esg-plain, .esg-doc table.esg-grid, .esg-doc .esg-accept table, .esg-doc .esg-keep { page-break-inside: avoid; }
+            .esg-doc tr, .esg-doc li { page-break-inside: avoid; }
             .esg-doc .esg-note { font-style: italic; font-weight: bold; margin-top: 10px; }
             .esg-doc .esg-accept { page-break-before: always; }
             .esg-doc .esg-accept table { width: 100%; border-collapse: collapse; }
@@ -44,12 +48,18 @@
     <!-- Letterhead header and footer; PDF uses them as repeating blocks. -->
     <template id="esg_doc_letter_header" name="Letterhead header">
         <t t-set="co" t-value="sale_order.company_id"/>
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
-            <img t-if="co.logo" t-att-src="image_data_uri(co.logo)" t-att-alt="co.name" style="max-height:62px; max-width:230px; object-fit:contain"/>
-            <div t-if="co.esg_offer_tagline" style="font-size:10px; color:#666; margin-top:6px">
-                <t t-foreach="co.esg_offer_tagline.split('•')" t-as="tag"><span t-if="tag.strip()">● <span t-out="tag.strip()"/>  </span></t>
-            </div>
-        </div>
+        <t t-set="esg_logo" t-value="sale_order._esg_doc_logo_uri()"/>
+        <table style="width:100%; border:0; border-collapse:collapse; font-family: Arial, Helvetica, sans-serif;">
+            <tr>
+                <td style="border:0; text-align:left; vertical-align:top; padding:0">
+                    <img t-if="esg_logo" t-att-src="esg_logo" t-att-alt="co.name" style="max-height:62px; max-width:230px"/>
+                    <strong t-else="" style="font-size:16px" t-out="co.name"/>
+                </td>
+                <td style="border:0; text-align:right; vertical-align:top; padding:6px 0 0 0; font-size:10px; color:#666">
+                    <t t-if="co.esg_offer_tagline" t-foreach="co.esg_offer_tagline.split('•')" t-as="tag"><span t-if="tag.strip()">● <span t-out="tag.strip()"/>  </span></t>
+                </td>
+            </tr>
+        </table>
     </template>
 
     <template id="esg_doc_letter_footer" name="Letterhead footer">
@@ -163,6 +173,7 @@
             </table>
 
             <!-- Rates -->
+            <div t-att-class="'esg-keep' if len(offer_lines) &lt;= 12 else ''">
             <div class="esg-sec-bold">Rates: -</div>
             <table class="esg-rates" t-if="fmt == 'manpower'">
                 <thead><tr><th>Sl. No</th><th>Category</th><th>No of Personnel</th><th>Rate / Person (<span t-out="sale_order.currency_id.name"/>)</th>
@@ -192,6 +203,7 @@
                 </tbody>
             </table>
             <p><strong><span t-out="'{:,.2f}'.format(sale_order.amount_untaxed)"/> (<span t-out="sale_order.esg_amount_in_words"/>) – Excluding VAT</strong></p>
+            </div>
 
             <!-- Terms -->
             <div class="esg-sec-bold">Terms &amp; Conditions: -</div>
@@ -258,12 +270,14 @@
                 <ul><li t-foreach="co.esg_offer_credentials.splitlines()" t-as="cred" t-if="cred.strip()" t-out="cred.strip()"/></ul>
             </t>
 
+            <div class="esg-keep">
             <div class="esg-sec-bold" style="text-decoration:none">Contact Information</div>
             <table class="esg-plain">
                 <tr><th/><th>Name</th><th>Contact No</th><th>Email ID</th></tr>
                 <tr><td>Invoice Dispatch</td><td t-out="sale_order.esg_invoice_contact_id.name or ''"/><td t-out="sale_order.esg_invoice_contact_id.phone or ''"/><td t-out="sale_order.esg_invoice_contact_id.email or ''"/></tr>
                 <tr><td>Payment Follow up</td><td t-out="sale_order.esg_payment_contact_id.name or ''"/><td t-out="sale_order.esg_payment_contact_id.phone or ''"/><td t-out="sale_order.esg_payment_contact_id.email or ''"/></tr>
             </table>
+            </div>
 
             <p t-if="co.esg_offer_closing" style="white-space:pre-line; margin-top:10px" t-field="co.esg_offer_closing"/>
             <p style="margin-top:10px">Best Regards,<br/><strong t-out="esg_sig[0]"/><br/><strong t-out="esg_sig[1]"/></p>

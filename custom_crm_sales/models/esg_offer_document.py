@@ -8,6 +8,7 @@ document is shown on the customer's quotation link and printed as the PDF, and
 the acceptance can be signed digitally through Odoo Sign.
 """
 import base64
+import io
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
@@ -126,7 +127,26 @@ class SaleOrderOfferDocument(models.Model):
                 groups[-1][1].append(line.lstrip('-•* ').strip())
             else:
                 groups.append([line, []])
+        # A manpower proposal lists the HR services only; the facility
+        # management proposal lists both families, as the client's own do.
+        if self.esg_offer_template == 'manpower' and len(groups) > 1:
+            groups = groups[:1]
         return groups
+
+    def _esg_doc_logo_uri(self):
+        """The company logo as a PNG data URI: the PDF engine cannot draw WebP."""
+        self.ensure_one()
+        logo = self.company_id.logo
+        if not logo:
+            return False
+        try:
+            from PIL import Image
+            image = Image.open(io.BytesIO(base64.b64decode(logo)))
+            buffer = io.BytesIO()
+            image.convert('RGBA').save(buffer, format='PNG')
+            return 'data:image/png;base64,' + base64.b64encode(buffer.getvalue()).decode()
+        except Exception:  # noqa: BLE001 - an unreadable logo must not block the document
+            return False
 
     def _esg_doc_split(self, text):
         """Split 'Label – text' so the label can be printed bold."""
