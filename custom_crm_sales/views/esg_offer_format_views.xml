@@ -27,10 +27,10 @@
         <field name="model">res.company</field>
         <field name="inherit_id" ref="custom_crm_sales.res_company_form_commercial_offer"/>
         <field name="arch" type="xml">
-            <xpath expr="//group[@string='Manpower proposal content']" position="attributes">
+            <xpath expr="//field[@name='esg_offer_vision']/../.." position="attributes">
                 <attribute name="invisible">esg_portal_offer_template not in ('manpower', 'fm', 'proposal')</attribute>
             </xpath>
-            <xpath expr="//group[@string='Manpower proposal content']" position="after">
+            <xpath expr="//field[@name='esg_offer_vision']/../.." position="after">
                 <group string="Facility management and general proposals">
                     <div class="text-muted" colspan="2">Used by deals whose Service Line prints a facility management or general proposal, whatever this company's default format. One item per line.</div>
                     <field name="esg_fm_terms" placeholder="Our price is lumpsum for one year maintenance..."/>
