@@ -37,6 +37,20 @@
                     <field name="esg_fm_standards" placeholder="ISO 41001:2018 (Facility Management System)"/>
                     <field name="esg_general_terms"/>
                 </group>
+                <group string="Letterhead and proposal wording">
+                    <field name="esg_offer_tagline" placeholder="Manpower • Staffing • Payroll Management"/>
+                    <field name="esg_offer_brand_color" widget="color"/>
+                    <field name="esg_offer_footer_address"/>
+                    <field name="esg_offer_footer_band" placeholder="Ras Al Khaimah | Umm Al Quwain | Ajman | Sharjah | Fujairah | Dubai | Abu Dhabi"/>
+                    <field name="esg_offer_choose_text"/>
+                    <field name="esg_offer_ifm_text"/>
+                    <field name="esg_offer_system_note"/>
+                </group>
+                <group string="Overtime and escalation defaults">
+                    <field name="esg_ot_normal_percent"/>
+                    <field name="esg_ot_holiday_percent"/>
+                    <field name="esg_escalation_percent"/>
+                </group>
             </xpath>
         </field>
     </record>
@@ -85,6 +99,31 @@
                     </group>
                     <field name="esg_fm_scope_line_ids" nolabel="1" class="w-100"/>
                 </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sale_order_form_client_document" model="ir.ui.view">
+        <field name="name">sale.order.client.document</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_esg_send_for_esign" type="object" string="Send for E-signature"
+                        invisible="state not in ('draft', 'sent') or esg_esign_signed_on"
+                        help="Email the proposal to the client to accept and sign it digitally."/>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-success mb-0" role="status" invisible="not esg_esign_state">
+                    <strong>Client acceptance:</strong> <field name="esg_esign_state" readonly="1" class="d-inline"/>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='payment_term_id']" position="after">
+                <field name="esg_invoice_contact_id" options="{'no_create': True}"/>
+                <field name="esg_payment_contact_id" options="{'no_create': True}"/>
+                <field name="esg_escalation_percent"/>
+                <field name="esg_ot_normal_percent" invisible="esg_offer_template != 'manpower'"/>
+                <field name="esg_ot_holiday_percent" invisible="esg_offer_template != 'manpower'"/>
             </xpath>
         </field>
     </record>

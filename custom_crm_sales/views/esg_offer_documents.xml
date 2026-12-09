@@ -1,0 +1,358 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Shared styles for the letterhead documents (portal and PDF). -->
+    <template id="esg_doc_styles" name="Letterhead document styles">
+        <t t-set="esg_red" t-value="sale_order.company_id.esg_offer_brand_color or '#c8102e'"/>
+        <style>
+            .esg-doc { font-family: Arial, Helvetica, sans-serif; font-size: 12.5px; color: #222; line-height: 1.45; }
+            .esg-doc p { margin: 0 0 8px 0; text-align: justify; }
+            .esg-doc .esg-doc-meta td { padding: 0 6px 0 0; border: 0; }
+            .esg-doc .esg-doc-title { text-align: center; font-weight: bold; text-decoration: underline; font-size: 15px; margin: 10px 0; letter-spacing: .3px; }
+            .esg-doc table.esg-grid { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+            .esg-doc table.esg-grid td { border: 1px dashed #555; padding: 4px 6px; vertical-align: top; font-weight: bold; }
+            .esg-doc table.esg-grid td.lbl { color: #fff; width: 13%; font-weight: bold; }
+            .esg-doc table.esg-grid td.val { width: 37%; }
+            .esg-doc .esg-sec { font-size: 12.5px; margin: 14px 0 6px 0; display: inline-block; border-bottom: 1px solid #222; padding-right: 60px; }
+            .esg-doc .esg-sec-bold { font-weight: bold; text-decoration: underline; margin: 14px 0 6px 0; }
+            .esg-doc ul.esg-check { list-style: none; padding-left: 14px; margin: 0 0 6px 0; }
+            .esg-doc ul.esg-check > li:before { content: "\2713\00a0\00a0"; }
+            .esg-doc ul.esg-check ul { list-style: disc; padding-left: 52px; margin: 4px 0 8px 0; }
+            .esg-doc table.esg-kv td { border: 0; padding: 2px 10px 2px 0; vertical-align: top; }
+            .esg-doc table.esg-rates { width: 100%; border-collapse: collapse; margin: 6px 0; }
+            .esg-doc table.esg-rates th, .esg-doc table.esg-rates td { border: 1px solid #999; padding: 5px 6px; text-align: center; vertical-align: middle; }
+            .esg-doc table.esg-rates th { background: #ececec; font-weight: bold; }
+            .esg-doc table.esg-rates td.l { text-align: left; }
+            .esg-doc ol.esg-terms { padding-left: 22px; margin: 0; }
+            .esg-doc ol.esg-terms li { margin-bottom: 4px; text-align: justify; }
+            .esg-doc table.esg-plain { width: 100%; border-collapse: collapse; margin: 6px 0; }
+            .esg-doc table.esg-plain th, .esg-doc table.esg-plain td { border: 1px solid #999; padding: 4px 6px; }
+            .esg-doc .esg-note { font-style: italic; font-weight: bold; margin-top: 10px; }
+            .esg-doc .esg-accept { page-break-before: always; }
+            .esg-doc .esg-accept table { width: 100%; border-collapse: collapse; }
+            .esg-doc .esg-accept td { border: 1px solid #555; padding: 8px; height: 34px; vertical-align: top; }
+            .esg-doc .esg-accept td.sig { height: 80px; }
+            .esg-doc .esg-portal-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+            .esg-doc .esg-portal-foot { margin-top: 24px; text-align: center; font-size: 10.5px; color: #555; }
+            .esg-letter-band { color: #fff; font-size: 10.5px; padding: 3px 0; text-align: center; font-weight: bold; }
+            .esg-doc table.esg-fr { width: 100%; border-collapse: collapse; }
+            .esg-doc table.esg-fr td, .esg-doc table.esg-fr th { border: 1px solid #333; padding: 4px 6px; vertical-align: top; }
+            .esg-doc table.esg-fr th { background: #d9d9d9; text-align: center; }
+            .esg-doc .esg-fr-terms p { margin: 2px 0; font-size: 11.5px; }
+        </style>
+    </template>
+
+    <!-- Letterhead header and footer; PDF uses them as repeating blocks. -->
+    <template id="esg_doc_letter_header" name="Letterhead header">
+        <t t-set="co" t-value="sale_order.company_id"/>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
+            <img t-if="co.logo" t-att-src="image_data_uri(co.logo)" t-att-alt="co.name" style="max-height:62px; max-width:230px; object-fit:contain"/>
+            <div t-if="co.esg_offer_tagline" style="font-size:10px; color:#666; margin-top:6px">
+                <t t-foreach="co.esg_offer_tagline.split('•')" t-as="tag"><span t-if="tag.strip()">● <span t-out="tag.strip()"/>  </span></t>
+            </div>
+        </div>
+    </template>
+
+    <template id="esg_doc_letter_footer" name="Letterhead footer">
+        <t t-set="co" t-value="sale_order.company_id"/>
+        <t t-set="esg_red" t-value="co.esg_offer_brand_color or '#c8102e'"/>
+        <div style="text-align:center; font-size:9.5px; color:#555; font-family: Arial, Helvetica, sans-serif;">
+            <div t-if="co.esg_offer_footer_address" style="white-space:pre-line" t-out="co.esg_offer_footer_address"/>
+            <div t-else="">
+                <span t-out="co.name"/><t t-if="co.street">, <span t-out="co.street"/></t><t t-if="co.city">, <span t-out="co.city"/></t><t t-if="co.phone">, Tel: <span t-out="co.phone"/></t><t t-if="co.email">, Email: <span t-out="co.email"/></t>
+            </div>
+            <div t-if="co.esg_offer_footer_band" class="esg-letter-band" t-att-style="'background:%s; color:#fff; font-weight:bold; padding:3px 0; margin-top:3px' % esg_red">
+                <t t-foreach="co.esg_offer_footer_band.split('|')" t-as="branch"><span t-out="branch.strip()"/><t t-if="not branch_last">  |  </t></t>
+            </div>
+            <div t-if="co.website" t-out="co.website.replace('https://', '').replace('http://', '')"/>
+        </div>
+    </template>
+
+    <!-- The header grid in the client's format. -->
+    <template id="esg_doc_head" name="Proposal heading and grid">
+        <t t-set="co" t-value="sale_order.company_id"/>
+        <t t-set="esg_red" t-value="co.esg_offer_brand_color or '#c8102e'"/>
+        <t t-set="esg_contact" t-value="sale_order._esg_doc_contact()"/>
+        <t t-set="esg_sig" t-value="sale_order._esg_doc_signatory()"/>
+        <table class="esg-doc-meta mb-2">
+            <tr><td>Date</td><td>: <span t-field="sale_order.date_order" t-options="{'widget': 'date', 'format': 'dd MMMM yyyy'}"/></td></tr>
+            <tr><td>Ref No</td><td>: <span t-out="sale_order.esg_ref_no or sale_order.name"/></td></tr>
+        </table>
+        <div class="esg-doc-title" t-out="sale_order.esg_doc_title"/>
+        <table class="esg-grid">
+            <tr>
+                <td class="lbl" t-att-style="'background:%s' % esg_red">To</td><td class="val" t-out="esg_contact[0] or ''"/>
+                <td class="lbl" t-att-style="'background:%s' % esg_red">From</td><td class="val"><span t-out="esg_sig[0]"/><br t-if="esg_sig[1]"/><span t-out="esg_sig[1]"/></td>
+            </tr>
+            <tr>
+                <td class="lbl" t-att-style="'background:%s' % esg_red">Company</td><td class="val" t-out="sale_order.partner_id.commercial_partner_id.name"/>
+                <td class="lbl" t-att-style="'background:%s' % esg_red">Cc</td><td class="val" t-out="sale_order.esg_cc_partner_id.name or ''"/>
+            </tr>
+            <tr>
+                <t t-if="sale_order.esg_offer_template == 'fm'">
+                    <td class="lbl" t-att-style="'background:%s' % esg_red">Site</td><td class="val" t-out="sale_order.esg_site_location or ''"/>
+                </t>
+                <t t-else="">
+                    <td class="lbl" t-att-style="'background:%s' % esg_red">Telephone</td><td class="val" t-out="esg_contact[1] or ''"/>
+                </t>
+                <td class="lbl" t-att-style="'background:%s' % esg_red">Pages</td><td class="val"/>
+            </tr>
+            <tr>
+                <td class="lbl" t-att-style="'background:%s' % esg_red">Requirements</td>
+                <td class="val" t-out="(sale_order.esg_service_type_id.display_name or sale_order.esg_service_line.display_name or '')"/>
+                <td class="lbl" t-att-style="'background:%s' % esg_red">Region</td>
+                <td class="val" t-out="sale_order._esg_doc_label('esg_region')"/>
+            </tr>
+        </table>
+    </template>
+
+    <!-- Client acceptance, on its own last page so Odoo Sign boxes land in place. -->
+    <template id="esg_doc_acceptance" name="Client acceptance">
+        <div class="esg-accept" t-att-style="'' if esg_report else 'page-break-before:auto; margin-top:22px'">
+            <div class="esg-sec-bold" style="text-decoration:none; font-size:14px">Client Acceptance</div>
+            <p>We hereby accept the above-mentioned rates and covenants.</p>
+            <table>
+                <tr><td style="width:18%"><strong>Name</strong></td><td style="width:32%"><t t-if="sale_order.signed_by" t-out="sale_order.signed_by"/></td>
+                    <td style="width:18%"><strong>Designation</strong></td><td style="width:32%"/></tr>
+                <tr><td class="sig"><strong>Signature / Date</strong></td>
+                    <td class="sig">
+                        <img t-if="sale_order.signature" t-att-src="image_data_uri(sale_order.signature)" style="max-height:60px; max-width:200px"/>
+                        <div t-if="sale_order.signed_on"><span t-field="sale_order.signed_on" t-options="{'widget': 'date'}"/></div>
+                        <div t-if="sale_order.esg_esign_signed_on" class="small">Signed digitally</div>
+                    </td>
+                    <td class="sig"><strong>Company Seal</strong></td><td class="sig"/></tr>
+            </table>
+        </div>
+    </template>
+
+    <!-- Manpower, facility management and general proposals (ES Global letter format). -->
+    <template id="esg_doc_proposal" name="Commercial proposal in the client's format">
+        <t t-set="co" t-value="sale_order.company_id"/>
+        <t t-set="fmt" t-value="sale_order.esg_offer_template"/>
+        <t t-set="offer_lines" t-value="sale_order.order_line.filtered(lambda l: not l.display_type)"/>
+        <t t-set="esg_contact" t-value="sale_order._esg_doc_contact()"/>
+        <t t-set="esg_sig" t-value="sale_order._esg_doc_signatory()"/>
+        <t t-call="custom_crm_sales.esg_doc_styles"/>
+        <div class="esg-doc">
+            <div t-if="not esg_report" class="esg-portal-head"><t t-call="custom_crm_sales.esg_doc_letter_header"/></div>
+            <t t-call="custom_crm_sales.esg_doc_head"/>
+
+            <p><strong>Dear <t t-if="esg_contact[0]" t-out="esg_contact[0]"/><t t-else="">Sir/Madam</t>,</strong></p>
+            <p t-if="co.esg_offer_introduction" style="white-space:pre-line" t-field="co.esg_offer_introduction"/>
+            <p t-if="co.esg_offer_vision">Our vision is <strong>“<span t-field="co.esg_offer_vision"/>”</strong>.</p>
+
+            <t t-set="esg_services" t-value="sale_order._esg_doc_services()"/>
+            <t t-if="esg_services">
+                <div class="esg-sec">Services we offer:</div>
+                <ul class="esg-check">
+                    <li t-foreach="esg_services" t-as="grp"><span t-out="grp[0]"/>
+                        <ul t-if="grp[1]">
+                            <li t-foreach="grp[1]" t-as="item"><t t-set="parts" t-value="sale_order._esg_doc_split(item)"/><strong t-out="parts[0]"/> <span t-out="parts[1]"/></li>
+                        </ul>
+                    </li>
+                </ul>
+            </t>
+            <p t-if="fmt == 'fm' and co.esg_offer_ifm_text" style="white-space:pre-line" t-out="co.esg_offer_ifm_text"/>
+            <p t-if="co.esg_offer_choose_text" style="white-space:pre-line" t-out="co.esg_offer_choose_text"/>
+
+            <div class="esg-sec">Commercial Proposal:</div>
+            <table class="esg-kv">
+                <tr t-if="sale_order.esg_contract_period"><td>Contract Period</td><td>:</td><td t-out="sale_order.esg_contract_period"/></tr>
+                <tr t-elif="sale_order.esg_duration"><td>Contract Term</td><td>:</td><td><span t-out="'%g' % sale_order.esg_duration"/> <span t-out="sale_order._esg_doc_label('esg_duration_unit')"/></td></tr>
+                <tr t-if="co.esg_offer_validity_days"><td>Proposal Validity</td><td>:</td><td><span t-out="'%02d' % co.esg_offer_validity_days"/> <span t-field="co.esg_offer_validity_unit"/> from the date of submission.</td></tr>
+                <tr t-if="sale_order.esg_working_hours_shift or co.esg_offer_billing_hours"><td>Working / Billing Hours</td><td>:</td><td t-out="sale_order.esg_working_hours_shift or co.esg_offer_billing_hours"/></tr>
+            </table>
+
+            <!-- Rates -->
+            <div class="esg-sec-bold">Rates: -</div>
+            <table class="esg-rates" t-if="fmt == 'manpower'">
+                <thead><tr><th>Sl. No</th><th>Category</th><th>No of Personnel</th><th>Rate / Person (<span t-out="sale_order.currency_id.name"/>)</th>
+                    <th>Flat Rate applies for OT beyond <t t-out="'%g' % (offer_lines[:1].esg_minimum_billable_hours or 10)"/> hours, Weekly Off &amp; Public Holidays</th></tr></thead>
+                <tbody>
+                    <tr t-foreach="offer_lines" t-as="line">
+                        <td><strong t-out="'%02d' % (line_index + 1)"/></td>
+                        <td><strong t-out="line.product_id.display_name or line.name"/></td>
+                        <td><strong t-if="line.esg_is_manpower and line.esg_personnel_count" t-out="line.esg_personnel_count"/><strong t-else="">As per requirement</strong></td>
+                        <td><strong t-field="line.price_unit" t-options="{'widget': 'float', 'precision': 2}"/><div class="small">per <span t-field="line.product_uom_id"/></div></td>
+                        <td><strong t-if="line.esg_ot_flat_rate" t-field="line.esg_ot_flat_rate" t-options="{'widget': 'float', 'precision': 2}"/><span t-else="" class="small">OT <t t-out="'%g' % sale_order.esg_ot_normal_percent"/>% · Holidays <t t-out="'%g' % sale_order.esg_ot_holiday_percent"/>%</span></td>
+                    </tr>
+                </tbody>
+            </table>
+            <table class="esg-rates" t-else="">
+                <thead><tr><th>Sl. No</th><th>Category</th><th>No of Personnel &amp; Services</th>
+                    <th><t t-if="fmt == 'fm'">Annual Rate</t><t t-else="">Amount</t> (<span t-out="sale_order.currency_id.name"/>)</th></tr></thead>
+                <tbody>
+                    <tr t-foreach="offer_lines" t-as="line">
+                        <t t-set="desc" t-value="'\n'.join(p for p in (line.name or '').splitlines() if p.strip() and p.strip() not in ((line.product_id.display_name or '').strip(), (line.product_id.name or '').strip()))"/>
+                        <td><strong t-out="'%02d' % (line_index + 1)"/></td>
+                        <td class="l"><strong t-out="desc.splitlines()[0] if (fmt == 'fm' and desc) else (line.product_id.display_name or line.name)"/></td>
+                        <td><strong t-if="fmt == 'fm' and sale_order.esg_fm_scope_line_ids">As per the SOW defined below</strong>
+                            <t t-else=""><span style="white-space:pre-line" t-out="desc if fmt != 'fm' else ''"/><div><span t-field="line.product_uom_qty"/> <span t-field="line.product_uom_id"/></div></t></td>
+                        <td><strong t-field="line.price_subtotal" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                    </tr>
+                </tbody>
+            </table>
+            <p><strong><span t-out="'{:,.2f}'.format(sale_order.amount_untaxed)"/> (<span t-out="sale_order.esg_amount_in_words"/>) – Excluding VAT</strong></p>
+
+            <!-- Terms -->
+            <div class="esg-sec-bold">Terms &amp; Conditions: -</div>
+            <ol class="esg-terms" t-if="fmt == 'manpower'">
+                <li t-foreach="sale_order._esg_doc_manpower_terms()" t-as="term"><strong t-out="term[0]"/> – <span style="white-space:pre-line" t-out="term[1]"/></li>
+            </ol>
+            <ol class="esg-terms" t-else="">
+                <li t-foreach="sale_order._esg_doc_list_terms()" t-as="term" t-out="term"/>
+                <li t-if="co.esg_offer_payment_methods"><strong>Method / Mode of Payment</strong> – <span t-out="co.esg_offer_payment_methods"/></li>
+            </ol>
+
+            <t t-if="fmt == 'fm'">
+                <t t-if="co.esg_fm_standards">
+                    <div class="esg-sec-bold">STANDARDS</div>
+                    <ol class="esg-terms"><li t-foreach="co.esg_fm_standards.splitlines()" t-as="std" t-if="std.strip()" t-out="std.strip()"/></ol>
+                </t>
+                <t t-if="sale_order.esg_site_description">
+                    <div class="esg-sec-bold">SITE PLAN &amp; FACILITIES</div>
+                    <p style="white-space:pre-line" t-field="sale_order.esg_site_description"/>
+                </t>
+                <t t-if="sale_order.esg_fm_scope_line_ids">
+                    <div class="esg-sec-bold">SCOPE OF WORKS</div>
+                    <p>Below is the minimum expected SOW –</p>
+                    <table class="esg-rates">
+                        <thead><tr><th>Category</th><th>Asset Description</th><th>Capacity / Type</th><th>Quantity</th><th>PPM Frequency</th><th>Responsibility / Notes</th></tr></thead>
+                        <tbody>
+                            <t t-set="last_cat" t-value="False"/>
+                            <tr t-foreach="sale_order.esg_fm_scope_line_ids" t-as="scope">
+                                <td class="l"><strong t-if="scope.category != last_cat" t-out="scope.category"/></td>
+                                <td class="l" t-out="scope.asset"/>
+                                <td t-out="scope.capacity or '-'"/>
+                                <td t-out="scope.quantity or ''"/>
+                                <td><span t-field="scope.ppm_frequency"/></td>
+                                <td><span t-field="scope.responsibility"/><t t-if="scope.notes"> · <span t-out="scope.notes"/></t></td>
+                                <t t-set="last_cat" t-value="scope.category"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                </t>
+            </t>
+
+            <t t-set="bank" t-value="co.esg_offer_bank_id"/>
+            <div t-if="bank or co.esg_offer_bank_name" style="margin-top:10px">
+                <div>Bank Details: -</div>
+                <div style="margin-left:2px; margin-top:4px">
+                    <div t-out="co.name"/>
+                    <t t-if="bank">
+                        <div t-if="bank.bank_id" t-out="bank.bank_id.name"/>
+                        <div t-if="bank.acc_number">A/C No / IBAN: <span t-out="bank.acc_number"/></div>
+                        <div t-if="bank.bank_id.bic">SWIFT: <span t-out="bank.bank_id.bic"/></div>
+                    </t>
+                    <t t-else="">
+                        <div t-out="co.esg_offer_bank_name"/>
+                        <div t-if="co.esg_offer_bank_branch" t-out="co.esg_offer_bank_branch"/>
+                        <div t-if="co.esg_offer_bank_country" t-out="co.esg_offer_bank_country"/>
+                        <div t-if="co.esg_offer_bank_account">A/C No: <span t-out="co.esg_offer_bank_account"/></div>
+                        <div t-if="co.esg_offer_bank_iban">IBAN No: <span t-out="co.esg_offer_bank_iban"/></div>
+                    </t>
+                </div>
+            </div>
+
+            <t t-if="co.esg_offer_credentials">
+                <div class="esg-sec-bold" style="text-decoration:none"><u>Credentials</u> to be submitted by <span t-out="sale_order.partner_id.commercial_partner_id.name"/></div>
+                <ul><li t-foreach="co.esg_offer_credentials.splitlines()" t-as="cred" t-if="cred.strip()" t-out="cred.strip()"/></ul>
+            </t>
+
+            <div class="esg-sec-bold" style="text-decoration:none">Contact Information</div>
+            <table class="esg-plain">
+                <tr><th/><th>Name</th><th>Contact No</th><th>Email ID</th></tr>
+                <tr><td>Invoice Dispatch</td><td t-out="sale_order.esg_invoice_contact_id.name or ''"/><td t-out="sale_order.esg_invoice_contact_id.phone or ''"/><td t-out="sale_order.esg_invoice_contact_id.email or ''"/></tr>
+                <tr><td>Payment Follow up</td><td t-out="sale_order.esg_payment_contact_id.name or ''"/><td t-out="sale_order.esg_payment_contact_id.phone or ''"/><td t-out="sale_order.esg_payment_contact_id.email or ''"/></tr>
+            </table>
+
+            <p t-if="co.esg_offer_closing" style="white-space:pre-line; margin-top:10px" t-field="co.esg_offer_closing"/>
+            <p style="margin-top:10px">Best Regards,<br/><strong t-out="esg_sig[0]"/><br/><strong t-out="esg_sig[1]"/></p>
+            <p t-if="co.esg_offer_system_note" class="esg-note">"<span t-out="co.esg_offer_system_note"/>"</p>
+
+            <t t-call="custom_crm_sales.esg_doc_acceptance"/>
+            <div t-if="not esg_report" class="esg-portal-foot"><t t-call="custom_crm_sales.esg_doc_letter_footer"/></div>
+        </div>
+    </template>
+
+    <!-- Freight forwarding quotation (client's AIR IMPORT format). -->
+    <template id="esg_doc_freight" name="Freight quotation in the client's format">
+        <t t-set="co" t-value="sale_order.company_id"/>
+        <t t-set="offer_lines" t-value="sale_order.order_line.filtered(lambda l: not l.display_type)"/>
+        <t t-set="esg_contact" t-value="sale_order._esg_doc_contact()"/>
+        <t t-call="custom_crm_sales.esg_doc_styles"/>
+        <div class="esg-doc">
+            <div t-if="not esg_report" class="esg-portal-head"><t t-call="custom_crm_sales.esg_doc_letter_header"/></div>
+            <div class="esg-doc-title" style="font-size:16px" t-out="sale_order.esg_doc_title"/>
+            <table class="esg-fr" style="margin-bottom:6px">
+                <tr>
+                    <td rowspan="6" style="width:58%">
+                        <strong>TO :</strong><br/>
+                        <strong t-out="sale_order.partner_id.commercial_partner_id.name"/><br/>
+                        <span style="font-size:11px" t-out="', '.join(p for p in [sale_order.partner_id.commercial_partner_id.street, sale_order.partner_id.commercial_partner_id.street2, sale_order.partner_id.commercial_partner_id.city, sale_order.partner_id.commercial_partner_id.country_id.name] if p)"/>
+                    </td>
+                    <td style="width:14%">Quotation</td><td t-out="sale_order.esg_ref_no or sale_order.name"/>
+                </tr>
+                <tr><td>Date</td><td><span t-field="sale_order.date_order" t-options="{'widget': 'date', 'format': 'dd MMMM yyyy'}"/></td></tr>
+                <tr><td>Enquiry No</td><td t-out="sale_order.esg_enquiry_number or ''"/></tr>
+                <tr><td>Kind Attn.</td><td t-out="esg_contact[0] or ''"/></tr>
+                <tr><td>Mobile</td><td t-out="esg_contact[1] or ''"/></tr>
+                <tr><td>Email</td><td t-out="esg_contact[2] or ''"/></tr>
+            </table>
+            <table class="esg-fr">
+                <thead><tr><th style="width:6%">No</th><th>Description</th><th style="width:13%">Unit Price</th><th style="width:12%">Qty/Calc.</th><th style="width:14%">Total (<span t-out="sale_order.currency_id.name"/>)</th></tr></thead>
+                <tbody>
+                    <tr t-foreach="offer_lines" t-as="line">
+                        <td style="text-align:center" t-out="line_index + 1"/>
+                        <td><span t-out="line.product_id.display_name or line.name"/>
+                            <t t-set="desc" t-value="'\n'.join(p for p in (line.name or '').splitlines() if p.strip() and p.strip() not in ((line.product_id.display_name or '').strip(), (line.product_id.name or '').strip()))"/>
+                            <div t-if="desc" class="small" style="white-space:pre-line" t-out="desc"/></td>
+                        <td style="text-align:right"><span t-field="line.price_unit" t-options="{'widget': 'float', 'precision': 3}"/></td>
+                        <td style="text-align:center"><span t-field="line.product_uom_qty"/> <span t-field="line.product_uom_id"/></td>
+                        <td style="text-align:right"><span t-field="line.price_subtotal" t-options="{'widget': 'float', 'precision': 3}"/></td>
+                    </tr>
+                    <tr t-if="sale_order.amount_tax"><td colspan="4" style="text-align:right">VAT</td><td style="text-align:right"><span t-field="sale_order.amount_tax" t-options="{'widget': 'float', 'precision': 3}"/></td></tr>
+                    <tr><td colspan="4" style="text-align:center; font-weight:bold">Net Total (<span t-out="sale_order.currency_id.name"/>) <span t-out="sale_order.currency_id.amount_to_text(sale_order.amount_total)"/> Only</td>
+                        <td style="text-align:right; font-weight:bold"><span t-field="sale_order.amount_total" t-options="{'widget': 'float', 'precision': 3}"/></td></tr>
+                </tbody>
+            </table>
+            <table class="esg-fr" style="margin-top:8px">
+                <tr><th colspan="2">Shipment Information</th></tr>
+                <t t-foreach="[('Freight Forwarder / Carrier Line', sale_order.esg_logistics_carrier_line), ('Service', sale_order.esg_logistics_service or sale_order.esg_service_type_id.display_name), ('Commodity', sale_order.esg_logistics_commodity), ('Transport', sale_order._esg_doc_label('esg_logistics_transport_mode')), ('Shipment', sale_order._esg_doc_label('esg_logistics_shipment_type')), ('Est. Volume', sale_order.esg_logistics_volume and ('%s %s' % (sale_order.esg_logistics_volume, sale_order._esg_doc_label('esg_logistics_volume_uom')))), ('Shipment Weight', sale_order.esg_logistics_gross_weight and ('%s %s' % (sale_order.esg_logistics_gross_weight, sale_order._esg_doc_label('esg_logistics_weight_uom')))), ('Chargeable Weight', sale_order.esg_logistics_chargeable_weight and ('%s %s' % (sale_order.esg_logistics_chargeable_weight, sale_order._esg_doc_label('esg_logistics_chargeable_weight_uom')))), ('No of Packets', sale_order.esg_logistics_package_count), ('Origin Address', sale_order.esg_logistics_origin_address), ('Destination Address', sale_order.esg_logistics_destination_address), ('Port of Exit', sale_order.esg_logistics_port_of_exit), ('Port of Entry', sale_order.esg_logistics_port_of_entry), ('Frequency / Transit Time (in days)', sale_order.esg_logistics_transit_time), ('Collection From', sale_order.esg_logistics_collection_from), ('Delivery to', sale_order.esg_logistics_delivery_to), ('Incoterms', sale_order._esg_doc_label('esg_logistics_incoterms')), ('Validity Date', sale_order.validity_date and sale_order.validity_date.strftime('%d %b %Y'))]" t-as="row">
+                    <tr><td style="width:45%" t-out="row[0]"/><td style="white-space:pre-line" t-out="row[1] or ''"/></tr>
+                </t>
+            </table>
+            <div class="esg-fr-terms" style="margin-top:8px">
+                <p t-foreach="sale_order._esg_doc_list_terms()" t-as="term">*<span t-out="term"/></p>
+            </div>
+            <t t-call="custom_crm_sales.esg_doc_acceptance"/>
+            <div t-if="not esg_report" class="esg-portal-foot"><t t-call="custom_crm_sales.esg_doc_letter_footer"/></div>
+        </div>
+    </template>
+
+    <!-- Use the client-format documents on the quotation link and in the PDF. -->
+    <template id="portal_revision_details_client_format" inherit_id="custom_crm_sales.portal_revision_details" name="Client-format proposal documents">
+        <xpath expr="//section[@t-if=&quot;sale_order.esg_offer_template in ('manpower', 'fm', 'proposal')&quot;]" position="before">
+            <t t-if="sale_order.esg_offer_template in ('manpower', 'fm', 'proposal')" t-call="custom_crm_sales.esg_doc_proposal"/>
+            <t t-elif="sale_order.esg_offer_template == 'air_import'" t-call="custom_crm_sales.esg_doc_freight"/>
+        </xpath>
+        <xpath expr="//section[@t-if=&quot;sale_order.esg_offer_template in ('manpower', 'fm', 'proposal')&quot;]" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+        <xpath expr="//section[@t-elif=&quot;sale_order.esg_offer_template == 'air_import'&quot;]" position="attributes">
+            <attribute name="t-elif">False</attribute>
+        </xpath>
+    </template>
+
+    <!-- Letterhead header and footer on every printed page. -->
+    <template id="report_commercial_document_letterhead" inherit_id="custom_crm_sales.report_commercial_document" name="Letterhead on proposal PDF">
+        <xpath expr="//div[hasclass('article')]" position="before">
+            <t t-if="doc.esg_offer_template in ('manpower', 'fm', 'proposal', 'air_import')">
+                <div class="header"><t t-call="custom_crm_sales.esg_doc_letter_header"/></div>
+                <div class="footer">
+                    <t t-call="custom_crm_sales.esg_doc_letter_footer"/>
+                    <div style="text-align:right; font-size:9px; color:#777">Page <span class="page"/> of <span class="topage"/></div>
+                </div>
+            </t>
+        </xpath>
+    </template>
+</odoo>
