@@ -51,7 +51,7 @@
         <t t-set="esg_logo" t-value="sale_order._esg_doc_logo_uri()"/>
 <div style="width:100%; overflow:hidden; font-family: Arial, Helvetica, sans-serif;">
             <div style="float:right; padding-top:6px; font-size:10px; color:#666">
-                <t t-if="co.esg_offer_tagline" t-foreach="co.esg_offer_tagline.split('•')" t-as="tag"><span t-if="tag.strip()">● <span t-out="tag.strip()"/>  </span></t>
+                <t t-foreach="(co.esg_offer_tagline or '').split('•')" t-as="tag"><span t-if="tag.strip()">● <span t-out="tag.strip()"/>  </span></t>
             </div>
             <div style="float:left">
                 <img t-if="esg_logo" t-att-src="esg_logo" t-att-alt="co.name" style="max-height:62px; max-width:230px"/>
