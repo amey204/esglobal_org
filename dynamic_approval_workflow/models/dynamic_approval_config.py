@@ -504,6 +504,8 @@ class DynamicApprovalConfig(models.Model):
 
         Bands are open at the bottom and closed at the top, so consecutive
         bands sharing a boundary never both match: 0-50,000 then 50,000 up.
+        The lowest band (minimum 0) has no lower bound at all: a zero or
+        negative document must still be approved, not slip past every band.
         """
         self.ensure_one()
         if self.esg_trigger_basis != 'amount_band':
@@ -514,7 +516,8 @@ class DynamicApprovalConfig(models.Model):
             # unevaluated band quietly widen the rule to every document.
             return False
         currency = self.esg_currency_id or self.env.company.currency_id
-        if currency.compare_amounts(amount, self.esg_amount_min) <= 0:
+        if not currency.is_zero(self.esg_amount_min) \
+                and currency.compare_amounts(amount, self.esg_amount_min) <= 0:
             return False
         if self.esg_amount_max and currency.compare_amounts(amount, self.esg_amount_max) > 0:
             return False

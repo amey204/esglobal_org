@@ -224,6 +224,7 @@ class ResPartner(models.Model):
         ('rejected', 'Rejected'),
         ('expired', 'Expired'),
         ('cancelled', 'Cancelled'),
+        ('exempt', 'Exempt (existing customer)'),
     ], compute='_compute_esg_kyc_summary', string='KYC Status')
     esg_kyc_valid_until = fields.Date(
         compute='_compute_esg_kyc_summary', string='KYC Valid Until')
@@ -244,7 +245,9 @@ class ResPartner(models.Model):
         today = fields.Date.context_today(self)
         for partner in self:
             status = partner.esg_kyc_status
-            if status == 'approved':
+            if status == 'exempt':
+                partner.esg_kyc_flag = False
+            elif status == 'approved':
                 lapsed = partner.esg_kyc_valid_until and partner.esg_kyc_valid_until < today
                 partner.esg_kyc_flag = 'expired' if lapsed else False
             elif status in ('draft', 'submitted', 'pending_second'):
@@ -340,7 +343,8 @@ class ResPartner(models.Model):
                  'commercial_partner_id.esg_kyc_request_ids.step_ids.state',
                  'commercial_partner_id.esg_kyc_request_ids.step_ids.required',
                  'esg_kyc_request_ids.state', 'esg_kyc_request_ids.valid_until',
-                 'esg_kyc_request_ids.approved_credit', 'esg_kyc_request_ids.company_id')
+                 'esg_kyc_request_ids.approved_credit', 'esg_kyc_request_ids.company_id',
+                 'commercial_partner_id.esg_kyc_grandfathered')
     @api.depends_context('company')
     def _compute_esg_kyc_summary(self):
         company = self.env.company
@@ -355,7 +359,10 @@ class ResPartner(models.Model):
                 continue
             requests = partner._esg_kyc_company_requests(company)
             latest = requests.sorted('id')[-1:] if requests else requests
-            partner.esg_kyc_status = latest.state if latest else 'none'
+            partner.esg_kyc_status = latest.state if latest else (
+                # The go-live exemption clears the gate; say so rather than
+                # showing a cleared customer as "No KYC / KYC Pending".
+                'exempt' if partner.commercial_partner_id.esg_kyc_grandfathered else 'none')
             if latest and latest.state == 'approved' and latest.valid_until and latest.valid_until < fields.Date.context_today(partner):
                 partner.esg_kyc_status = 'expired'
             partner.esg_kyc_valid_until = latest.valid_until if latest else False

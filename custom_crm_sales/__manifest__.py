@@ -2,7 +2,7 @@
 # Part of custom_crm_sales. See LICENSE file for full copyright and licensing details.
 {
     'name': 'Custom CRM Sales',
-    'version': '19.0.1.287.1',
+    'version': '19.0.1.288.0',
     'category': 'Sales/CRM',
     'summary': 'CRM Lead Capture with Service Requirements & Structured Manpower Requirements',
     'description': """

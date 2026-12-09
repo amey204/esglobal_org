@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Esglobal KYC (Know Your Customer)',
-    'version': '19.0.1.67.0',
+    'version': '19.0.1.68.0',
     'category': 'Sales/CRM',
     'summary': 'KYC types, evidence, validity, credit approval routing and opportunity/quotation gating',
     'author': 'Teckzilla Technologies',

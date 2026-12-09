@@ -508,6 +508,14 @@ class LeadServiceRequirements(models.Model):
                 else lead.esg_service_requirement_ids).mapped('product_id'))
             if not has_product:
                 raise UserError(_('Add at least one product in the Service Required / Manpower Requirement line before creating a quotation.'))
+            if lead.esg_rate_fixed and lead.esg_rate_approval_state == 'pending':
+                # A rate outside the margin band is not a rate yet: quoting it
+                # would put an unapproved price in front of the client.
+                raise UserError(_(
+                    'The frozen rate on "%(lead)s" is outside the margin band and is '
+                    'still awaiting commercial team approval. Get it approved, or '
+                    'reopen and re-price it, before creating a quotation.',
+                    lead=lead.display_name))
         return res
 
     def _esg_service_scope_summary(self):

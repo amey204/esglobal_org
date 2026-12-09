@@ -1,9 +1,29 @@
 # -*- coding: utf-8 -*-
-from odoo import models, _
+from odoo import api, models, _
 
 
 class CrmLead2opportunityPartner(models.TransientModel):
     _inherit = 'crm.lead2opportunity.partner'
+
+    @api.depends('user_id')
+    def _compute_team_id(self):
+        """Keep the lead's own sales team.
+
+        Native conversion swaps in the salesperson's default team whenever the
+        salesperson is not a member of the lead's team. Teams here are per
+        company and per service family, so that silently moved a Logistics lead
+        into the converting user's Manpower team -- and conversion then failed
+        because Manpower does not offer the lead's service.
+        """
+        super()._compute_team_id()
+        for wizard in self:
+            lead = wizard.lead_id
+            team = lead.team_id
+            if not team or wizard.team_id == team:
+                continue
+            if team.company_id and lead.company_id and team.company_id != lead.company_id:
+                continue
+            wizard.team_id = team
 
     def action_apply(self):
         """Gate the partner actually chosen in the wizard (not merely the

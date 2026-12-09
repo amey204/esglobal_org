@@ -123,7 +123,8 @@ class CrmLead(models.Model):
     esg_kyc_status = fields.Selection(
         [('none', 'No KYC'), ('draft', 'Draft'), ('submitted', 'Waiting for Finance'),
          ('pending_second', 'Pending Second Approval'), ('approved', 'Approved'),
-         ('rejected', 'Rejected'), ('expired', 'Expired'), ('cancelled', 'Cancelled')],
+         ('rejected', 'Rejected'), ('expired', 'Expired'), ('cancelled', 'Cancelled'),
+         ('exempt', 'Exempt (existing customer)')],
         compute='_compute_esg_summary', string='KYC Status')
     esg_kyc_valid_until = fields.Date(
         compute='_compute_esg_summary', string='KYC Valid Until')
