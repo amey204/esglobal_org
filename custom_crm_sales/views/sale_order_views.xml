@@ -150,7 +150,7 @@
                     <separator string="CRM Notes"/>
                     <field name="esg_crm_notes" nolabel="1" force_save="1"/>
                 </page>
-                <page name="esg_shipping_pda" string="Shipping PDA" invisible="company_id.esg_portal_offer_template != 'shipping_pda'">
+                <page name="esg_shipping_pda" string="Shipping PDA" invisible="esg_offer_template != 'shipping_pda'">
                     <div class="alert alert-info" role="status">
                         Enter vessel and port-call facts here. Add charge categories with the normal Order Lines section rows, then add billable charges as normal product lines. The PDA and Pro Forma read the same order lines, tax and currency rates.
                     </div>
@@ -181,7 +181,7 @@
                         </group>
                     </group>
                 </page>
-                <page name="esg_logistics_shipment" string="Shipment Details" invisible="company_id.esg_portal_offer_template != 'air_import'">
+                <page name="esg_logistics_shipment" string="Shipment Details" invisible="esg_offer_template != 'air_import'">
                     <field name="company_id" invisible="1"/>
                     <div class="alert alert-info" role="status">
                         These fields are included in the logistics customer quotation. Enter shipment-specific data here;

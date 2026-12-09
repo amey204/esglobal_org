@@ -142,7 +142,7 @@
 
     <template id="shipping_proforma_dispatch" inherit_id="sale.report_saleorder_pro_forma" name="Company-specific shipping pro forma">
         <xpath expr="//t[@t-call='sale.report_saleorder_document']" position="replace">
-            <t t-if="doc.company_id.esg_portal_offer_template == 'shipping_pda'" t-call="custom_crm_sales.shipping_proforma_document" t-lang="doc.partner_id.lang"/>
+            <t t-if="doc.esg_offer_template == 'shipping_pda'" t-call="custom_crm_sales.shipping_proforma_document" t-lang="doc.partner_id.lang"/>
             <t t-else="" t-call="sale.report_saleorder_document" t-lang="doc.partner_id.lang"/>
         </xpath>
     </template>

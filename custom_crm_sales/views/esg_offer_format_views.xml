@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="service_line_form_offer_format" model="ir.ui.view">
+        <field name="name">esg.crm.service.line.offer.format</field>
+        <field name="model">esg.crm.service.line</field>
+        <field name="inherit_id" ref="custom_crm_sales.service_line_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='company_ids']" position="after">
+                <field name="esg_offer_template" placeholder="Company default"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="service_line_list_offer_format" model="ir.ui.view">
+        <field name="name">esg.crm.service.line.list.offer.format</field>
+        <field name="model">esg.crm.service.line</field>
+        <field name="inherit_id" ref="custom_crm_sales.service_line_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='company_ids']" position="after">
+                <field name="esg_offer_template" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="res_company_form_offer_format" model="ir.ui.view">
+        <field name="name">res.company.offer.format</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="custom_crm_sales.res_company_form_commercial_offer"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@string='Manpower proposal content']" position="attributes">
+                <attribute name="invisible">esg_portal_offer_template not in ('manpower', 'fm', 'proposal')</attribute>
+            </xpath>
+            <xpath expr="//group[@string='Manpower proposal content']" position="after">
+                <group string="Facility management and general proposals">
+                    <div class="text-muted" colspan="2">Used by deals whose Service Line prints a facility management or general proposal, whatever this company's default format. One item per line.</div>
+                    <field name="esg_fm_terms" placeholder="Our price is lumpsum for one year maintenance..."/>
+                    <field name="esg_fm_standards" placeholder="ISO 41001:2018 (Facility Management System)"/>
+                    <field name="esg_general_terms"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="esg_fm_scope_line_list" model="ir.ui.view">
+        <field name="name">esg.fm.scope.line.list</field>
+        <field name="model">esg.fm.scope.line</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="category"/>
+                <field name="asset"/>
+                <field name="capacity" optional="show"/>
+                <field name="quantity"/>
+                <field name="ppm_frequency"/>
+                <field name="responsibility"/>
+                <field name="notes" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="crm_lead_form_fm_scope" model="ir.ui.view">
+        <field name="name">crm.lead.fm.scope</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="custom_crm_sales.crm_service_requirements_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='esg_service_requirement_ids']" position="after">
+                <group string="Site plan &amp; facilities" invisible="esg_service_line_code != 'facility_management'">
+                    <field name="esg_site_description" nolabel="1" colspan="2" placeholder="The site, its buildings and the facilities to be maintained."/>
+                </group>
+                <separator string="Scope of Works (assets and PPM)" invisible="esg_service_line_code != 'facility_management'"/>
+                <field name="esg_fm_scope_line_ids" nolabel="1" class="w-100" invisible="esg_service_line_code != 'facility_management'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sale_order_form_fm_scope" model="ir.ui.view">
+        <field name="name">sale.order.fm.scope</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="custom_crm_sales.sale_order_form_service_requirements"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='esg_shipping_pda']" position="before">
+                <page name="esg_fm_scope" string="Scope of Works" invisible="esg_offer_template != 'fm'">
+                    <group string="Site plan &amp; facilities">
+                        <field name="esg_site_description" nolabel="1" colspan="2"/>
+                    </group>
+                    <field name="esg_fm_scope_line_ids" nolabel="1" class="w-100"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

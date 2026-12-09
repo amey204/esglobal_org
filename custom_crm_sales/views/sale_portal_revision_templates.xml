@@ -61,7 +61,7 @@
         <t t-set="offer_company" t-value="sale_order.company_id"/>
         <t t-set="offer_lines" t-value="sale_order.order_line.filtered(lambda line: not line.display_type)"/>
         <t t-set="catering_lines" t-value="sale_order.order_line.filtered(lambda line: not line.display_type or line.display_type == 'line_section')"/>
-        <style t-if="offer_company.esg_portal_offer_template != 'standard'">
+        <style t-if="sale_order.esg_offer_template != 'standard'">
             .esg-commercial-offer { color: #243248; font-size: 0.95rem; }
             .esg-commercial-offer .esg-offer-header { border-bottom: 2px solid #6f496d; padding-bottom: 1rem; margin-bottom: 1.5rem; }
             .esg-commercial-offer .esg-offer-section { border: 1px solid #d9dfe7; border-radius: .4rem; padding: 1rem; margin: 1rem 0; }
@@ -82,7 +82,7 @@
             .esg-commercial-offer p { margin-bottom: 6px; }
             .esg-commercial-offer .table { font-size: 10px; }
         </style>
-        <style t-if="esg_report and offer_company.esg_portal_offer_template == 'manpower'">
+        <style t-if="esg_report and sale_order.esg_offer_template == 'manpower'">
             .esg-manpower-report .row { display: table !important; table-layout: fixed; width: 100%; margin: 0; }
             .esg-manpower-report .row &gt; .col-md-6 { display: table-cell !important; float: none !important; width: 50% !important; padding: 0 12px 0 0; vertical-align: top; }
             .esg-manpower-report dl.row { display: block !important; }
@@ -91,7 +91,7 @@
             .esg-manpower-report .esg-payment-information,
             .esg-manpower-report .esg-customer-credentials { page-break-inside: avoid; }
         </style>
-        <section t-if="offer_company.esg_portal_offer_template == 'manpower'" t-att-class="'esg-commercial-offer esg-manpower-report mb-4' if esg_report else 'esg-commercial-offer mb-4'">
+        <section t-if="sale_order.esg_offer_template in ('manpower', 'fm', 'proposal')" t-att-class="'esg-commercial-offer esg-manpower-report mb-4' if esg_report else 'esg-commercial-offer mb-4'">
             <header class="esg-offer-header d-flex justify-content-between align-items-start gap-3">
                 <div>
                     <img t-if="offer_company.logo and not esg_report" t-att-src="image_data_uri(offer_company.logo)" t-att-alt="offer_company.name" style="max-height:72px; max-width:220px; object-fit:contain" class="mb-2"/>
@@ -157,7 +157,25 @@
                 </div>
             </section>
 
-            <section class="esg-offer-section" t-if="offer_lines">
+            <section class="esg-offer-section" t-if="offer_lines and sale_order.esg_offer_template != 'manpower'">
+                <h5>Rates</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered esg-offer-lines mb-0">
+                        <thead><tr><th>Sl. No</th><th>Category</th><th>No of Personnel &amp; Services</th><th class="text-end">Rate (<span t-field="sale_order.currency_id"/>)</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="offer_lines" t-as="line">
+                                <td><span t-out="'%02d' % (line_index + 1)"/></td>
+                                <td><strong t-out="line.product_id.display_name or line.name"/></td>
+                                <td style="white-space:pre-line"><t t-if="line.name and line.name != line.product_id.display_name"><span t-field="line.name"/><br/></t><span t-field="line.product_uom_qty"/> <span t-field="line.product_uom_id"/></td>
+                                <td class="text-end"><span t-field="line.price_subtotal" t-options="{'widget': 'monetary', 'display_currency': sale_order.currency_id}"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="mt-2 mb-0"><strong t-field="sale_order.esg_amount_in_words"/> <span>– Excluding VAT</span></p>
+            </section>
+
+            <section class="esg-offer-section" t-if="offer_lines and sale_order.esg_offer_template == 'manpower'">
                 <h5>Commercial rates</h5>
                 <div class="table-responsive">
                     <table class="table table-sm table-bordered esg-offer-lines mb-0">
@@ -185,7 +203,41 @@
                 </table>
             </section>
 
-            <section class="esg-offer-section" t-att-style="'page-break-before:always' if esg_report else ''">
+            <t t-set="esg_list_terms" t-value="offer_company.esg_fm_terms if sale_order.esg_offer_template == 'fm' else offer_company.esg_general_terms"/>
+            <section class="esg-offer-section" t-if="sale_order.esg_offer_template != 'manpower' and esg_list_terms" t-att-style="'page-break-before:always' if esg_report else ''">
+                <h5>Terms and conditions</h5>
+                <ol class="mb-0"><li t-foreach="esg_list_terms.splitlines()" t-as="term" t-if="term.strip()" t-out="term.strip()"/></ol>
+            </section>
+            <section class="esg-offer-section" t-if="sale_order.esg_offer_template == 'fm' and offer_company.esg_fm_standards">
+                <h5>Standards</h5>
+                <ol class="mb-0"><li t-foreach="offer_company.esg_fm_standards.splitlines()" t-as="std" t-if="std.strip()" t-out="std.strip()"/></ol>
+            </section>
+            <section class="esg-offer-section" t-if="sale_order.esg_offer_template == 'fm' and sale_order.esg_site_description">
+                <h5>Site plan &amp; facilities</h5>
+                <div style="white-space:pre-line" t-field="sale_order.esg_site_description"/>
+            </section>
+            <section class="esg-offer-section" t-if="sale_order.esg_offer_template == 'fm' and sale_order.esg_fm_scope_line_ids">
+                <h5>Scope of works</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead><tr><th>Category</th><th>Asset Description</th><th>Capacity / Type</th><th class="text-end">Quantity</th><th>PPM Frequency</th><th>Responsibility / Notes</th></tr></thead>
+                        <tbody>
+                            <t t-set="esg_last_category" t-value="False"/>
+                            <tr t-foreach="sale_order.esg_fm_scope_line_ids" t-as="scope">
+                                <td><strong t-if="scope.category != esg_last_category" t-out="scope.category"/></td>
+                                <td t-out="scope.asset"/>
+                                <td t-out="scope.capacity or '-'"/>
+                                <td class="text-end" t-out="scope.quantity or ''"/>
+                                <td><span t-field="scope.ppm_frequency"/></td>
+                                <td><span t-field="scope.responsibility"/><t t-if="scope.notes"> · <span t-out="scope.notes"/></t></td>
+                                <t t-set="esg_last_category" t-value="scope.category"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="esg-offer-section" t-if="sale_order.esg_offer_template == 'manpower'" t-att-style="'page-break-before:always' if esg_report else ''">
                 <h5>Terms and conditions</h5>
                 <dl class="esg-offer-terms row mb-0">
                     <t t-foreach="[('Working and billing hours', offer_company.esg_offer_billing_hours), ('Billing terms', offer_company.esg_offer_billing_terms), ('Price includes', offer_company.esg_offer_price_includes), ('Ramadan timing', offer_company.esg_offer_ramadan_terms), ('Site safety', offer_company.esg_offer_site_safety), ('Mobilization', offer_company.esg_offer_mobilization), ('Training', offer_company.esg_offer_training), ('Supervision', offer_company.esg_offer_supervision), ('Off-hiring / termination', offer_company.esg_offer_termination), ('Tax', offer_company.esg_offer_tax_terms), ('Payment terms', offer_company.esg_offer_payment_terms), ('Demobilization', offer_company.esg_offer_demobilization), ('Gate pass procedure', offer_company.esg_offer_gate_pass)]" t-as="term">
@@ -228,7 +280,7 @@
             <p t-if="not esg_report" class="small text-muted">Customer acceptance and signature are completed through the quotation approval controls on this page.</p>
         </section>
 
-        <section t-elif="offer_company.esg_portal_offer_template == 'catering'" class="esg-commercial-offer mb-4">
+        <section t-elif="sale_order.esg_offer_template == 'catering'" class="esg-commercial-offer mb-4">
             <t t-set="esg_event" t-value="sale_order.esg_cat_mode == 'event'"/>
             <t t-set="offer_customer" t-value="sale_order.partner_id.commercial_partner_id"/>
             <header class="esg-offer-header d-flex justify-content-between align-items-start gap-3">
@@ -491,7 +543,7 @@
             <p class="small text-muted">Customer acceptance and signature are completed through the quotation approval controls on this page.</p>
         </section>
 
-        <section t-elif="offer_company.esg_portal_offer_template == 'air_import'" class="esg-commercial-offer mb-4">
+        <section t-elif="sale_order.esg_offer_template == 'air_import'" class="esg-commercial-offer mb-4">
             <t t-set="offer_customer" t-value="sale_order.partner_id.commercial_partner_id"/>
             <header class="esg-offer-header d-flex justify-content-between align-items-start gap-3">
                 <div>
@@ -612,7 +664,7 @@
             <p class="small text-muted">Customer acceptance and signature are completed through the quotation approval controls on this page.</p>
         </section>
 
-        <t t-elif="offer_company.esg_portal_offer_template == 'shipping_pda'" t-call="custom_crm_sales.shipping_pda_body"/>
+        <t t-elif="sale_order.esg_offer_template == 'shipping_pda'" t-call="custom_crm_sales.shipping_pda_body"/>
 
         <section t-else="" class="mb-4" t-if="offer_lines or sale_order.esg_contract_period or sale_order.esg_site_location">
             <h4>Commercial Proposal</h4>
@@ -711,7 +763,7 @@
                 <div class="tab-pane fade show active" id="esg-proposal" role="tabpanel" aria-labelledby="esg-proposal-tab">
                     <t t-call="custom_crm_sales.portal_revision_details"/>
                     <!-- sale_management's portal interaction reads this table's dataset on setup. -->
-                    <table t-if="sale_order.company_id.esg_portal_offer_template in ('manpower', 'catering', 'air_import', 'shipping_pda')"
+                    <table t-if="sale_order.esg_offer_template in ('manpower', 'fm', 'proposal', 'catering', 'air_import', 'shipping_pda')"
                            id="sales_order_table" class="d-none" hidden="hidden" aria-hidden="true"
                            t-att-data-order-id="sale_order.id" t-att-data-token="sale_order.access_token"/>
                     <div t-if="sale_order.esg_revision_number" class="alert alert-light border" role="status">
@@ -721,7 +773,7 @@
                             <li t-foreach="sale_order._esg_revision_changes()" t-as="change" t-out="change"/>
                         </ul>
                     </div>
-                    <div t-if="sale_order.company_id.esg_portal_offer_template not in ('manpower', 'catering', 'air_import', 'shipping_pda')">
+                    <div t-if="sale_order.esg_offer_template not in ('manpower', 'fm', 'proposal', 'catering', 'air_import', 'shipping_pda')">
                         <t t-call="#{sale_order._get_name_portal_content_view()}"/>
                     </div>
                 </div>
@@ -797,7 +849,7 @@
 
     <template id="report_saleorder_custom_dispatch" inherit_id="sale.report_saleorder_raw" name="Company-specific quotation PDF selection">
         <xpath expr="//t[@t-call='sale.report_saleorder_document']" position="replace">
-            <t t-if="doc.company_id.esg_portal_offer_template in ('manpower', 'catering', 'air_import', 'shipping_pda')" t-call="custom_crm_sales.report_commercial_document" t-lang="doc.partner_id.lang"/>
+            <t t-if="doc.esg_offer_template in ('manpower', 'fm', 'proposal', 'catering', 'air_import', 'shipping_pda')" t-call="custom_crm_sales.report_commercial_document" t-lang="doc.partner_id.lang"/>
             <t t-else="" t-call="sale.report_saleorder_document" t-lang="doc.partner_id.lang"/>
         </xpath>
     </template>
@@ -806,10 +858,10 @@
         <!-- Odoo attaches this same report when a portal customer signs. Custom company
              proposals must replace the native order body, not precede it. -->
         <xpath expr="//div[@class='page']" position="attributes">
-            <attribute name="t-if">doc.company_id.esg_portal_offer_template not in ('manpower', 'catering', 'air_import', 'shipping_pda')</attribute>
+            <attribute name="t-if">doc.esg_offer_template not in ('manpower', 'fm', 'proposal', 'catering', 'air_import', 'shipping_pda')</attribute>
         </xpath>
         <xpath expr="//div[@class='page']" position="after">
-            <div class="page" t-if="doc.company_id.esg_portal_offer_template in ('manpower', 'catering', 'air_import', 'shipping_pda')">
+            <div class="page" t-if="doc.esg_offer_template in ('manpower', 'fm', 'proposal', 'catering', 'air_import', 'shipping_pda')">
                 <t t-set="sale_order" t-value="doc"/>
                 <t t-set="esg_report" t-value="True"/>
                 <t t-call="custom_crm_sales.portal_revision_details"/>
