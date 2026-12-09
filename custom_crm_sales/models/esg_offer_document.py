@@ -16,10 +16,10 @@ from odoo.exceptions import UserError
 # Acceptance page boxes as fractions of the page (Odoo Sign coordinates),
 # matching the fixed acceptance table at the top of the document's last page.
 ACCEPT_ITEMS = [  # (item type xmlid, posX, posY, width, height)
-    ('sign.sign_item_type_name', 0.215, 0.205, 0.300, 0.022),
-    ('sign.sign_item_type_text', 0.640, 0.205, 0.270, 0.022),
-    ('sign.sign_item_type_signature', 0.215, 0.240, 0.300, 0.060),
-    ('sign.sign_item_type_date', 0.640, 0.240, 0.200, 0.022),
+    ('sign.sign_item_type_name', 0.215, 0.222, 0.270, 0.022),
+    ('sign.sign_item_type_text', 0.668, 0.222, 0.270, 0.022),
+    ('sign.sign_item_type_signature', 0.215, 0.258, 0.160, 0.060),
+    ('sign.sign_item_type_date', 0.385, 0.285, 0.110, 0.022),
 ]
 
 
@@ -203,7 +203,7 @@ class SaleOrderOfferDocument(models.Model):
         escalation = _('Rates increase by %g%% on each renewal / contract year.', self.esg_escalation_percent) \
             if self.esg_escalation_percent else ''
         rows = [
-            (_('Project Duration'), duration or self.esg_contract_period or ''),
+            (_('Project Duration'), duration or self._esg_doc_label('esg_contract_period')),
             (_('Location'), self.esg_site_location or self._esg_doc_label('esg_region')),
             (_('Billing Terms'), co.esg_offer_billing_terms or co.esg_offer_billing_hours or ''),
             (_('Price Includes'), co.esg_offer_price_includes or ''),

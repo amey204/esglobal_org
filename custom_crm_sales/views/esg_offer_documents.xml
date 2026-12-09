@@ -49,17 +49,15 @@
     <template id="esg_doc_letter_header" name="Letterhead header">
         <t t-set="co" t-value="sale_order.company_id"/>
         <t t-set="esg_logo" t-value="sale_order._esg_doc_logo_uri()"/>
-        <table style="width:100%; border:none !important; border-collapse:collapse; font-family: Arial, Helvetica, sans-serif;">
-            <tr style="border:none !important">
-                <td style="border:none !important; text-align:left; vertical-align:top; padding:0">
-                    <img t-if="esg_logo" t-att-src="esg_logo" t-att-alt="co.name" style="max-height:62px; max-width:230px"/>
-                    <strong t-else="" style="font-size:16px" t-out="co.name"/>
-                </td>
-                <td style="border:none !important; text-align:right; vertical-align:top; padding:6px 0 0 0; font-size:10px; color:#666">
-                    <t t-if="co.esg_offer_tagline" t-foreach="co.esg_offer_tagline.split('•')" t-as="tag"><span t-if="tag.strip()">● <span t-out="tag.strip()"/>  </span></t>
-                </td>
-            </tr>
-        </table>
+<div style="width:100%; overflow:hidden; font-family: Arial, Helvetica, sans-serif;">
+            <div style="float:right; padding-top:6px; font-size:10px; color:#666">
+                <t t-if="co.esg_offer_tagline" t-foreach="co.esg_offer_tagline.split('•')" t-as="tag"><span t-if="tag.strip()">● <span t-out="tag.strip()"/>  </span></t>
+            </div>
+            <div style="float:left">
+                <img t-if="esg_logo" t-att-src="esg_logo" t-att-alt="co.name" style="max-height:62px; max-width:230px"/>
+                <strong t-else="" style="font-size:16px" t-out="co.name"/>
+            </div>
+        </div>
     </template>
 
     <template id="esg_doc_letter_footer" name="Letterhead footer">
@@ -83,10 +81,8 @@
         <t t-set="esg_red" t-value="co.esg_offer_brand_color or '#c8102e'"/>
         <t t-set="esg_contact" t-value="sale_order._esg_doc_contact()"/>
         <t t-set="esg_sig" t-value="sale_order._esg_doc_signatory()"/>
-        <table class="esg-doc-meta mb-2">
-            <tr><td>Date</td><td>: <span t-field="sale_order.date_order" t-options="{'widget': 'date', 'format': 'dd MMMM yyyy'}"/></td></tr>
-            <tr><td>Ref No</td><td>: <span t-out="sale_order.esg_ref_no or sale_order.name"/></td></tr>
-        </table>
+        <div>Date &#160;&#160;&#160;: <span t-field="sale_order.date_order" t-options="{'widget': 'date', 'format': 'dd MMMM yyyy'}"/></div>
+        <div>Ref No : <span t-out="sale_order.esg_ref_no or sale_order.name"/></div>
         <div class="esg-doc-title" t-out="sale_order.esg_doc_title"/>
         <table class="esg-grid">
             <tr>
@@ -165,12 +161,10 @@
             <p t-if="co.esg_offer_choose_text" style="white-space:pre-line" t-out="co.esg_offer_choose_text"/>
 
             <div class="esg-sec">Commercial Proposal:</div>
-            <table class="esg-kv">
-                <tr t-if="sale_order.esg_contract_period"><td>Contract Period</td><td>:</td><td t-out="sale_order.esg_contract_period"/></tr>
-                <tr t-elif="sale_order.esg_duration"><td>Contract Term</td><td>:</td><td><span t-out="'%g' % sale_order.esg_duration"/> <span t-out="sale_order._esg_doc_label('esg_duration_unit')"/></td></tr>
-                <tr t-if="co.esg_offer_validity_days"><td>Proposal Validity</td><td>:</td><td><span t-out="'%02d' % co.esg_offer_validity_days"/> <span t-field="co.esg_offer_validity_unit"/> from the date of submission.</td></tr>
-                <tr t-if="sale_order.esg_working_hours_shift or co.esg_offer_billing_hours"><td>Working / Billing Hours</td><td>:</td><td t-out="sale_order.esg_working_hours_shift or co.esg_offer_billing_hours"/></tr>
-            </table>
+<div t-if="sale_order.esg_contract_period"><span style="display:inline-block; width:170px">Contract Period</span>: <span t-out="sale_order._esg_doc_label('esg_contract_period') or sale_order.esg_contract_period"/></div>
+            <div t-elif="sale_order.esg_duration"><span style="display:inline-block; width:170px">Contract Term</span>: <span t-out="'%g' % sale_order.esg_duration"/> <span t-out="sale_order._esg_doc_label('esg_duration_unit')"/></div>
+            <div t-if="co.esg_offer_validity_days"><span style="display:inline-block; width:170px">Proposal Validity</span>: <span t-out="'%02d' % co.esg_offer_validity_days"/> <span t-field="co.esg_offer_validity_unit"/> from the date of submission.</div>
+            <div t-if="sale_order.esg_working_hours_shift or co.esg_offer_billing_hours"><span style="display:inline-block; width:170px">Working / Billing Hours</span>: <span t-out="sale_order.esg_working_hours_shift or co.esg_offer_billing_hours"/></div>
 
             <!-- Rates -->
             <div t-att-class="'esg-keep' if len(offer_lines) &lt;= 12 else ''">
@@ -357,15 +351,11 @@
 
     <!-- Use the client-format documents on the quotation link and in the PDF. -->
     <template id="portal_revision_details_client_format" inherit_id="custom_crm_sales.portal_revision_details" name="Client-format proposal documents">
-        <xpath expr="//section[@t-if=&quot;sale_order.esg_offer_template in ('manpower', 'fm', 'proposal')&quot;]" position="before">
+        <xpath expr="//section[@t-if=&quot;sale_order.esg_offer_template in ('manpower', 'fm', 'proposal')&quot;]" position="replace">
             <t t-if="sale_order.esg_offer_template in ('manpower', 'fm', 'proposal')" t-call="custom_crm_sales.esg_doc_proposal"/>
+        </xpath>
+        <xpath expr="//section[@t-elif=&quot;sale_order.esg_offer_template == 'air_import'&quot;]" position="replace">
             <t t-elif="sale_order.esg_offer_template == 'air_import'" t-call="custom_crm_sales.esg_doc_freight"/>
-        </xpath>
-        <xpath expr="//section[@t-if=&quot;sale_order.esg_offer_template in ('manpower', 'fm', 'proposal')&quot;]" position="attributes">
-            <attribute name="t-if">False</attribute>
-        </xpath>
-        <xpath expr="//section[@t-elif=&quot;sale_order.esg_offer_template == 'air_import'&quot;]" position="attributes">
-            <attribute name="t-elif">False</attribute>
         </xpath>
     </template>
 
