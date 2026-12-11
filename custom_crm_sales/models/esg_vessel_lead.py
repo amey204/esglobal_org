@@ -36,6 +36,10 @@ class CrmLeadVessel(models.Model):
     _inherit = 'crm.lead'
 
     esg_line_anchor_kind = fields.Selection(related='esg_service_line.esg_job_anchor_kind', string='Service Anchor')
+    # Superseded by the two tick boxes below; kept because tracked history refers to it.
+    esg_job_for = fields.Selection(
+        [('vessel', 'Vessel'), ('building', 'Building / Site'), ('general', 'General')],
+        string='Job Is For (old)')
     esg_job_for_vessel = fields.Boolean('For a Vessel', tracking=True,
         help='The work is for a vessel (ship supplies, crew, port call ...).')
     esg_job_for_building = fields.Boolean('For a Building / Site', tracking=True,
