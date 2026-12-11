@@ -524,7 +524,8 @@
         <field name="arch" type="xml">
             <list create="0" delete="0" default_order="lead_id, sequence" decoration-success="state == 'done'" decoration-muted="not active">
                 <field name="active" column_invisible="1"/>
-                <field name="lead_id" string="Deal"/>
+                <field name="esg_service_type_id" string="Service"/>
+                <field name="lead_id" string="Deal" optional="hide"/>
                 <field name="name" string="Task"/>
                 <field name="esg_needs" string="Needs" optional="show"/>
                 <field name="esg_assignee_id" widget="many2one_avatar_user" readonly="1"/>
@@ -542,7 +543,8 @@
         <field name="inherit_id" ref="crm.crm_lead_view_form"/>
         <field name="priority">230</field>
         <field name="arch" type="xml">
-            <xpath expr="//button[@name='action_esg_open_prequote']" position="replace">
+            <xpath expr="//button[@name='action_esg_open_prequote']" position="replace"/>
+            <xpath expr="//div[@name='button_box']/*[1]" position="before">
                 <button name="action_esg_open_enquiry_tasks" type="object" class="oe_stat_button" icon="fa-tasks"
                         invisible="type != 'opportunity' or not esg_enquiry_task_count">
                     <div class="o_stat_info">
