@@ -424,3 +424,34 @@ class MailActivityCheckAccepts(models.Model):
                     {'esg_prequote_fingerprint': lead._esg_prequote_digest()})
         return res
 
+
+
+class ServiceTypePrequotePlans(models.Model):
+    _inherit = 'esg.crm.service.type'
+
+    esg_prequote_plan_count = fields.Integer(compute='_compute_esg_prequote_plan_count')
+
+    def _compute_esg_prequote_plan_count(self):
+        Plan = self.env['mail.activity.plan']
+        for service_type in self:
+            service_type.esg_prequote_plan_count = Plan.search_count([
+                ('res_model', '=', 'crm.lead'),
+                ('esg_prequote_service_type_ids', 'in', service_type.ids)]) if service_type.id else 0
+
+    def action_esg_open_prequote_plans(self):
+        self.ensure_one()
+        plans = self.env['mail.activity.plan'].search([
+            ('res_model', '=', 'crm.lead'), ('esg_prequote_service_type_ids', 'in', self.ids)])
+        action = {
+            'type': 'ir.actions.act_window', 'name': _('Pre-quote Checks – %s') % self.name,
+            'res_model': 'mail.activity.plan',
+            'domain': [('res_model', '=', 'crm.lead'), ('esg_prequote_service_type_ids', 'in', self.ids)],
+            'context': {'default_res_model': 'crm.lead',
+                        'default_esg_prequote_service_type_ids': [self.id],
+                        'default_name': _('%s — Pre-quote Checks') % self.name},
+        }
+        if len(plans) == 1:
+            action.update(view_mode='form', res_id=plans.id)
+        else:
+            action.update(view_mode='list,form')
+        return action

@@ -645,6 +645,23 @@
             </list>
         </field>
     </record>
+    <record id="service_type_form_prequote_plans" model="ir.ui.view">
+        <field name="name">esg.crm.service.type.prequote.plans</field>
+        <field name="model">esg.crm.service.type</field>
+        <field name="inherit_id" ref="custom_crm_sales.service_type_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/*[1]" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_esg_open_prequote_plans" type="object" class="oe_stat_button" icon="fa-check-square-o">
+                        <div class="o_stat_info">
+                            <span class="o_stat_value"><field name="esg_prequote_plan_count"/></span>
+                            <span class="o_stat_text">Pre-quote Checks</span>
+                        </div>
+                    </button>
+                </div>
+            </xpath>
+        </field>
+    </record>
     <record id="esg_prequote_check_complete_form" model="ir.ui.view">
         <field name="name">esg.prequote.check.complete.form</field>
         <field name="model">esg.prequote.check.complete</field>
