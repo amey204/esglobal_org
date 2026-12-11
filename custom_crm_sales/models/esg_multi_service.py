@@ -128,4 +128,10 @@ class CrmLeadMultiService(models.Model):
         res = super().convert_opportunity(partner, user_ids=user_ids, team_id=team_id)
         for deal in deals:
             deal.convert_opportunity(partner, user_ids=user_ids)
+        # Conversion may hand every deal the same team; put each back with
+        # the team that handles its own service line.
+        for lead in (self | deals):
+            team = lead._esg_team_for_service()
+            if team and team != lead.team_id:
+                lead.with_context(esg_no_team_route=True).write({'team_id': team.id})
         return res
