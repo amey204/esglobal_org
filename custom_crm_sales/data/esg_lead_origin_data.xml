@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Opportunity -->
+        <record id="esg_origin_tender_project" model="esg.lead.origin"><field name="name">Tender / project</field><field name="channel">opportunity</field><field name="enquiry_type">tender_rfp</field><field name="sequence">1</field></record>
+        <record id="esg_origin_tender_rfp" model="esg.lead.origin"><field name="name">Tender / RFP</field><field name="channel">opportunity</field><field name="enquiry_type">tender_rfp</field><field name="sequence">2</field></record>
+        <record id="esg_origin_rfq" model="esg.lead.origin"><field name="name">RFQ</field><field name="channel">opportunity</field><field name="enquiry_type">new_enquiry</field><field name="sequence">3</field></record>
+        <record id="esg_origin_rfq_various" model="esg.lead.origin"><field name="name">RFQ from various clients</field><field name="channel">opportunity</field><field name="enquiry_type">new_enquiry</field><field name="sequence">4</field></record>
+        <record id="esg_origin_new_enquiry" model="esg.lead.origin"><field name="name">New enquiry</field><field name="channel">opportunity</field><field name="enquiry_type">new_enquiry</field><field name="sequence">5</field></record>
+        <record id="esg_origin_port_enquiry" model="esg.lead.origin"><field name="name">New enquiry from port</field><field name="channel">opportunity</field><field name="enquiry_type">new_enquiry</field><field name="sequence">6</field></record>
+        <record id="esg_origin_existing" model="esg.lead.origin"><field name="name">Existing client</field><field name="channel">opportunity</field><field name="enquiry_type">existing_adhoc</field><field name="sequence">7</field></record>
+        <record id="esg_origin_existing_service" model="esg.lead.origin"><field name="name">Existing client new service</field><field name="channel">opportunity</field><field name="enquiry_type">existing_new_site</field><field name="sequence">8</field></record>
+        <record id="esg_origin_existing_product" model="esg.lead.origin"><field name="name">Existing client new product line</field><field name="channel">opportunity</field><field name="enquiry_type">existing_new_site</field><field name="sequence">9</field></record>
+        <record id="esg_origin_existing_adhoc" model="esg.lead.origin"><field name="name">Existing client ad-hoc request</field><field name="channel">opportunity</field><field name="enquiry_type">existing_adhoc</field><field name="sequence">10</field></record>
+        <record id="esg_origin_renewal" model="esg.lead.origin"><field name="name">Renewal</field><field name="channel">opportunity</field><field name="enquiry_type">renewal</field><field name="sequence">11</field></record>
+        <record id="esg_origin_referral" model="esg.lead.origin"><field name="name">Referral</field><field name="channel">opportunity</field><field name="enquiry_type">referral</field><field name="sequence">12</field></record>
+        <record id="esg_origin_intercompany" model="esg.lead.origin"><field name="name">Intercompany</field><field name="channel">opportunity</field><field name="enquiry_type">intercompany</field><field name="sequence">13</field></record>
+        <record id="esg_origin_intercompany_inhouse" model="esg.lead.origin"><field name="name">Intercompany / in-house</field><field name="channel">opportunity</field><field name="enquiry_type">intercompany</field><field name="sequence">14</field></record>
+        <record id="esg_origin_intercompany_stores" model="esg.lead.origin"><field name="name">Intercompany (group stores)</field><field name="channel">opportunity</field><field name="enquiry_type">intercompany</field><field name="sequence">15</field></record>
+        <!-- Digital lead -->
+        <record id="esg_origin_web_form" model="esg.lead.origin"><field name="name">Website form</field><field name="channel">digital</field><field name="enquiry_type">new_enquiry</field><field name="response_hours">24</field><field name="sequence">1</field></record>
+        <record id="esg_origin_google_ads" model="esg.lead.origin"><field name="name">Google Ads</field><field name="channel">digital</field><field name="enquiry_type">new_enquiry</field><field name="response_hours">24</field><field name="sequence">2</field></record>
+        <record id="esg_origin_meta_ads" model="esg.lead.origin"><field name="name">Meta Ads</field><field name="channel">digital</field><field name="enquiry_type">new_enquiry</field><field name="response_hours">24</field><field name="sequence">3</field></record>
+        <record id="esg_origin_linkedin" model="esg.lead.origin"><field name="name">LinkedIn</field><field name="channel">digital</field><field name="enquiry_type">new_enquiry</field><field name="response_hours">24</field><field name="sequence">4</field></record>
+        <record id="esg_origin_tender_portal" model="esg.lead.origin"><field name="name">Tender portal</field><field name="channel">digital</field><field name="enquiry_type">tender_rfp</field><field name="response_hours">24</field><field name="sequence">5</field></record>
+        <record id="esg_origin_whatsapp" model="esg.lead.origin"><field name="name">WhatsApp Business</field><field name="channel">digital</field><field name="enquiry_type">new_enquiry</field><field name="response_hours">24</field><field name="sequence">6</field></record>
+        <!-- Salesman daily report -->
+        <record id="esg_origin_client_visit" model="esg.lead.origin"><field name="name">Client visit</field><field name="channel">salesman</field><field name="enquiry_type">new_enquiry</field><field name="sequence">1</field></record>
+        <record id="esg_origin_call" model="esg.lead.origin"><field name="name">Call</field><field name="channel">salesman</field><field name="enquiry_type">new_enquiry</field><field name="sequence">2</field></record>
+        <record id="esg_origin_site_observation" model="esg.lead.origin"><field name="name">Site observation</field><field name="channel">salesman</field><field name="enquiry_type">new_enquiry</field><field name="sequence">3</field></record>
+    </data>
+</odoo>

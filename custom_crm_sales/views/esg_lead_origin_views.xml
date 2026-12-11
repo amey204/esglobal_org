@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="esg_lead_origin_list" model="ir.ui.view">
+        <field name="name">esg.lead.origin.list</field>
+        <field name="model">esg.lead.origin</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="channel"/><field name="name"/><field name="enquiry_type"/>
+                <field name="response_hours" optional="show"/>
+                <field name="company_ids" widget="many2many_tags" optional="show" groups="base.group_multi_company"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="esg_lead_origin_search" model="ir.ui.view">
+        <field name="name">esg.lead.origin.search</field>
+        <field name="model">esg.lead.origin</field>
+        <field name="arch" type="xml">
+            <search><field name="name"/><filter name="g_channel" string="Intake Route" context="{'group_by': 'channel'}"/></search>
+        </field>
+    </record>
+    <record id="esg_lead_origin_action" model="ir.actions.act_window">
+        <field name="name">Lead Sources</field><field name="res_model">esg.lead.origin</field>
+        <field name="view_mode">list</field><field name="context">{'search_default_g_channel': 1}</field>
+    </record>
+    <menuitem id="esg_lead_origin_menu" name="Lead Sources" parent="crm.crm_menu_config" action="esg_lead_origin_action" sequence="5"/>
+
+    <record id="crm_lead_form_lead_origin" model="ir.ui.view">
+        <field name="name">crm.lead.lead.origin</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="custom_crm_sales.crm_lead_view_form_custom_crm_sales"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='esg_enquiry_type']" position="before">
+                <field name="esg_lead_origin_id" options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="crm_lead_search_lead_origin" model="ir.ui.view">
+        <field name="name">crm.lead.search.lead.origin</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.view_crm_case_opportunities_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="esg_lead_origin_id"/>
+                <filter name="g_esg_lead_origin" string="Lead Source" context="{'group_by': 'esg_lead_origin_id'}"/>
+                <filter name="g_esg_lead_channel" string="Intake Route" context="{'group_by': 'esg_lead_channel'}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
