@@ -60,6 +60,8 @@ class CrmLeadMultiService(models.Model):
         'crm.lead', string='Raised From', readonly=True, copy=False, index=True,
         help='The enquiry this deal was split from.')
     esg_related_deal_count = fields.Integer(compute='_compute_esg_related_deals', string='Related Deals')
+    esg_related_deal_ids = fields.Many2many('crm.lead', compute='_compute_esg_related_deals',
+                                            string='Other Services in this Enquiry')
     esg_team_user_ids = fields.Many2many('res.users', compute='_compute_esg_team_user_ids',
                                          string='Team Salespeople')
 
@@ -106,7 +108,9 @@ class CrmLeadMultiService(models.Model):
 
     def _compute_esg_related_deals(self):
         for lead in self:
-            lead.esg_related_deal_count = len(lead._esg_deal_group() - lead) if lead.id else 0
+            others = (lead._esg_deal_group() - lead) if lead.id else self.browse()
+            lead.esg_related_deal_ids = others
+            lead.esg_related_deal_count = len(others)
 
     def action_esg_open_related_deals(self):
         self.ensure_one()

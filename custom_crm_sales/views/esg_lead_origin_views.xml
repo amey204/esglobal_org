@@ -166,6 +166,29 @@
             <xpath expr="//field[@name='esg_offer_template']" position="after"><field name="esg_job_anchor_kind"/></xpath>
         </field>
     </record>
+    <record id="crm_lead_form_related_deals" model="ir.ui.view">
+        <field name="name">crm.lead.related.deals</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">180</field>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='esg_enquiry_registration']" position="after">
+                <div invisible="type != 'opportunity' or not esg_related_deal_count" class="mb-3">
+                    <div class="fw-bold mb-1">Other services in this enquiry (each runs as its own deal)</div>
+                    <field name="esg_related_deal_ids" nolabel="1" readonly="1">
+                        <list create="0" delete="0" open_form_view="1">
+                            <field name="esg_service_type_id" string="Service"/>
+                            <field name="name" string="Deal"/>
+                            <field name="team_id"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="stage_id"/>
+                            <field name="esg_prequote_status" string="Checks"/>
+                        </list>
+                    </field>
+                </div>
+            </xpath>
+        </field>
+    </record>
     <record id="crm_team_form_service_lines" model="ir.ui.view">
         <field name="name">crm.team.service.lines</field>
         <field name="model">crm.team</field>
