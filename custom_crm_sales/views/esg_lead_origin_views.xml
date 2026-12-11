@@ -227,6 +227,34 @@
     </record>
     <menuitem id="esg_vessel_type_menu" name="Vessel Types" parent="crm.crm_menu_config" action="esg_vessel_type_action" sequence="7"/>
     <menuitem id="esg_port_operation_menu" name="Port Call Operations" parent="crm.crm_menu_config" action="esg_port_operation_action" sequence="8"/>
+    <!-- Margin policy lives on the product; the Service Type keeps workflow only. -->
+    <record id="service_type_form_no_margin" model="ir.ui.view">
+        <field name="name">esg.crm.service.type.no.margin</field>
+        <field name="model">esg.crm.service.type</field>
+        <field name="inherit_id" ref="custom_crm_sales.service_type_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='margin_min_percent']/../.." position="attributes">
+                <attribute name="string">Default Margin for New Products</attribute>
+            </xpath>
+            <xpath expr="//field[@name='margin_min_percent']/../../div" position="replace">
+                <div class="text-muted" colspan="2">Only a starting value. Each product carries its own minimum / target / maximum margin (product → BOQ &amp; Margin), and that is what deals are checked against. A product with no margin of its own uses these defaults.</div>
+            </xpath>
+        </field>
+    </record>
+    <record id="product_template_form_margin_policy" model="ir.ui.view">
+        <field name="name">product.template.margin.policy</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="custom_crm_sales.product_template_form_esg_bom"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[field[@name='esg_rate_validity_ok']]/field[@name='esg_margin_policy_min']" position="replace">
+                <field name="esg_margin_min_percent" invisible="esg_charge_rule == 'pass_through'"/>
+                <field name="esg_margin_target_percent" invisible="esg_charge_rule == 'pass_through'"/>
+                <field name="esg_margin_max_percent" invisible="esg_charge_rule == 'pass_through'"/>
+                <div colspan="2" class="text-muted" invisible="esg_charge_rule != 'pass_through'">Pass-through at cost: no margin check.</div>
+                <div colspan="2" class="text-muted" invisible="esg_charge_rule == 'pass_through' or esg_margin_min_percent or esg_margin_target_percent or esg_margin_max_percent">No margin set here: the Service Type default (<field name="esg_margin_policy_min" readonly="1" class="d-inline"/>% minimum) applies.</div>
+            </xpath>
+        </field>
+    </record>
     <record id="crm_team_form_service_lines" model="ir.ui.view">
         <field name="name">crm.team.service.lines</field>
         <field name="model">crm.team</field>

@@ -88,3 +88,4 @@ from . import esg_industry
 from . import esg_lead_origin
 from . import esg_vessel_lead
 from . import esg_multi_service
+from . import esg_product_margin

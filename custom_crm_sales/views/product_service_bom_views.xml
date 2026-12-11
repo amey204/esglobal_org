@@ -94,7 +94,7 @@
                         <i class="fa fa-exclamation-triangle" aria-hidden="true"/>
                         <div class="flex-grow-1">
                             <strong>Below the margin band.</strong>
-                            The minimum for this service type is
+                            The minimum for this product is
                             <field name="esg_margin_policy_min" readonly="1" class="d-inline"/>%,
                             and this prices at
                             <field name="esg_client_margin_percent" readonly="1" class="d-inline"/>%.
