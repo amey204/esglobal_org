@@ -304,10 +304,10 @@
         <field name="priority">200</field>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='esg_prequote_check_ids']/kanban//div[hasclass('fw-semibold')]" position="after">
-                <div class="small" invisible="not esg_needs">
+                <div class="small" t-if="record.esg_needs.raw_value">
                     <span class="text-muted">Needs: </span><field name="esg_needs"/>
                 </div>
-                <div class="small text-danger" invisible="not esg_missing_info or state == 'done'">
+                <div class="small text-danger" t-if="record.esg_missing_info.raw_value and record.state.raw_value !== 'done'">
                     <i class="fa fa-exclamation-circle" title="Missing information"/> Still missing: <field name="esg_missing_info"/>
                 </div>
             </xpath>
