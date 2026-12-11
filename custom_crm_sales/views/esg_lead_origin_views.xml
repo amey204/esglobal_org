@@ -437,10 +437,8 @@
                 <attribute name="invisible">esg_prequote_view_is_other or esg_prequote_view_missing</attribute>
             </xpath>
             <xpath expr="//field[@name='esg_prequote_check_ids']" position="before">
-                <div class="alert alert-light border d-flex align-items-center gap-2" role="status" invisible="not esg_prequote_view_is_other">
-                    <i class="fa fa-link" title="Related deal"/>
-                    <span>Checks of the related deal <strong><field name="esg_prequote_view_deal_id" readonly="1" options="{'no_open': True}" class="d-inline"/></strong>. Completing them here completes them on that deal.</span>
-                    <button name="action_esg_open_view_deal" type="object" string="Open Deal" class="btn-link ms-auto" icon="fa-external-link"/>
+                <div class="small text-muted mb-2" invisible="not esg_prequote_view_is_other">
+                    <i class="fa fa-link me-1" title="Checks of this service"/>Checks for <field name="esg_view_service_type_id" readonly="1" options="{'no_open': True}" class="d-inline fw-semibold"/> in this enquiry
                 </div>
                 <div class="alert alert-warning d-flex align-items-center gap-2" role="status" invisible="not esg_prequote_view_missing">
                     <span>This service has no deal of its own yet.</span>
