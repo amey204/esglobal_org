@@ -53,6 +53,7 @@ class CrmLeadEnquiryChecks(models.Model):
         string='Service Lines of the Selected Service')
     esg_view_service_type_id = fields.Many2one(
         'esg.crm.service.type', compute='_compute_esg_prequote_view', string='Selected Service')
+    esg_view_caption = fields.Char(compute='_compute_esg_prequote_view')
     # Kept so views saved by the earlier version still validate during upgrade.
     esg_view_rate_fixed = fields.Boolean(compute='_compute_esg_prequote_view')
 
@@ -129,6 +130,8 @@ class CrmLeadEnquiryChecks(models.Model):
             lead.esg_view_requirement_ids = real.esg_service_requirement_ids if real else False
             lead.esg_view_service_type_id = real.esg_service_type_id if real else False
             lead.esg_view_rate_fixed = bool(real and real.esg_rate_fixed)
+            lead.esg_view_caption = _('Checks for %s in this enquiry') % real.esg_service_type_id.name \
+                if real and real.esg_service_type_id else False
 
     @api.depends('esg_prequote_check_ids.state', 'esg_prequote_check_ids.active',
                  'esg_prequote_check_ids.esg_required_field_ids', 'esg_prequote_view_plan_id')
@@ -368,6 +371,16 @@ class PrequoteCheckTaskWork(models.Model):
         if not values:
             return True
         return super().write(values)
+
+    def action_esg_open_task(self):
+        """Complete Check on the deal opens the task itself, in a popup."""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window', 'name': self.name,
+            'res_model': 'esg.crm.prequote.check', 'res_id': self.id,
+            'view_mode': 'form', 'target': 'new',
+            'views': [(self.env.ref('custom_crm_sales.esg_prequote_check_form_clean').id, 'form')],
+        }
 
     def action_esg_task_load_items(self):
         self.mapped('lead_id').action_esg_load_service_products()

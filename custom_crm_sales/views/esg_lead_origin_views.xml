@@ -397,7 +397,7 @@
         <field name="priority">205</field>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='esg_prequote_check_ids']/kanban//button[@name='action_complete']" position="attributes">
-                <attribute name="name">action_esg_complete_with_feedback</attribute>
+                <attribute name="name">action_esg_open_task</attribute>
             </xpath>
         </field>
     </record>
@@ -438,7 +438,7 @@
             </xpath>
             <xpath expr="//field[@name='esg_prequote_check_ids']" position="before">
                 <div class="small text-muted mb-2" invisible="not esg_prequote_view_is_other">
-                    <i class="fa fa-link me-1" title="Checks of this service"/>Checks for <field name="esg_view_service_type_id" readonly="1" options="{'no_open': True}" class="d-inline fw-semibold"/> in this enquiry
+                    <i class="fa fa-link me-1" title="Checks of this service"/><field name="esg_view_caption" class="d-inline"/>
                 </div>
                 <div class="alert alert-warning d-flex align-items-center gap-2" role="status" invisible="not esg_prequote_view_missing">
                     <span>This service has no deal of its own yet.</span>
@@ -458,7 +458,7 @@
                                     <div class="small text-danger" invisible="not esg_missing_info or state == 'done'"><i class="fa fa-exclamation-circle" title="Missing information"/> Still missing: <field name="esg_missing_info"/></div>
                                     <div class="text-muted small d-flex flex-wrap gap-2"><field name="user_id"/><span>·</span><field name="state"/><span>· Due</span><field name="date_deadline"/></div>
                                 </div>
-                                <button name="action_esg_complete_with_feedback" type="object" string="Complete Check" class="btn btn-outline-primary btn-sm" invisible="not can_complete"/>
+                                <button name="action_esg_open_task" type="object" string="Complete Check" class="btn btn-outline-primary btn-sm" invisible="not can_complete"/>
                             </div>
                         </t></templates>
                     </kanban>
