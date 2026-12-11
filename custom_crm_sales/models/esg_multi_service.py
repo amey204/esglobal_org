@@ -12,6 +12,7 @@ Sales teams name the service lines they handle, so each deal lands with the
 right team of its company.
 """
 from odoo import _, api, fields, models
+from .enquiry_prequote import _FLOW
 
 # Copied from the original lead to each related deal so the deals start equal.
 _SHARED_FIELDS = ('capacity_available', 'decision_maker')
@@ -145,6 +146,13 @@ class CrmLeadMultiService(models.Model):
 
     def write(self, vals):
         res = super().write(vals)
+        if 'user_id' in vals:
+            # Open pre-quote checks follow the salesperson.
+            for lead in self.filtered('user_id'):
+                checks = lead.sudo().esg_prequote_check_ids.filtered(lambda c: c.state == 'pending')
+                if checks:
+                    checks.write({'user_id': lead.user_id.id})
+                    checks.mapped('activity_id').write({'user_id': lead.user_id.id})
         if 'esg_service_type_id' in vals and 'team_id' not in vals \
                 and not self.env.context.get('esg_no_team_route'):
             for lead in self:
@@ -170,7 +178,7 @@ class CrmLeadMultiService(models.Model):
         self.ensure_one()
         deal = self.with_company(self.company_id).copy({
             'company_id': self.company_id.id,
-            'name': '%s – %s' % (self.name, service_type.name),
+            'name': '%s – %s' % (self._esg_deal_base_name(), service_type.name),
             'type': 'lead',
             'esg_service_line': service_type.service_line.id,
             'esg_service_type_id': service_type.id,
@@ -187,6 +195,41 @@ class CrmLeadMultiService(models.Model):
             deal.sudo().write(shared)
         deal.message_post(body=_('Raised from "%s" for the additional service %s.') % (self.name, service_type.name))
         return deal
+
+    def _esg_deal_base_name(self):
+        """What the enquiry is about, without the main service in it.
+
+        Related deals used to be named "<lead name> – <service>", and the lead
+        name usually names the main service, so a Husbandry deal read as
+        "... Stevedoring ... – Husbandry". The vessel and port (or the client)
+        identify the enquiry; the service names the deal.
+        """
+        self.ensure_one()
+        prefix = ''
+        if self.name and self.name.startswith('[') and ']' in self.name:
+            prefix = self.name[:self.name.index(']') + 1] + ' '
+        if self.esg_vessel_id:
+            port = self.esg_port_call_id.name or self.esg_vessel_id.location or ''
+            base = ', '.join(filter(None, [self.esg_vessel_id.name, port]))
+        else:
+            base = self.partner_id.commercial_partner_id.name or self.partner_name or self.name
+        return prefix + base
+
+    def _esg_ensure_enquiry_number(self):
+        """Deals split from one enquiry share its number: ENQ/…/00322, -2, -3."""
+        children = self.filtered(lambda l: l.type == 'opportunity' and l.esg_parent_lead_id
+                                 and not l.esg_enquiry_number)
+        res = super(CrmLeadMultiService, self - children)._esg_ensure_enquiry_number()
+        for deal in children.sorted('id'):
+            parent = deal.esg_parent_lead_id
+            if not parent.esg_enquiry_number:
+                parent._esg_ensure_enquiry_number()
+            siblings = parent.with_context(active_test=False).search(
+                [('esg_parent_lead_id', '=', parent.id)], order='id')
+            index = list(siblings.ids).index(deal.id) + 2 if deal.id in siblings.ids else len(siblings) + 1
+            deal.with_context(esg_prequote_flow=_FLOW).write(
+                {'esg_enquiry_number': '%s-%s' % (parent.esg_enquiry_number, index)})
+        return res
 
     def convert_opportunity(self, partner, user_ids=False, team_id=False):
         deals = self.env['crm.lead']
