@@ -23,6 +23,54 @@ VESSEL_TYPES = [
 ]
 
 
+class EsgVesselType(models.Model):
+    _name = 'esg.vessel.type'
+    _description = 'Vessel Type'
+    _order = 'sequence, name'
+    name = fields.Char(required=True, translate=True)
+    sequence = fields.Integer(default=10)
+    active = fields.Boolean(default=True)
+
+
+class EsgPortOperation(models.Model):
+    _name = 'esg.port.operation'
+    _description = 'Port Call Operation'
+    _order = 'sequence, name'
+    name = fields.Char(required=True, translate=True)
+    sequence = fields.Integer(default=10)
+    active = fields.Boolean(default=True)
+
+
+# Vessel / port call details a service type can ask for on the lead.
+VESSEL_DETAILS = [
+    ('vessel_type', 'Vessel Type'), ('port', 'Port of Call'), ('voyage', 'Voyage / Port Call No.'),
+    ('eta', 'ETA / ETD'), ('operation', 'Operation'), ('berth', 'Berth / Anchorage'),
+    ('cargo', 'Cargo'), ('tonnage', 'Cargo Quantity (MT)'), ('crew', 'Crew On / Off'),
+    ('cash', 'Cash to Master'), ('delivery', 'Delivery Date & Point'), ('calls', 'Expected Calls / Year'),
+]
+DEFAULT_DETAILS = ('vessel_type', 'port', 'voyage', 'eta', 'operation', 'cargo', 'calls')
+
+
+class EsgServiceTypeVessel(models.Model):
+    _inherit = 'esg.crm.service.type'
+
+    esg_line_anchor_kind = fields.Selection(related='service_line.esg_job_anchor_kind', string='Line Job Anchor')
+    esg_vessel_detail_ids = fields.Many2many(
+        'esg.vessel.detail', 'esg_service_type_vessel_detail_rel', 'type_id', 'detail_id',
+        string='Vessel Details on the Lead',
+        help='Which vessel / port call boxes a lead for this service shows. Leave empty for the standard set.')
+
+
+class EsgVesselDetail(models.Model):
+    _name = 'esg.vessel.detail'
+    _description = 'Vessel Detail Captured on Leads'
+    _order = 'sequence, id'
+    name = fields.Char(required=True, translate=True)
+    code = fields.Selection(VESSEL_DETAILS, required=True)
+    sequence = fields.Integer(default=10)
+    _code_uniq = models.Constraint('unique(code)', 'Each vessel detail exists once.')
+
+
 class EsgServiceLineAnchor(models.Model):
     _inherit = 'esg.crm.service.line'
 
@@ -65,14 +113,31 @@ class CrmLeadVessel(models.Model):
     esg_vessel_id = fields.Many2one(
         'esg.job.anchor', string='Vessel', tracking=True,
         domain="[('kind', '=', 'vessel'), ('company_id', '=', company_id)]")
-    esg_vessel_type = fields.Selection(VESSEL_TYPES, string='Vessel Type')
+    esg_vessel_type = fields.Selection(VESSEL_TYPES, string='Vessel Type (old)')
+    esg_vessel_type_id = fields.Many2one('esg.vessel.type', string='Vessel Type')
     esg_port_call_id = fields.Many2one('esg.port', string='Port of Call', tracking=True)
     esg_voyage = fields.Char('Voyage / Port Call No.')
     esg_eta = fields.Datetime('ETA', tracking=True)
     esg_etd = fields.Datetime('ETD')
-    esg_operation = fields.Selection(OPERATIONS, string='Operation')
+    esg_operation = fields.Selection(OPERATIONS, string='Operation (old)')
+    esg_operation_id = fields.Many2one('esg.port.operation', string='Operation')
+    esg_berth = fields.Char('Berth / Anchorage')
+    esg_cargo_tonnage = fields.Float('Cargo Quantity (MT)', digits=(16, 2))
+    esg_crew_on = fields.Integer('Crew On')
+    esg_crew_off = fields.Integer('Crew Off')
+    esg_cash_to_master = fields.Float('Cash to Master (USD)', digits=(16, 2))
+    esg_delivery_date = fields.Date('Delivery Date')
+    esg_delivery_point = fields.Char('Delivery Point')
+    esg_vf_codes = fields.Char(compute='_compute_esg_vf_codes',
+                               help='Vessel details the service type asks for, comma separated.')
     esg_cargo = fields.Char('Cargo / Quantity')
     esg_calls_per_year = fields.Integer('Expected Calls / Year', aggregator='sum')
+
+    @api.depends('esg_service_type_id', 'esg_service_type_id.esg_vessel_detail_ids')
+    def _compute_esg_vf_codes(self):
+        for lead in self:
+            codes = lead.esg_service_type_id.esg_vessel_detail_ids.mapped('code') or list(DEFAULT_DETAILS)
+            lead.esg_vf_codes = ',' + ','.join(codes) + ','
 
     @api.onchange('esg_src_port_id')
     def _onchange_esg_src_port_call(self):

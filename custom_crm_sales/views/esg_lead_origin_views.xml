@@ -126,19 +126,27 @@
                     <field name="esg_job_for_vessel" string="Vessel"/>
                     <field name="esg_job_for_building" string="Building / Site"/>
                 </group>
+                <field name="esg_vf_codes" invisible="1"/>
                 <group name="esg_vessel_capture" string="Vessel &amp; Port Call" col="2" invisible="not esg_show_vessel">
                     <group>
                         <field name="esg_vessel_id" context="{'default_kind': 'vessel', 'default_company_id': company_id}"/>
-                        <field name="esg_vessel_type"/>
-                        <field name="esg_port_call_id" options="{'no_create': True}"/>
-                        <field name="esg_voyage"/>
+                        <field name="esg_vessel_type_id" invisible="',vessel_type,' not in esg_vf_codes" options="{'no_create': True}"/>
+                        <field name="esg_port_call_id" invisible="',port,' not in esg_vf_codes" options="{'no_create': True}"/>
+                        <field name="esg_voyage" invisible="',voyage,' not in esg_vf_codes"/>
+                        <field name="esg_berth" invisible="',berth,' not in esg_vf_codes"/>
+                        <field name="esg_operation_id" invisible="',operation,' not in esg_vf_codes" options="{'no_create': True}"/>
+                        <field name="esg_crew_on" invisible="',crew,' not in esg_vf_codes"/>
+                        <field name="esg_crew_off" invisible="',crew,' not in esg_vf_codes"/>
                     </group>
                     <group>
-                        <field name="esg_eta"/>
-                        <field name="esg_etd"/>
-                        <field name="esg_operation"/>
-                        <field name="esg_cargo"/>
-                        <field name="esg_calls_per_year"/>
+                        <field name="esg_eta" invisible="',eta,' not in esg_vf_codes"/>
+                        <field name="esg_etd" invisible="',eta,' not in esg_vf_codes"/>
+                        <field name="esg_cargo" invisible="',cargo,' not in esg_vf_codes"/>
+                        <field name="esg_cargo_tonnage" invisible="',tonnage,' not in esg_vf_codes"/>
+                        <field name="esg_cash_to_master" invisible="',cash,' not in esg_vf_codes"/>
+                        <field name="esg_delivery_date" invisible="',delivery,' not in esg_vf_codes"/>
+                        <field name="esg_delivery_point" invisible="',delivery,' not in esg_vf_codes"/>
+                        <field name="esg_calls_per_year" invisible="',calls,' not in esg_vf_codes"/>
                     </group>
                 </group>
             </xpath>
@@ -189,6 +197,36 @@
             </xpath>
         </field>
     </record>
+    <record id="service_type_form_vessel_details" model="ir.ui.view">
+        <field name="name">esg.crm.service.type.vessel.details</field>
+        <field name="model">esg.crm.service.type</field>
+        <field name="inherit_id" ref="custom_crm_sales.service_type_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='esg_intercompany_direct']/../.." position="after">
+                <field name="esg_line_anchor_kind" invisible="1"/>
+                <group string="Vessel Details on the Lead" invisible="esg_line_anchor_kind not in ('vessel', 'per_job')">
+                    <field name="esg_vessel_detail_ids" widget="many2many_checkboxes" nolabel="1" colspan="2"/>
+                    <div class="text-muted" colspan="2">Boxes a lead for this service shows under Vessel &amp; Port Call. Nothing ticked shows the standard set: vessel type, port, voyage, ETA / ETD, operation, cargo and calls per year. All are optional on the lead.</div>
+                </group>
+            </xpath>
+        </field>
+    </record>
+    <record id="esg_vessel_type_list" model="ir.ui.view">
+        <field name="name">esg.vessel.type.list</field><field name="model">esg.vessel.type</field>
+        <field name="arch" type="xml"><list editable="bottom"><field name="sequence" widget="handle"/><field name="name"/><field name="active" widget="boolean_toggle"/></list></field>
+    </record>
+    <record id="esg_port_operation_list" model="ir.ui.view">
+        <field name="name">esg.port.operation.list</field><field name="model">esg.port.operation</field>
+        <field name="arch" type="xml"><list editable="bottom"><field name="sequence" widget="handle"/><field name="name"/><field name="active" widget="boolean_toggle"/></list></field>
+    </record>
+    <record id="esg_vessel_type_action" model="ir.actions.act_window">
+        <field name="name">Vessel Types</field><field name="res_model">esg.vessel.type</field><field name="view_mode">list</field>
+    </record>
+    <record id="esg_port_operation_action" model="ir.actions.act_window">
+        <field name="name">Port Call Operations</field><field name="res_model">esg.port.operation</field><field name="view_mode">list</field>
+    </record>
+    <menuitem id="esg_vessel_type_menu" name="Vessel Types" parent="crm.crm_menu_config" action="esg_vessel_type_action" sequence="7"/>
+    <menuitem id="esg_port_operation_menu" name="Port Call Operations" parent="crm.crm_menu_config" action="esg_port_operation_action" sequence="8"/>
     <record id="crm_team_form_service_lines" model="ir.ui.view">
         <field name="name">crm.team.service.lines</field>
         <field name="model">crm.team</field>

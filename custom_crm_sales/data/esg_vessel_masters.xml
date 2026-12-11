@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="esg_vessel_type_tanker" model="esg.vessel.type"><field name="name">Tanker</field><field name="sequence">1</field></record>
+        <record id="esg_vessel_type_chemical" model="esg.vessel.type"><field name="name">Chemical Tanker</field><field name="sequence">2</field></record>
+        <record id="esg_vessel_type_gas" model="esg.vessel.type"><field name="name">LPG / LNG Carrier</field><field name="sequence">3</field></record>
+        <record id="esg_vessel_type_bulk" model="esg.vessel.type"><field name="name">Bulk Carrier</field><field name="sequence">4</field></record>
+        <record id="esg_vessel_type_container" model="esg.vessel.type"><field name="name">Container</field><field name="sequence">5</field></record>
+        <record id="esg_vessel_type_general" model="esg.vessel.type"><field name="name">General Cargo</field><field name="sequence">6</field></record>
+        <record id="esg_vessel_type_offshore" model="esg.vessel.type"><field name="name">Offshore</field><field name="sequence">7</field></record>
+        <record id="esg_vessel_type_cruise" model="esg.vessel.type"><field name="name">Cruise</field><field name="sequence">8</field></record>
+        <record id="esg_vessel_type_roro" model="esg.vessel.type"><field name="name">Ro-Ro</field><field name="sequence">9</field></record>
+        <record id="esg_vessel_type_other" model="esg.vessel.type"><field name="name">Other</field><field name="sequence">10</field></record>
+        <record id="esg_port_operation_discharge" model="esg.port.operation"><field name="name">Discharge</field><field name="sequence">1</field></record>
+        <record id="esg_port_operation_loading" model="esg.port.operation"><field name="name">Loading</field><field name="sequence">2</field></record>
+        <record id="esg_port_operation_both" model="esg.port.operation"><field name="name">Discharge &amp; Loading</field><field name="sequence">3</field></record>
+        <record id="esg_port_operation_bunkering" model="esg.port.operation"><field name="name">Bunkering</field><field name="sequence">4</field></record>
+        <record id="esg_port_operation_sts" model="esg.port.operation"><field name="name">Ship-to-Ship Transfer</field><field name="sequence">5</field></record>
+        <record id="esg_port_operation_crew_change" model="esg.port.operation"><field name="name">Crew Change</field><field name="sequence">6</field></record>
+        <record id="esg_port_operation_repairs" model="esg.port.operation"><field name="name">Repairs / Dry-dock</field><field name="sequence">7</field></record>
+        <record id="esg_port_operation_opl" model="esg.port.operation"><field name="name">OPL / Transit Call</field><field name="sequence">8</field></record>
+        <record id="esg_port_operation_layup" model="esg.port.operation"><field name="name">Lay-up</field><field name="sequence">9</field></record>
+        <record id="esg_port_operation_other" model="esg.port.operation"><field name="name">Other</field><field name="sequence">10</field></record>
+    </data>
+    <data>
+        <record id="esg_vessel_detail_vessel_type" model="esg.vessel.detail"><field name="name">Vessel Type</field><field name="code">vessel_type</field><field name="sequence">1</field></record>
+        <record id="esg_vessel_detail_port" model="esg.vessel.detail"><field name="name">Port of Call</field><field name="code">port</field><field name="sequence">2</field></record>
+        <record id="esg_vessel_detail_voyage" model="esg.vessel.detail"><field name="name">Voyage / Port Call No.</field><field name="code">voyage</field><field name="sequence">3</field></record>
+        <record id="esg_vessel_detail_eta" model="esg.vessel.detail"><field name="name">ETA / ETD</field><field name="code">eta</field><field name="sequence">4</field></record>
+        <record id="esg_vessel_detail_operation" model="esg.vessel.detail"><field name="name">Operation</field><field name="code">operation</field><field name="sequence">5</field></record>
+        <record id="esg_vessel_detail_berth" model="esg.vessel.detail"><field name="name">Berth / Anchorage</field><field name="code">berth</field><field name="sequence">6</field></record>
+        <record id="esg_vessel_detail_cargo" model="esg.vessel.detail"><field name="name">Cargo</field><field name="code">cargo</field><field name="sequence">7</field></record>
+        <record id="esg_vessel_detail_tonnage" model="esg.vessel.detail"><field name="name">Cargo Quantity (MT)</field><field name="code">tonnage</field><field name="sequence">8</field></record>
+        <record id="esg_vessel_detail_crew" model="esg.vessel.detail"><field name="name">Crew On / Off</field><field name="code">crew</field><field name="sequence">9</field></record>
+        <record id="esg_vessel_detail_cash" model="esg.vessel.detail"><field name="name">Cash to Master</field><field name="code">cash</field><field name="sequence">10</field></record>
+        <record id="esg_vessel_detail_delivery" model="esg.vessel.detail"><field name="name">Delivery Date &amp; Point</field><field name="code">delivery</field><field name="sequence">11</field></record>
+        <record id="esg_vessel_detail_calls" model="esg.vessel.detail"><field name="name">Expected Calls / Year</field><field name="code">calls</field><field name="sequence">12</field></record>
+    </data>
+</odoo>

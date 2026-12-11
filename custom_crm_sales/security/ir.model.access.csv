@@ -119,3 +119,9 @@ access_esg_lead_origin_user,esg lead origin user,model_esg_lead_origin,base.grou
 access_esg_lead_origin_manager,esg lead origin manager,model_esg_lead_origin,sales_team.group_sale_manager,1,1,1,1
 access_esg_port_user,esg port user,model_esg_port,base.group_user,1,0,0,0
 access_esg_port_manager,esg port manager,model_esg_port,sales_team.group_sale_manager,1,1,1,1
+access_esg_vessel_type_user,esg_vessel_type user,model_esg_vessel_type,base.group_user,1,0,0,0
+access_esg_vessel_type_manager,esg_vessel_type manager,model_esg_vessel_type,sales_team.group_sale_manager,1,1,1,1
+access_esg_port_operation_user,esg_port_operation user,model_esg_port_operation,base.group_user,1,0,0,0
+access_esg_port_operation_manager,esg_port_operation manager,model_esg_port_operation,sales_team.group_sale_manager,1,1,1,1
+access_esg_vessel_detail_user,esg_vessel_detail user,model_esg_vessel_detail,base.group_user,1,0,0,0
+access_esg_vessel_detail_manager,esg_vessel_detail manager,model_esg_vessel_detail,sales_team.group_sale_manager,1,1,1,1
