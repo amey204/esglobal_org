@@ -227,8 +227,13 @@ class CrmLeadPrequoteTasks(models.Model):
 
 
 class PrequoteCheckTask(models.Model):
-    """A pre-quote check read as a task: everything needed to do it, on one page."""
-    _inherit = 'esg.crm.prequote.check'
+    """A pre-quote check read as a task: everything needed to do it, on one page.
+
+    It carries its own chatter and followers, so anyone can be added to follow
+    a task without following the whole deal.
+    """
+    _name = 'esg.crm.prequote.check'
+    _inherit = ['esg.crm.prequote.check', 'mail.thread']
 
     esg_assignee_id = fields.Many2one(
         'res.users', string='Assigned To', compute='_compute_esg_assignee', readonly=False,
@@ -242,6 +247,15 @@ class PrequoteCheckTask(models.Model):
     esg_eta = fields.Datetime(related='lead_id.esg_eta', string='ETA')
     esg_lead_user_id = fields.Many2one(related='lead_id.user_id', string='Salesperson')
     esg_instructions = fields.Html(compute='_compute_esg_instructions', string='Instructions')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        checks = super(PrequoteCheckTask, self.with_context(mail_create_nolog=True)).create(vals_list)
+        for check in checks.sudo():
+            partners = (check.user_id | check.lead_id.user_id).mapped('partner_id')
+            if partners:
+                check.message_subscribe(partner_ids=partners.ids)
+        return checks
 
     @api.depends('user_id')
     def _compute_esg_assignee(self):
@@ -281,6 +295,10 @@ class PrequoteCheckTask(models.Model):
             check.sudo().with_context(esg_prequote_flow=_FLOW).write({'user_id': user.id})
             if check.activity_id:
                 check.activity_id.sudo().with_context(esg_prequote_flow=_FLOW).write({'user_id': user.id})
+            check.sudo().message_subscribe(partner_ids=user.partner_id.ids)
+            check.sudo().message_post(
+                body=_('Reassigned from %(old)s to %(new)s.', old=previous.name, new=user.name),
+                subtype_xmlid='mail.mt_note')
             check.lead_id.sudo().message_post(
                 body=_('Pre-quote task "%(task)s" reassigned from %(old)s to %(new)s by %(by)s.',
                        task=check.name, old=previous.name, new=user.name, by=self.env.user.name),

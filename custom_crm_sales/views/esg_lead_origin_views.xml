@@ -566,6 +566,7 @@
                     <separator string="Documents" invisible="not attachment_ids"/>
                     <field name="attachment_ids" widget="many2many_binary" readonly="1" invisible="not attachment_ids"/>
                 </sheet>
+                <chatter/>
             </form>
         </field>
     </record>
