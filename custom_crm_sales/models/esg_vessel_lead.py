@@ -27,14 +27,27 @@ class EsgServiceLineAnchor(models.Model):
     _inherit = 'esg.crm.service.line'
 
     esg_job_anchor_kind = fields.Selection(
-        ANCHORS, string='Job Anchor',
-        help='What jobs of this service hang under. Vessel-based lines capture vessel and port call on the lead.')
+        ANCHORS + [('per_job', 'Per job (vessel, building or general)')], string='Job Anchor',
+        help='What jobs of this service hang under. Vessel-based lines capture vessel and port call on the lead. '
+             '"Per job" lets the salesperson say on each lead whether the job is for a vessel, a building or general.')
 
 
 class CrmLeadVessel(models.Model):
     _inherit = 'crm.lead'
 
     esg_line_anchor_kind = fields.Selection(related='esg_service_line.esg_job_anchor_kind', string='Service Anchor')
+    esg_job_for = fields.Selection(
+        [('vessel', 'Vessel'), ('building', 'Building / Site'), ('general', 'General')],
+        string='Job Is For', tracking=True,
+        help='For services that can be for a vessel, a building or general work: what this job is for.')
+    esg_anchor_kind = fields.Selection(
+        ANCHORS + [('per_job', 'Per job')], compute='_compute_esg_anchor_kind', string='Job Anchor')
+
+    @api.depends('esg_line_anchor_kind', 'esg_job_for')
+    def _compute_esg_anchor_kind(self):
+        for lead in self:
+            kind = lead.esg_line_anchor_kind
+            lead.esg_anchor_kind = (lead.esg_job_for or 'per_job') if kind == 'per_job' else kind
     esg_vessel_id = fields.Many2one(
         'esg.job.anchor', string='Vessel', tracking=True,
         domain="[('kind', '=', 'vessel'), ('company_id', '=', company_id)]")

@@ -119,7 +119,11 @@
             </xpath>
             <xpath expr="//group[@name='lead_capture_details']" position="before">
                 <field name="esg_line_anchor_kind" invisible="1"/>
-                <group name="esg_vessel_capture" string="Vessel &amp; Port Call" col="2" invisible="esg_line_anchor_kind != 'vessel'">
+                <field name="esg_anchor_kind" invisible="1"/>
+                <group name="esg_job_for_group" invisible="esg_line_anchor_kind != 'per_job'">
+                    <field name="esg_job_for" widget="radio" options="{'horizontal': true}"/>
+                </group>
+                <group name="esg_vessel_capture" string="Vessel &amp; Port Call" col="2" invisible="esg_anchor_kind != 'vessel'">
                     <group>
                         <field name="esg_vessel_id" context="{'default_kind': 'vessel', 'default_company_id': company_id}"/>
                         <field name="esg_vessel_type"/>
@@ -136,10 +140,10 @@
                 </group>
             </xpath>
             <xpath expr="//group[@name='lead_capture_details']" position="attributes">
-                <attribute name="invisible">esg_line_anchor_kind == 'vessel'</attribute>
+                <attribute name="invisible">esg_anchor_kind == 'vessel'</attribute>
             </xpath>
             <xpath expr="//group[@name='lead_capture_additional_logistics']" position="attributes">
-                <attribute name="invisible">esg_line_anchor_kind == 'vessel'</attribute>
+                <attribute name="invisible">esg_anchor_kind == 'vessel'</attribute>
             </xpath>
         </field>
     </record>
