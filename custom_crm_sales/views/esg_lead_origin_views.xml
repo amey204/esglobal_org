@@ -352,7 +352,7 @@
                             <span class="fw-semibold">Service lines</span>
                             <button name="action_esg_load_service_products" type="object" string="Load standard items"
                                     class="btn-secondary btn-sm" icon="fa-list"
-                                    help="Adds every product of this service once, quantity 1. Adjust or remove afterwards."/>
+                                    title="Adds every product of this service once, quantity 1. Adjust or remove afterwards."/>
                         </div>
                         <field name="esg_service_requirement_ids" nolabel="1" readonly="esg_rate_fixed"
                                context="{'default_service_type_id': esg_service_type_id}">
