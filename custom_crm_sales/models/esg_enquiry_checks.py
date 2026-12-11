@@ -15,6 +15,7 @@ the checks of every service.
 """
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from .enquiry_prequote import _FLOW
 
 # Facts about the vessel call itself, shared by every service of the enquiry.
 _ENQUIRY_SYNC_FIELDS = (
@@ -44,13 +45,14 @@ class CrmLeadEnquiryChecks(models.Model):
         'esg.crm.prequote.check', compute='_compute_esg_prequote_view', string='Checks')
     esg_view_progress = fields.Char(compute='_compute_esg_prequote_view', string='Checks Complete')
     esg_view_status = fields.Selection(
-        related='esg_prequote_view_deal_id.esg_prequote_status', string='Pre-quote Status')
-    esg_view_requirement_ids = fields.One2many(
-        related='esg_prequote_view_deal_id.esg_service_requirement_ids', readonly=False,
+        [('not_started', 'Not Started'), ('pending', 'In Progress'),
+         ('changed', 'Requirements Changed'), ('done', 'Complete')],
+        compute='_compute_esg_prequote_view', string='Pre-quote Status')
+    esg_view_requirement_ids = fields.Many2many(
+        'esg.crm.service.requirement', compute='_compute_esg_prequote_view',
         string='Service Lines of the Selected Service')
     esg_view_service_type_id = fields.Many2one(
-        related='esg_prequote_view_deal_id.esg_service_type_id', string='Selected Service')
-    esg_view_rate_fixed = fields.Boolean(related='esg_prequote_view_deal_id.esg_rate_fixed')
+        'esg.crm.service.type', compute='_compute_esg_prequote_view', string='Selected Service')
 
     # ---- plans and the deal behind each -------------------------------
     def _esg_plan_for_service(self, service_type):
@@ -120,6 +122,10 @@ class CrmLeadEnquiryChecks(models.Model):
             lead.esg_view_check_ids = checks
             done = len(checks.filtered(lambda c: c.state == 'done'))
             lead.esg_view_progress = '%s / %s' % (done, len(checks))
+            real = deal if deal.id and not missing else False
+            lead.esg_view_status = real.esg_prequote_status if real else False
+            lead.esg_view_requirement_ids = real.esg_service_requirement_ids if real else False
+            lead.esg_view_service_type_id = real.esg_service_type_id if real else False
 
     @api.depends('esg_prequote_check_ids.state', 'esg_prequote_check_ids.active',
                  'esg_prequote_check_ids.esg_required_field_ids', 'esg_prequote_view_plan_id')
@@ -136,6 +142,19 @@ class CrmLeadEnquiryChecks(models.Model):
         for lead in self:
             (lead.esg_prequote_view_deal_id or lead).action_esg_load_service_products()
         return True
+
+    def action_esg_edit_view_lines(self):
+        """Edit the selected service's lines in a popup, without leaving this deal."""
+        self.ensure_one()
+        deal = self.esg_prequote_view_deal_id
+        return {
+            'type': 'ir.actions.act_window', 'name': _('Service lines – %s') % deal.name,
+            'res_model': 'esg.crm.service.requirement', 'view_mode': 'list', 'target': 'new',
+            'views': [(self.env.ref('custom_crm_sales.esg_view_requirement_popup_list').id, 'list')],
+            'domain': [('lead_id', '=', deal.id)],
+            'context': {'default_lead_id': deal.id,
+                        'default_service_type_id': deal.esg_service_type_id.id},
+        }
 
     def action_esg_open_view_deal(self):
         self.ensure_one()
@@ -173,3 +192,94 @@ class CrmLeadEnquiryChecks(models.Model):
                 if others:
                     others.sudo().with_context(esg_enquiry_sync=True).write(shared)
         return res
+
+
+class CrmLeadPrequoteTasks(models.Model):
+    _inherit = 'crm.lead'
+
+    esg_enquiry_task_count = fields.Integer(compute='_compute_esg_enquiry_tasks')
+    esg_enquiry_task_label = fields.Char(compute='_compute_esg_enquiry_tasks')
+
+    def _compute_esg_enquiry_tasks(self):
+        Check = self.env['esg.crm.prequote.check']
+        for lead in self:
+            deals = lead._esg_enquiry_deals() if lead.id else lead
+            checks = Check.search([('lead_id', 'in', deals.ids)]) if lead.id else Check
+            done = len(checks.filtered(lambda c: c.state == 'done'))
+            lead.esg_enquiry_task_count = len(checks)
+            lead.esg_enquiry_task_label = '%s / %s' % (done, len(checks))
+
+    def action_esg_open_enquiry_tasks(self):
+        """Every pre-quote check of the enquiry, one task each, by deal."""
+        self.ensure_one()
+        deals = self._esg_enquiry_deals()
+        return {
+            'type': 'ir.actions.act_window', 'name': _('Pre-quote Tasks'),
+            'res_model': 'esg.crm.prequote.check', 'view_mode': 'list,form',
+            'views': [(self.env.ref('custom_crm_sales.esg_prequote_task_list').id, 'list'),
+                      (self.env.ref('custom_crm_sales.esg_prequote_check_form_clean').id, 'form')],
+            'domain': [('lead_id', 'in', deals.ids)],
+            'context': {'create': False, 'delete': False,
+                        'group_by': ['lead_id'] if len(deals) > 1 else []},
+        }
+
+
+class PrequoteCheckTask(models.Model):
+    """A pre-quote check read as a task: everything needed to do it, on one page."""
+    _inherit = 'esg.crm.prequote.check'
+
+    esg_assignee_id = fields.Many2one(
+        'res.users', string='Assigned To', compute='_compute_esg_assignee', readonly=False,
+        domain="[('share', '=', False)]",
+        help='Hand the task to someone else; the activity moves with it.')
+    esg_partner_id = fields.Many2one(related='lead_id.partner_id', string='Customer')
+    esg_enquiry_number = fields.Char(related='lead_id.esg_enquiry_number', string='Enquiry')
+    esg_service_type_id = fields.Many2one(related='lead_id.esg_service_type_id', string='Service')
+    esg_vessel_id = fields.Many2one(related='lead_id.esg_vessel_id', string='Vessel')
+    esg_port_call_id = fields.Many2one(related='lead_id.esg_port_call_id', string='Port of Call')
+    esg_eta = fields.Datetime(related='lead_id.esg_eta', string='ETA')
+    esg_lead_user_id = fields.Many2one(related='lead_id.user_id', string='Salesperson')
+    esg_instructions = fields.Html(compute='_compute_esg_instructions', string='Instructions')
+
+    @api.depends('user_id')
+    def _compute_esg_assignee(self):
+        for check in self:
+            check.esg_assignee_id = check.user_id
+
+    def _compute_esg_instructions(self):
+        for check in self:
+            note = check.activity_id.note if check.activity_id else False
+            if not note:
+                template = check.lead_id.esg_prequote_plan_id.template_ids.filtered(
+                    lambda t: t.sequence == check.sequence
+                    and (t.summary or t.activity_type_id.name) == check.name)[:1]
+                note = template.note
+            check.esg_instructions = note or False
+
+    def write(self, values):
+        if 'esg_assignee_id' in values:
+            values = dict(values)
+            user = self.env['res.users'].browse(values.pop('esg_assignee_id'))
+            self._esg_reassign(user)
+            if not values:
+                return True
+        return super().write(values)
+
+    def _esg_reassign(self, user):
+        for check in self:
+            if not user or user == check.user_id:
+                continue
+            check.check_access('read')
+            check.lead_id.check_access('write')
+            if check.state != 'pending' or not check.active:
+                raise UserError(_('Only an open task can be reassigned.'))
+            if user.share or check.lead_id.company_id not in user.company_ids:
+                raise UserError(_('%s cannot work on this company\'s deals.') % user.name)
+            previous = check.user_id
+            check.sudo().with_context(esg_prequote_flow=_FLOW).write({'user_id': user.id})
+            if check.activity_id:
+                check.activity_id.sudo().with_context(esg_prequote_flow=_FLOW).write({'user_id': user.id})
+            check.lead_id.sudo().message_post(
+                body=_('Pre-quote task "%(task)s" reassigned from %(old)s to %(new)s by %(by)s.',
+                       task=check.name, old=previous.name, new=user.name, by=self.env.user.name),
+                subtype_xmlid='mail.mt_note', partner_ids=user.partner_id.ids)

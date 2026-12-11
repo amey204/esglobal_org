@@ -356,14 +356,27 @@
                             <button name="action_esg_load_view_products" type="object" string="Load standard items"
                                     class="btn-secondary btn-sm" icon="fa-list"
                                     title="Adds every product of this service once, quantity 1. Adjust or remove afterwards."/>
+                            <button name="action_esg_edit_view_lines" type="object" string="Edit lines"
+                                    class="btn-secondary btn-sm" icon="fa-pencil" invisible="not esg_prequote_view_is_other"/>
                         </div>
-                        <field name="esg_view_service_type_id" invisible="1"/><field name="esg_view_rate_fixed" invisible="1"/>
-                        <field name="esg_view_requirement_ids" nolabel="1" readonly="esg_view_rate_fixed"
-                               context="{'default_service_type_id': esg_view_service_type_id}">
+                        <field name="esg_view_service_type_id" invisible="1"/>
+                        <field name="esg_view_requirement_ids" nolabel="1" readonly="1" invisible="not esg_prequote_view_is_other">
+                            <list>
+                                <field name="product_id" string="Item"/>
+                                <field name="name" string="Description"/>
+                                <field name="quantity" string="Qty"/>
+                                <field name="product_uom_id" string="UoM"/>
+                                <field name="currency_id" column_invisible="True"/>
+                                <field name="esg_price_total" string="Price" sum="Total"/>
+                            </list>
+                        </field>
+                        <field name="esg_service_requirement_ids" nolabel="1" readonly="esg_rate_fixed"
+                               invisible="esg_prequote_view_is_other"
+                               context="{'default_service_type_id': esg_service_type_id}">
                             <list editable="bottom">
                                 <field name="sequence" widget="handle"/>
                                 <field name="product_id" string="Item"
-                                       domain="[('type','=','service'),('sale_ok','=',True),('esg_service_type_ids','in',[parent.esg_view_service_type_id]),'|',('company_id','=',False),('company_id','=',parent.company_id)]"
+                                       domain="[('type','=','service'),('sale_ok','=',True),('esg_service_type_ids','in',[parent.esg_service_type_id]),'|',('company_id','=',False),('company_id','=',parent.company_id)]"
                                        options="{'no_create': True}"/>
                                 <field name="name" string="Description"/>
                                 <field name="quantity" string="Qty"/>
@@ -460,32 +473,88 @@
         <field name="model">esg.crm.prequote.check</field>
         <field name="priority">5</field>
         <field name="arch" type="xml">
-            <form string="Pre-quote Check" create="0" edit="0" delete="0">
+            <form string="Pre-quote Task" create="0" delete="0">
+                <header>
+                    <field name="can_complete" invisible="1"/>
+                    <button name="action_esg_complete_with_feedback" type="object" string="Complete Check" class="btn-primary" invisible="not can_complete"/>
+                    <button name="action_open_documents" type="object" string="Documents" icon="fa-paperclip"/>
+                    <field name="state" widget="statusbar" readonly="1"/>
+                </header>
                 <sheet>
-                    <div class="d-flex align-items-center gap-2 mb-2">
+                    <field name="active" invisible="1"/>
+                    <div class="d-flex align-items-center gap-2 mb-3">
                         <h3 class="mb-0"><field name="name" readonly="1"/></h3>
-                        <field name="state" widget="badge" decoration-success="state == 'done'" readonly="1"/>
                         <span class="badge text-bg-secondary" invisible="active">Previous cycle</span>
                     </div>
-                    <field name="active" invisible="1"/>
                     <group col="2">
-                        <group>
-                            <field name="lead_id" string="Deal" readonly="1" options="{'no_open': True}"/>
-                            <field name="user_id" widget="many2one_avatar_user" readonly="1"/>
+                        <group string="Task">
+                            <field name="esg_assignee_id" widget="many2one_avatar_user" options="{'no_create': True}"
+                                   readonly="state != 'pending' or not active"/>
                             <field name="date_deadline" readonly="1"/>
-                        </group>
-                        <group>
+                            <field name="esg_needs" string="Information Needed" readonly="1" invisible="not esg_needs"/>
+                            <field name="esg_missing_info" string="Still Missing" readonly="1" class="text-danger" invisible="not esg_missing_info or state == 'done'"/>
                             <field name="completed_by_id" widget="many2one_avatar_user" readonly="1" invisible="state != 'done'"/>
                             <field name="completed_on" readonly="1" invisible="state != 'done'"/>
-                            <field name="esg_needs" string="Information Needed" readonly="1" invisible="not esg_needs"/>
+                        </group>
+                        <group string="Deal">
+                            <field name="lead_id" string="Deal" readonly="1"/>
+                            <field name="esg_enquiry_number" readonly="1"/>
+                            <field name="esg_partner_id" readonly="1"/>
+                            <field name="esg_service_type_id" readonly="1"/>
+                            <field name="esg_lead_user_id" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="esg_vessel_id" readonly="1" invisible="not esg_vessel_id"/>
+                            <field name="esg_port_call_id" readonly="1" invisible="not esg_port_call_id"/>
+                            <field name="esg_eta" readonly="1" invisible="not esg_eta"/>
                         </group>
                     </group>
+                    <separator string="Instructions" invisible="not esg_instructions"/>
+                    <field name="esg_instructions" readonly="1" nolabel="1" invisible="not esg_instructions"/>
                     <separator string="Result / Remarks"/>
-                    <field name="esg_feedback" readonly="1" nolabel="1" placeholder="No remarks were recorded for this check."/>
+                    <field name="esg_feedback" readonly="1" nolabel="1" placeholder="Recorded when the check is completed."/>
                     <separator string="Documents" invisible="not attachment_ids"/>
                     <field name="attachment_ids" widget="many2many_binary" readonly="1" invisible="not attachment_ids"/>
                 </sheet>
             </form>
+        </field>
+    </record>
+    <record id="esg_prequote_task_list" model="ir.ui.view">
+        <field name="name">esg.crm.prequote.task.list</field>
+        <field name="model">esg.crm.prequote.check</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" decoration-success="state == 'done'" decoration-muted="not active">
+                <field name="active" column_invisible="1"/>
+                <field name="lead_id" string="Deal"/>
+                <field name="name" string="Task"/>
+                <field name="esg_needs" string="Needs" optional="show"/>
+                <field name="esg_assignee_id" widget="many2one_avatar_user" readonly="1"/>
+                <field name="date_deadline"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-warning="state == 'pending'"/>
+                <field name="esg_feedback" string="Remarks" optional="show"/>
+                <field name="can_complete" column_invisible="1"/>
+                <button name="action_esg_complete_with_feedback" type="object" string="Complete" icon="fa-check" invisible="not can_complete"/>
+            </list>
+        </field>
+    </record>
+    <record id="crm_lead_prequote_tasks_button" model="ir.ui.view">
+        <field name="name">crm.lead.prequote.tasks.button</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">230</field>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_esg_open_enquiry_tasks" type="object" class="oe_stat_button" icon="fa-tasks"
+                        invisible="type != 'opportunity' or not esg_enquiry_task_count">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value"><field name="esg_enquiry_task_label"/></span>
+                        <span class="o_stat_text">Pre-quote Tasks</span>
+                    </div>
+                    <field name="esg_enquiry_task_count" invisible="1"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='esg_prequote_history_ids']" position="attributes">
+                <attribute name="invisible">not esg_prequote_history_ids or esg_prequote_view_is_other</attribute>
+            </xpath>
         </field>
     </record>
     <record id="crm_lead_prequote_history_remarks" model="ir.ui.view">
@@ -500,6 +569,25 @@
             <xpath expr="//field[@name='esg_prequote_history_ids']" position="attributes">
                 <attribute name="context">{'active_test': False, 'form_view_ref': 'custom_crm_sales.esg_prequote_check_form_clean'}</attribute>
             </xpath>
+        </field>
+    </record>
+    <record id="esg_view_requirement_popup_list" model="ir.ui.view">
+        <field name="name">esg.crm.service.requirement.popup.list</field>
+        <field name="model">esg.crm.service.requirement</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="lead_id" column_invisible="True"/>
+                <field name="service_type_id" column_invisible="True"/>
+                <field name="sequence" widget="handle"/>
+                <field name="product_id" string="Item" options="{'no_create': True}"
+                       domain="[('type','=','service'),('sale_ok','=',True),('esg_service_type_ids','in',[service_type_id])]"/>
+                <field name="name" string="Description"/>
+                <field name="quantity" string="Qty"/>
+                <field name="product_uom_id" string="UoM" required="product_id"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="esg_price_total" string="Price" sum="Total" readonly="1"/>
+            </list>
         </field>
     </record>
     <record id="esg_prequote_check_complete_form" model="ir.ui.view">
