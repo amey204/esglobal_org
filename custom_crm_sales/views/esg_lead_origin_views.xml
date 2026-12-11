@@ -101,14 +101,15 @@
                        invisible="type == 'opportunity' or not esg_service_type_id"
                        domain="[('service_line.company_ids', 'in', company_id), ('id', '!=', esg_service_type_id)]"/>
             </xpath>
-            <xpath expr="//group[@name='esg_lead_artifact_sales']/field[@name='user_id']" position="attributes">
-                <attribute name="domain">esg_team_user_ids and [('id', 'in', esg_team_user_ids)] or [('share', '=', False), ('company_ids', 'in', [company_id])]</attribute>
-            </xpath>
-            <xpath expr="//group[@name='esg_lead_artifact_sales']" position="inside">
+
+            <xpath expr="//form" position="inside">
                 <field name="esg_team_user_ids" invisible="1"/>
             </xpath>
-            <xpath expr="//group[not(@name) and field[@name='team_id'] and field[@name='user_id']]/field[@name='user_id']" position="attributes">
-                <attribute name="domain">esg_team_user_ids and [('id', 'in', esg_team_user_ids)] or [('share', '=', False), ('company_ids', 'in', [company_id])]</attribute>
+            <xpath expr="(//field[@name='user_id'])[1]" position="attributes">
+                <attribute name="domain">[('id', 'in', esg_team_user_ids)]</attribute>
+            </xpath>
+            <xpath expr="(//field[@name='user_id'])[2]" position="attributes">
+                <attribute name="domain">[('id', 'in', esg_team_user_ids)]</attribute>
             </xpath>
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button name="action_esg_open_related_deals" type="object" class="oe_stat_button" icon="fa-sitemap"

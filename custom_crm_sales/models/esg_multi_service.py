@@ -63,10 +63,15 @@ class CrmLeadMultiService(models.Model):
     esg_team_user_ids = fields.Many2many('res.users', compute='_compute_esg_team_user_ids',
                                          string='Team Salespeople')
 
-    @api.depends('team_id', 'team_id.member_ids', 'team_id.user_id')
+    @api.depends('team_id', 'team_id.member_ids', 'team_id.user_id', 'company_id')
     def _compute_esg_team_user_ids(self):
+        Users = self.env['res.users']
         for lead in self:
-            lead.esg_team_user_ids = lead.team_id._esg_users() if lead.team_id else False
+            users = lead.team_id._esg_users() if lead.team_id else Users
+            if not users:
+                company = lead.company_id or self.env.company
+                users = Users.search([('share', '=', False), ('company_ids', 'in', company.ids)])
+            lead.esg_team_user_ids = users
 
     def _esg_ensure_team_salesperson(self):
         """Keep the salesperson inside the lead's team.
