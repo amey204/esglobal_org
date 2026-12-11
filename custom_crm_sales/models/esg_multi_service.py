@@ -103,6 +103,7 @@ class CrmLeadMultiService(models.Model):
         deal = self.copy({
             'name': '%s – %s' % (self.name, service_type.name),
             'type': 'lead',
+            'esg_service_line': service_type.service_line.id,
             'esg_service_type_id': service_type.id,
             'esg_parent_lead_id': self.id,
             'partner_id': self.partner_id.id,
