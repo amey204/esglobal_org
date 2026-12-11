@@ -158,13 +158,14 @@ class CrmLeadMultiService(models.Model):
                 team = lead._esg_team_for_service()
                 if team and team != lead.team_id:
                     lead.with_context(esg_no_team_route=True).write({'team_id': team.id})
-                    lead._esg_ensure_team_salesperson()
+        leads.filtered('esg_service_type_id')._esg_ensure_team_salesperson()
         return leads
 
     # ---- split on conversion ------------------------------------------
     def _esg_make_related_deal(self, service_type):
         self.ensure_one()
-        deal = self.copy({
+        deal = self.with_company(self.company_id).copy({
+            'company_id': self.company_id.id,
             'name': '%s – %s' % (self.name, service_type.name),
             'type': 'lead',
             'esg_service_line': service_type.service_line.id,
