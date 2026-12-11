@@ -8,7 +8,7 @@
                 <field name="sequence" widget="handle"/>
                 <field name="channel"/><field name="name"/><field name="enquiry_type"/>
                 <field name="response_hours" optional="show"/>
-                <field name="company_ids" widget="many2many_tags" optional="show" groups="base.group_multi_company"/>
+                <field name="company_ids" widget="many2many_tags"/>
                 <field name="active" widget="boolean_toggle"/>
             </list>
         </field>
@@ -17,7 +17,7 @@
         <field name="name">esg.lead.origin.search</field>
         <field name="model">esg.lead.origin</field>
         <field name="arch" type="xml">
-            <search><field name="name"/><filter name="g_channel" string="Intake Route" context="{'group_by': 'channel'}"/></search>
+            <search><field name="name"/><field name="company_ids"/><filter name="g_company" string="Company" context="{'group_by': 'company_ids'}"/><filter name="g_channel" string="Intake Route" context="{'group_by': 'channel'}"/></search>
         </field>
     </record>
     <record id="esg_lead_origin_action" model="ir.actions.act_window">

@@ -37,9 +37,12 @@ class EsgLeadOrigin(models.Model):
         ENQUIRY_TYPES, string='Enquiry Type', required=True, default='new_enquiry',
         help='Set on the lead when this source is chosen; drives renewal, intercompany and tender handling.')
     company_ids = fields.Many2many(
-        'res.company', string='Companies', help='Leave empty to offer this source to every company.')
+        'res.company', string='Companies', required=True,
+        default=lambda self: self.env.company,
+        help='The companies whose leads can use this source. Each company keeps its own list.')
     response_hours = fields.Integer(
-        string='Response Time (hours)', help='Expected first response, e.g. 24 for digital leads.')
+        string='Response Time (hours)', aggregator=None,
+        help='Expected first response, e.g. 24 for digital leads.')
     active = fields.Boolean(default=True)
 
 
@@ -48,7 +51,7 @@ class CrmLeadOrigin(models.Model):
 
     esg_lead_origin_id = fields.Many2one(
         'esg.lead.origin', string='Lead Source', tracking=True, index=True,
-        domain="['|', ('company_ids', '=', False), ('company_ids', 'in', company_id)]",
+        domain="[('company_ids', 'in', company_id)]",
         help='Where the lead came from, as on the process chart.')
     esg_lead_channel = fields.Selection(related='esg_lead_origin_id.channel', store=True, string='Intake Route')
 
