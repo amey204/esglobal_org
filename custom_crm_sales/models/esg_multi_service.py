@@ -106,6 +106,7 @@ class CrmLeadMultiService(models.Model):
             'esg_service_line': service_type.service_line.id,
             'esg_service_type_id': service_type.id,
             'esg_parent_lead_id': self.id,
+            'expected_revenue': 0.0,  # priced on its own; avoids double counting in the pipeline
             'partner_id': self.partner_id.id,
         })
         shared = {}
