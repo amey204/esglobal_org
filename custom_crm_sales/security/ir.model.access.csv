@@ -117,3 +117,5 @@ access_esg_sales_target_group_sale_salesman,esg_sales_target group_sale_salesman
 access_esg_sales_target_group_sale_manager,esg_sales_target group_sale_manager,model_esg_sales_target,sales_team.group_sale_manager,1,1,1,1
 access_esg_lead_origin_user,esg lead origin user,model_esg_lead_origin,base.group_user,1,0,0,0
 access_esg_lead_origin_manager,esg lead origin manager,model_esg_lead_origin,sales_team.group_sale_manager,1,1,1,1
+access_esg_port_user,esg port user,model_esg_port,base.group_user,1,0,0,0
+access_esg_port_manager,esg port manager,model_esg_port,sales_team.group_sale_manager,1,1,1,1

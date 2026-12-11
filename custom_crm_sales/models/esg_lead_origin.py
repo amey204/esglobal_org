@@ -45,6 +45,49 @@ class EsgLeadOrigin(models.Model):
         help='Expected first response, e.g. 24 for digital leads.')
     active = fields.Boolean(default=True)
 
+    # What the salesperson is asked to note for a lead from this source.
+    # All optional on the lead; the source only decides which boxes appear.
+    ask_reference = fields.Boolean('Reference No. & Due Date', help='Tender, RFQ or portal reference and its submission date.')
+    ask_campaign = fields.Boolean('Campaign / Form / Ad', help='Which campaign, ad or web form brought the lead.')
+    ask_visit = fields.Boolean('Visit Details', help='Date and place of the visit, call or site observation.')
+    ask_referrer = fields.Boolean('Referred By')
+    ask_existing = fields.Boolean('Existing Relationship', help='Previous order or contract, current agent / supplier and reason for change.')
+    ask_principal = fields.Boolean('Principal Type', help='Shipowner, ship manager, operator, charterer ...')
+    ask_port = fields.Boolean('Port')
+    ask_group_company = fields.Boolean('Requesting Group Company')
+    ask_renewal = fields.Boolean('Contract Expiry')
+    capture_hint = fields.Char('Guidance', translate=True, help='Short note shown on the lead to tell the salesperson what to capture.')
+
+
+class EsgPort(models.Model):
+    _name = 'esg.port'
+    _description = 'Port'
+    _order = 'sequence, name'
+
+    name = fields.Char(required=True)
+    code = fields.Char('UN/LOCODE', size=5)
+    country_id = fields.Many2one('res.country', default=lambda self: self.env.ref('base.ae', raise_if_not_found=False))
+    sequence = fields.Integer(default=10)
+    active = fields.Boolean(default=True)
+
+    _code_uniq = models.Constraint('unique(code)', 'This UN/LOCODE is already used by another port.')
+
+    @api.depends('name', 'code')
+    def _compute_display_name(self):
+        for port in self:
+            port.display_name = f"{port.name} ({port.code})" if port.code else port.name
+
+
+PRINCIPAL_TYPES = [
+    ('shipowner', 'Shipowner'), ('ship_manager', 'Ship Manager'), ('operator', 'Operator'),
+    ('charterer', 'Charterer'), ('trader', 'Trader / Commodity'), ('offshore', 'Offshore'),
+    ('cruise', 'Cruise'), ('government', 'Government / Naval'), ('other', 'Other'),
+]
+CHANGE_REASONS = [
+    ('service', 'Service issues'), ('pricing', 'Pricing'), ('new', 'New relationship'),
+    ('network', 'Network coverage'), ('other', 'Other'),
+]
+
 
 class CrmLeadOrigin(models.Model):
     _inherit = 'crm.lead'
@@ -54,6 +97,34 @@ class CrmLeadOrigin(models.Model):
         domain="[('company_ids', 'in', company_id)]",
         help='Where the lead came from, as on the process chart.')
     esg_lead_channel = fields.Selection(related='esg_lead_origin_id.channel', store=True, string='Intake Route')
+
+    # Which detail boxes the chosen source asks for (display only).
+    esg_src_ask_reference = fields.Boolean(related='esg_lead_origin_id.ask_reference')
+    esg_src_ask_campaign = fields.Boolean(related='esg_lead_origin_id.ask_campaign')
+    esg_src_ask_visit = fields.Boolean(related='esg_lead_origin_id.ask_visit')
+    esg_src_ask_referrer = fields.Boolean(related='esg_lead_origin_id.ask_referrer')
+    esg_src_ask_existing = fields.Boolean(related='esg_lead_origin_id.ask_existing')
+    esg_src_ask_principal = fields.Boolean(related='esg_lead_origin_id.ask_principal')
+    esg_src_ask_port = fields.Boolean(related='esg_lead_origin_id.ask_port')
+    esg_src_ask_group_company = fields.Boolean(related='esg_lead_origin_id.ask_group_company')
+    esg_src_ask_renewal = fields.Boolean(related='esg_lead_origin_id.ask_renewal')
+    esg_src_hint = fields.Char(related='esg_lead_origin_id.capture_hint')
+
+    # Source details, all optional.
+    esg_src_reference = fields.Char('Reference No.', tracking=True, help='Tender, RFQ or portal reference.')
+    esg_src_due_date = fields.Date('Submission / Due Date', tracking=True)
+    esg_src_campaign = fields.Char('Campaign / Form / Ad')
+    esg_src_visit_date = fields.Date('Visit / Call Date')
+    esg_src_location = fields.Char('Place Visited / Observed')
+    esg_src_referrer_id = fields.Many2one('res.partner', 'Referred By')
+    esg_src_prev_order_id = fields.Many2one('sale.order', 'Previous Order / Contract')
+    esg_src_current_agent = fields.Char('Current Agent / Supplier')
+    esg_src_change_reason = fields.Selection(CHANGE_REASONS, 'Reason for Change')
+    esg_src_principal_type = fields.Selection(PRINCIPAL_TYPES, 'Principal Type', tracking=True)
+    esg_src_port_id = fields.Many2one('esg.port', 'Port', tracking=True)
+    esg_src_group_company_id = fields.Many2one('res.company', 'Requesting Group Company')
+    esg_src_contract_expiry = fields.Date('Contract Expiry')
+    esg_src_note = fields.Char('Source Notes')
 
     @api.onchange('esg_lead_origin_id')
     def _onchange_esg_lead_origin_id(self):

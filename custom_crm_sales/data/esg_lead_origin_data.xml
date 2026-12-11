@@ -28,5 +28,14 @@
         <record id="esg_origin_client_visit" model="esg.lead.origin"><field name="name">Client visit</field><field name="channel">salesman</field><field name="enquiry_type">new_enquiry</field><field name="sequence">1</field></record>
         <record id="esg_origin_call" model="esg.lead.origin"><field name="name">Call</field><field name="channel">salesman</field><field name="enquiry_type">new_enquiry</field><field name="sequence">2</field></record>
         <record id="esg_origin_site_observation" model="esg.lead.origin"><field name="name">Site observation</field><field name="channel">salesman</field><field name="enquiry_type">new_enquiry</field><field name="sequence">3</field></record>
+    
+        <record id="esg_port_1" model="esg.port"><field name="name">Fujairah</field><field name="code">AEFJR</field><field name="sequence">1</field></record>
+        <record id="esg_port_2" model="esg.port"><field name="name">Khor Fakkan</field><field name="code">AEKLF</field><field name="sequence">2</field></record>
+        <record id="esg_port_3" model="esg.port"><field name="name">Dibba</field><field name="sequence">3</field></record>
+        <record id="esg_port_4" model="esg.port"><field name="name">Ras Al Khaimah – Saqr Port</field><field name="sequence">4</field></record>
+        <record id="esg_port_5" model="esg.port"><field name="name">Jebel Ali</field><field name="code">AEJEA</field><field name="sequence">5</field></record>
+        <record id="esg_port_6" model="esg.port"><field name="name">Hamriyah</field><field name="sequence">6</field></record>
+        <record id="esg_port_7" model="esg.port"><field name="name">Sharjah – Khalid Port</field><field name="sequence">7</field></record>
+        <record id="esg_port_8" model="esg.port"><field name="name">Khalifa Port</field><field name="sequence">8</field></record>
     </data>
 </odoo>
