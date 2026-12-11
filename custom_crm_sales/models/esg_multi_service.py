@@ -24,6 +24,27 @@ class CrmTeamServices(models.Model):
         'esg.crm.service.line', 'esg_crm_team_service_line_rel', 'team_id', 'line_id',
         string='Handles Service Lines',
         help='Leads for these service lines in this company are routed to this team.')
+    esg_assignment_mode = fields.Selection(
+        [('leader', 'Team leader assigns'), ('balanced', 'Automatic – fewest open deals')],
+        string='Salesperson Assignment', default='leader', required=True,
+        help='What happens when a lead arrives in this team without one of its members as salesperson. '
+             'Team leader assigns: the leader gets an activity to pick a member. '
+             'Automatic: the member with the fewest open leads and opportunities in this team is assigned.')
+
+    def _esg_users(self):
+        self.ensure_one()
+        return (self.member_ids | self.user_id).filtered(lambda u: u.active and not u.share)
+
+    def _esg_next_salesperson(self):
+        """Member with the fewest open leads / opportunities in this team."""
+        self.ensure_one()
+        users = self.member_ids.filtered(lambda u: u.active and not u.share) or self._esg_users()
+        if not users:
+            return users
+        Lead = self.env['crm.lead'].sudo()
+        load = {u.id: Lead.search_count([('team_id', '=', self.id), ('user_id', '=', u.id),
+                                          ('probability', '<', 100), ('active', '=', True)]) for u in users}
+        return users.sorted(lambda u: (load[u.id], u.name or ''))[:1]
 
 
 class CrmLeadMultiService(models.Model):
@@ -39,6 +60,38 @@ class CrmLeadMultiService(models.Model):
         'crm.lead', string='Raised From', readonly=True, copy=False, index=True,
         help='The enquiry this deal was split from.')
     esg_related_deal_count = fields.Integer(compute='_compute_esg_related_deals', string='Related Deals')
+    esg_team_user_ids = fields.Many2many('res.users', compute='_compute_esg_team_user_ids',
+                                         string='Team Salespeople')
+
+    @api.depends('team_id', 'team_id.member_ids', 'team_id.user_id')
+    def _compute_esg_team_user_ids(self):
+        for lead in self:
+            lead.esg_team_user_ids = lead.team_id._esg_users() if lead.team_id else False
+
+    def _esg_ensure_team_salesperson(self):
+        """Keep the salesperson inside the lead's team.
+
+        A lead routed to another team (service chosen, deal split off) must not
+        keep a salesperson from a different team. Depending on the team, a member
+        is picked automatically or the team leader is asked to assign one.
+        """
+        activity_type = self.env.ref('custom_crm_sales.activity_lead_assignment', raise_if_not_found=False)
+        for lead in self:
+            team = lead.team_id
+            users = team._esg_users() if team else self.env['res.users']
+            if not team or not users or lead.user_id in users:
+                continue
+            ctx = dict(self.env.context, esg_no_team_route=True)
+            if team.esg_assignment_mode == 'balanced':
+                user = team._esg_next_salesperson()
+                if user:
+                    lead.with_context(ctx).write({'user_id': user.id})
+                    continue
+            lead.with_context(ctx).write({'user_id': team.user_id.id or False})
+            if team.user_id and activity_type:
+                lead.activity_schedule(
+                    activity_type_id=activity_type.id, user_id=team.user_id.id,
+                    summary=_('Assign a salesperson from %s') % team.name)
 
     def _esg_deal_group(self):
         self.ensure_one()
@@ -76,6 +129,10 @@ class CrmLeadMultiService(models.Model):
         team = self._esg_team_for_service()
         if team and team != self.team_id:
             self.team_id = team
+            users = team._esg_users()
+            if users and self.user_id not in users:
+                self.user_id = (team._esg_next_salesperson() if team.esg_assignment_mode == 'balanced'
+                                else team.user_id) or False
 
     def write(self, vals):
         res = super().write(vals)
@@ -85,6 +142,7 @@ class CrmLeadMultiService(models.Model):
                 team = lead._esg_team_for_service()
                 if team and team != lead.team_id:
                     lead.with_context(esg_no_team_route=True).write({'team_id': team.id})
+                    lead._esg_ensure_team_salesperson()
         return res
 
     @api.model_create_multi
@@ -95,6 +153,7 @@ class CrmLeadMultiService(models.Model):
                 team = lead._esg_team_for_service()
                 if team and team != lead.team_id:
                     lead.with_context(esg_no_team_route=True).write({'team_id': team.id})
+                    lead._esg_ensure_team_salesperson()
         return leads
 
     # ---- split on conversion ------------------------------------------
@@ -135,4 +194,5 @@ class CrmLeadMultiService(models.Model):
             team = lead._esg_team_for_service()
             if team and team != lead.team_id:
                 lead.with_context(esg_no_team_route=True).write({'team_id': team.id})
+        (self | deals)._esg_ensure_team_salesperson()
         return res
