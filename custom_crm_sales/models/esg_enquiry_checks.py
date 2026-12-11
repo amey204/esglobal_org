@@ -53,6 +53,8 @@ class CrmLeadEnquiryChecks(models.Model):
         string='Service Lines of the Selected Service')
     esg_view_service_type_id = fields.Many2one(
         'esg.crm.service.type', compute='_compute_esg_prequote_view', string='Selected Service')
+    # Kept so views saved by the earlier version still validate during upgrade.
+    esg_view_rate_fixed = fields.Boolean(compute='_compute_esg_prequote_view')
 
     # ---- plans and the deal behind each -------------------------------
     def _esg_plan_for_service(self, service_type):
@@ -126,6 +128,7 @@ class CrmLeadEnquiryChecks(models.Model):
             lead.esg_view_status = real.esg_prequote_status if real else False
             lead.esg_view_requirement_ids = real.esg_service_requirement_ids if real else False
             lead.esg_view_service_type_id = real.esg_service_type_id if real else False
+            lead.esg_view_rate_fixed = bool(real and real.esg_rate_fixed)
 
     @api.depends('esg_prequote_check_ids.state', 'esg_prequote_check_ids.active',
                  'esg_prequote_check_ids.esg_required_field_ids', 'esg_prequote_view_plan_id')
