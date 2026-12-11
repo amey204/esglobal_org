@@ -1049,7 +1049,7 @@ class CrmLead(models.Model):
                 continue
             lead.with_context(mail_activity_quick_update=True).activity_schedule(
                 'custom_crm_sales.activity_lead_assignment', user_id=user.id,
-                date_deadline=fields.Date.context_today(lead.with_user(user)),
+                date_deadline=fields.Date.context_today(lead.with_context(tz=user.tz or lead.env.context.get('tz'))),
                 summary=_('Review assigned lead / opportunity'),
                 note=_('Review this newly assigned CRM record and plan the next action.'))
             message = lead.with_context(mail_notify_author=True).message_post(

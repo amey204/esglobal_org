@@ -307,7 +307,7 @@ class Lead(models.Model):
                 # user can complete any check. The assigned user below only decides who the
                 # activity/notification defaults to, not who is allowed to complete it.
                 user = template.responsible_id if template.responsible_type == 'other' else lead.user_id
-                if not user or not user.active or user.share or company not in user.company_ids or not lead.with_user(user).has_access('read'):
+                if not user or not user.active or user.share or company not in user.company_ids or not lead.with_user(user).with_context(allowed_company_ids=[company.id]).has_access('read'):
                     raise UserError(_('Configure an active internal reviewer with company and CRM read access for: %s.', template.summary))
                 assignments.append((template, user))
             old = lead.esg_prequote_check_ids
