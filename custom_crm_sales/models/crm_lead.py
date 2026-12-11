@@ -973,7 +973,7 @@ class CrmLead(models.Model):
 
     service_type = fields.Selection(
         [('manpower', 'Manpower Services'), ('hr_outsourcing', 'HR Outsourcing'), ('payroll', 'Payroll Management'), ('recruitment', 'Recruitment'), ('interim', 'Interim Management'), ('other', 'Other Services')],
-        string='Legacy Service Type', default='manpower', tracking=True,
+        string='Legacy Service Type', default='manpower',
     )
     contract_period = fields.Selection(
         [('short_term', 'Short-term'), ('long_term', 'Long-term'), ('other', 'Other')],

@@ -88,6 +88,58 @@
             </xpath>
         </field>
     </record>
+    <!-- Service Required on the main lead form, vessel details in Lead capture -->
+    <record id="crm_lead_form_vessel_capture" model="ir.ui.view">
+        <field name="name">crm.lead.vessel.capture</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">170</field>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='esg_lead_artifact_sales']" position="inside">
+                <xpath expr="//group[@name='lead_capture_service_site']/field[@name='esg_service_type_id']" position="move"/>
+            </xpath>
+            <xpath expr="//group[@name='lead_capture_details']" position="before">
+                <field name="esg_line_anchor_kind" invisible="1"/>
+                <group name="esg_vessel_capture" string="Vessel &amp; Port Call" col="2" invisible="esg_line_anchor_kind != 'vessel'">
+                    <group>
+                        <field name="esg_vessel_id" context="{'default_kind': 'vessel', 'default_company_id': company_id}"/>
+                        <field name="esg_vessel_type"/>
+                        <field name="esg_port_call_id" options="{'no_create': True}"/>
+                        <field name="esg_voyage"/>
+                    </group>
+                    <group>
+                        <field name="esg_eta"/>
+                        <field name="esg_etd"/>
+                        <field name="esg_operation"/>
+                        <field name="esg_cargo"/>
+                        <field name="esg_calls_per_year"/>
+                    </group>
+                </group>
+            </xpath>
+            <xpath expr="//group[@name='lead_capture_details']" position="attributes">
+                <attribute name="invisible">esg_line_anchor_kind == 'vessel'</attribute>
+            </xpath>
+            <xpath expr="//group[@name='lead_capture_additional_logistics']" position="attributes">
+                <attribute name="invisible">esg_line_anchor_kind == 'vessel'</attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="esg_service_line_anchor_list" model="ir.ui.view">
+        <field name="name">esg.crm.service.line.anchor</field>
+        <field name="model">esg.crm.service.line</field>
+        <field name="inherit_id" ref="custom_crm_sales.service_line_list_offer_format"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='esg_offer_template']" position="after"><field name="esg_job_anchor_kind"/></xpath>
+        </field>
+    </record>
+    <record id="esg_service_line_anchor_form" model="ir.ui.view">
+        <field name="name">esg.crm.service.line.anchor.form</field>
+        <field name="model">esg.crm.service.line</field>
+        <field name="inherit_id" ref="custom_crm_sales.service_line_form_offer_format"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='esg_offer_template']" position="after"><field name="esg_job_anchor_kind"/></xpath>
+        </field>
+    </record>
     <record id="crm_lead_search_lead_origin" model="ir.ui.view">
         <field name="name">crm.lead.search.lead.origin</field>
         <field name="model">crm.lead</field>

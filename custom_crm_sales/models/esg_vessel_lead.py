@@ -1,0 +1,82 @@
+# -*- coding: utf-8 -*-
+"""Vessel details on the lead for vessel-based services.
+
+Each Service Line says which job anchor its work hangs under (vessel,
+building, general ...). When the line is vessel-based (agency, husbandry,
+stevedoring, turnkey cargo handling), the lead captures the vessel, port of
+call, ETA/ETD and operation instead of the site / shift / accommodation boxes
+used for manpower. The quotation then starts with the vessel and port call
+already filled in for job linkage.
+"""
+from odoo import api, fields, models
+from .job_linkage import ANCHORS
+
+OPERATIONS = [
+    ('discharge', 'Discharge'), ('loading', 'Loading'), ('both', 'Discharge & Loading'),
+    ('bunkering', 'Bunkering'), ('crew_change', 'Crew Change'), ('repairs', 'Repairs / Dry-dock'),
+    ('opl', 'OPL / Transit Call'), ('other', 'Other'),
+]
+VESSEL_TYPES = [
+    ('tanker', 'Tanker'), ('bulk', 'Bulk Carrier'), ('container', 'Container'),
+    ('general', 'General Cargo'), ('offshore', 'Offshore'), ('cruise', 'Cruise'),
+    ('roro', 'Ro-Ro'), ('other', 'Other'),
+]
+
+
+class EsgServiceLineAnchor(models.Model):
+    _inherit = 'esg.crm.service.line'
+
+    esg_job_anchor_kind = fields.Selection(
+        ANCHORS, string='Job Anchor',
+        help='What jobs of this service hang under. Vessel-based lines capture vessel and port call on the lead.')
+
+
+class CrmLeadVessel(models.Model):
+    _inherit = 'crm.lead'
+
+    esg_line_anchor_kind = fields.Selection(related='esg_service_line.esg_job_anchor_kind', string='Service Anchor')
+    esg_vessel_id = fields.Many2one(
+        'esg.job.anchor', string='Vessel', tracking=True,
+        domain="[('kind', '=', 'vessel'), ('company_id', '=', company_id)]")
+    esg_vessel_type = fields.Selection(VESSEL_TYPES, string='Vessel Type')
+    esg_port_call_id = fields.Many2one('esg.port', string='Port of Call', tracking=True)
+    esg_voyage = fields.Char('Voyage / Port Call No.')
+    esg_eta = fields.Datetime('ETA', tracking=True)
+    esg_etd = fields.Datetime('ETD')
+    esg_operation = fields.Selection(OPERATIONS, string='Operation')
+    esg_cargo = fields.Char('Cargo / Quantity')
+    esg_calls_per_year = fields.Integer('Expected Calls / Year', aggregator='sum')
+
+    @api.onchange('esg_src_port_id')
+    def _onchange_esg_src_port_call(self):
+        if self.esg_src_port_id and not self.esg_port_call_id:
+            self.esg_port_call_id = self.esg_src_port_id
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('esg_src_port_id') and not vals.get('esg_port_call_id'):
+                vals['esg_port_call_id'] = vals['esg_src_port_id']
+        return super().create(vals_list)
+
+
+class SaleOrderVessel(models.Model):
+    _inherit = 'sale.order'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        Lead = self.env['crm.lead']
+        for vals in vals_list:
+            lead = Lead.browse(vals.get('opportunity_id') or [])
+            if not lead or not lead.esg_vessel_id or vals.get('esg_job_anchor_id'):
+                continue
+            company = vals.get('company_id') or lead.company_id.id
+            if lead.esg_vessel_id.company_id.id != company:
+                continue
+            port = lead.esg_port_call_id.name or ''
+            voyage = lead.esg_voyage or ' '.join(filter(None, [port, lead.esg_eta and fields.Date.to_string(lead.esg_eta)]))
+            vals.setdefault('esg_job_anchor_kind', 'vessel')
+            vals['esg_job_anchor_id'] = lead.esg_vessel_id.id
+            vals.setdefault('esg_job_voyage', voyage or False)
+            vals.setdefault('esg_shipping_vessel_name', lead.esg_vessel_id.name)
+        return super().create(vals_list)
