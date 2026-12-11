@@ -29,7 +29,8 @@
     <record id="crm_lead_form_lead_origin" model="ir.ui.view">
         <field name="name">crm.lead.lead.origin</field>
         <field name="model">crm.lead</field>
-        <field name="inherit_id" ref="custom_crm_sales.crm_lead_view_form_custom_crm_sales"/>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">160</field>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='esg_enquiry_type']" position="before">
                 <field name="esg_lead_origin_id" options="{'no_create': True}"/>
