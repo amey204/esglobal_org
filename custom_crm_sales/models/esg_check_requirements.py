@@ -60,6 +60,48 @@ class PrequoteCheckRequirement(models.Model):
 class CrmLeadCheckRequirement(models.Model):
     _inherit = 'crm.lead'
 
+    esg_check_field_names = fields.Char(
+        compute='_compute_esg_check_field_names',
+        help='Comma-wrapped names of the fields the open checks still depend on; '
+             'drives which boxes the Pre-quote Check tab shows inline.')
+
+    @api.depends('esg_prequote_check_ids.state', 'esg_prequote_check_ids.active',
+                 'esg_prequote_check_ids.esg_required_field_ids')
+    def _compute_esg_check_field_names(self):
+        for lead in self:
+            checks = lead.esg_prequote_check_ids.filtered(lambda c: c.active and c.state == 'pending')
+            names = checks.mapped('esg_required_field_ids.name')
+            lead.esg_check_field_names = (',' + ','.join(names) + ',') if names else ','
+
+    def action_esg_load_service_products(self):
+        """Add every product of the deal's service type as a line, quantity 1.
+
+        A PDA or husbandry quotation is usually the full standard list, trimmed.
+        Loading it in one click beats eight "Add a line" rounds; products already
+        on the deal are skipped, and nothing is removed.
+        """
+        for lead in self:
+            service_type = lead.esg_service_type_id
+            if not service_type:
+                raise UserError(_('Choose the service first.'))
+            company = lead.company_id or self.env.company
+            existing = lead.esg_service_requirement_ids.mapped('product_id.product_tmpl_id')
+            templates = service_type.product_template_ids.filtered(
+                lambda t: t.active and t.sale_ok and t.type == 'service'
+                and (not t.company_id or t.company_id == company) and t not in existing)
+            seq = max(lead.esg_service_requirement_ids.mapped('sequence') or [0])
+            values = []
+            for template in templates.sorted(lambda t: (t.esg_charge_rule == 'pass_through', t.name)):
+                seq += 10
+                product = template.product_variant_id
+                values.append(fields.Command.create({
+                    'service_type_id': service_type.id, 'product_id': product.id,
+                    'name': product.name, 'quantity': 1.0,
+                    'product_uom_id': template.uom_id.id, 'sequence': seq}))
+            if values:
+                lead.write({'esg_service_requirement_ids': values})
+        return True
+
     def action_esg_start_prequote(self):
         res = super().action_esg_start_prequote()
         for lead in self:

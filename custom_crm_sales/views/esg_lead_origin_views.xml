@@ -313,6 +313,66 @@
             </xpath>
         </field>
     </record>
+    <record id="crm_lead_prequote_inline_info" model="ir.ui.view">
+        <field name="name">crm.lead.prequote.inline.info</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">210</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='esg_prequote_check_ids']" position="after">
+                <field name="esg_check_field_names" invisible="1"/>
+                <div invisible="esg_check_field_names == ','" class="mt-3">
+                    <h5 class="mb-2">Fill in for the open checks</h5>
+                    <group col="2">
+                        <group>
+                            <field name="esg_vessel_id" invisible="',esg_vessel_id,' not in esg_check_field_names" context="{'default_kind': 'vessel', 'default_company_id': company_id}"/>
+                            <field name="esg_vessel_type_id" invisible="',esg_vessel_type_id,' not in esg_check_field_names" options="{'no_create': True}"/>
+                            <field name="esg_port_call_id" invisible="',esg_port_call_id,' not in esg_check_field_names" options="{'no_create': True}"/>
+                            <field name="esg_voyage" invisible="',esg_voyage,' not in esg_check_field_names"/>
+                            <field name="esg_berth" invisible="',esg_berth,' not in esg_check_field_names"/>
+                            <field name="esg_operation_id" invisible="',esg_operation_id,' not in esg_check_field_names" options="{'no_create': True}"/>
+                            <field name="esg_crew_on" invisible="',esg_crew_on,' not in esg_check_field_names"/>
+                            <field name="esg_crew_off" invisible="',esg_crew_off,' not in esg_check_field_names"/>
+                            <field name="site_location" invisible="',site_location,' not in esg_check_field_names"/>
+                            <field name="emirate" invisible="',emirate,' not in esg_check_field_names"/>
+                        </group>
+                        <group>
+                            <field name="esg_eta" invisible="',esg_eta,' not in esg_check_field_names"/>
+                            <field name="esg_etd" invisible="',esg_etd,' not in esg_check_field_names"/>
+                            <field name="esg_cargo" invisible="',esg_cargo,' not in esg_check_field_names"/>
+                            <field name="esg_cargo_tonnage" invisible="',esg_cargo_tonnage,' not in esg_check_field_names"/>
+                            <field name="esg_cash_to_master" invisible="',esg_cash_to_master,' not in esg_check_field_names"/>
+                            <field name="esg_delivery_date" invisible="',esg_delivery_date,' not in esg_check_field_names"/>
+                            <field name="esg_delivery_point" invisible="',esg_delivery_point,' not in esg_check_field_names"/>
+                            <field name="expected_start_date" invisible="',expected_start_date,' not in esg_check_field_names"/>
+                        </group>
+                    </group>
+                    <div invisible="',esg_service_requirement_ids,' not in esg_check_field_names">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="fw-semibold">Service lines</span>
+                            <button name="action_esg_load_service_products" type="object" string="Load standard items"
+                                    class="btn-secondary btn-sm" icon="fa-list"
+                                    help="Adds every product of this service once, quantity 1. Adjust or remove afterwards."/>
+                        </div>
+                        <field name="esg_service_requirement_ids" nolabel="1" readonly="esg_rate_fixed"
+                               context="{'default_service_type_id': esg_service_type_id}">
+                            <list editable="bottom">
+                                <field name="sequence" widget="handle"/>
+                                <field name="product_id" string="Item"
+                                       domain="[('type','=','service'),('sale_ok','=',True),('esg_service_type_ids','in',[parent.esg_service_type_id]),'|',('company_id','=',False),('company_id','=',parent.company_id)]"
+                                       options="{'no_create': True}"/>
+                                <field name="name" string="Description"/>
+                                <field name="quantity" string="Qty"/>
+                                <field name="product_uom_id" string="UoM" required="product_id"/>
+                                <field name="currency_id" column_invisible="True"/>
+                                <field name="esg_price_total" string="Price" sum="Total" readonly="1"/>
+                            </list>
+                        </field>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
     <record id="plan_template_required_info" model="ir.ui.view">
         <field name="name">mail.activity.plan.template.required.info</field>
         <field name="model">mail.activity.plan</field>
