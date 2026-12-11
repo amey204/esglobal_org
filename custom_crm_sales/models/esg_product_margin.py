@@ -67,9 +67,9 @@ class ProductTemplateMargin(models.Model):
 class EsgBoqLineMargin(models.Model):
     _inherit = 'esg.boq.line'
 
-    margin_min_percent = fields.Float(compute='_compute_esg_line_band', readonly=True)
-    margin_target_percent = fields.Float(compute='_compute_esg_line_band', readonly=True)
-    margin_max_percent = fields.Float(compute='_compute_esg_line_band', readonly=True)
+    margin_min_percent = fields.Float(related=False, compute='_compute_esg_line_band', readonly=True)
+    margin_target_percent = fields.Float(related=False, compute='_compute_esg_line_band', readonly=True)
+    margin_max_percent = fields.Float(related=False, compute='_compute_esg_line_band', readonly=True)
 
     @api.depends('product_id', 'esg_charge_rule',
                  'product_id.product_tmpl_id.esg_margin_min_percent',
@@ -91,7 +91,7 @@ class EsgBoqLineMargin(models.Model):
 class EsgQuotationBoqLineMargin(models.Model):
     _inherit = 'esg.quotation.boq.line'
 
-    margin_min_percent = fields.Float(compute='_compute_esg_line_band', readonly=True)
+    margin_min_percent = fields.Float(related=False, compute='_compute_esg_line_band', readonly=True)
 
     @api.depends('product_id', 'esg_charge_rule',
                  'product_id.product_tmpl_id.esg_margin_min_percent',
@@ -107,7 +107,7 @@ class CrmLeadProductMargin(models.Model):
     _inherit = 'crm.lead'
 
     esg_policy_target_percent = fields.Float(
-        string='Policy Target Margin %', compute='_compute_esg_policy_target', readonly=True)
+        string='Policy Target Margin %', related=False, compute='_compute_esg_policy_target', readonly=True)
 
     @api.depends('esg_boq_line_ids.margin_target_percent')
     def _compute_esg_policy_target(self):
