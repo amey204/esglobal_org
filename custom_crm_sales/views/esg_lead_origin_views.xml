@@ -97,6 +97,15 @@
         <field name="arch" type="xml">
             <xpath expr="//group[@name='esg_lead_artifact_sales']" position="inside">
                 <xpath expr="//group[@name='lead_capture_service_site']/field[@name='esg_service_type_id']" position="move"/>
+                <field name="esg_extra_service_type_ids" widget="many2many_tags" options="{'no_create': True}"
+                       invisible="type == 'opportunity' or not esg_service_type_id"
+                       domain="[('service_line.company_ids', 'in', company_id), ('id', '!=', esg_service_type_id)]"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_esg_open_related_deals" type="object" class="oe_stat_button" icon="fa-sitemap"
+                        invisible="not esg_related_deal_count">
+                    <field name="esg_related_deal_count" widget="statinfo" string="Related Deals"/>
+                </button>
             </xpath>
             <xpath expr="//group[@name='lead_capture_details']" position="before">
                 <field name="esg_line_anchor_kind" invisible="1"/>
@@ -138,6 +147,16 @@
         <field name="inherit_id" ref="custom_crm_sales.service_line_form_offer_format"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='esg_offer_template']" position="after"><field name="esg_job_anchor_kind"/></xpath>
+        </field>
+    </record>
+    <record id="crm_team_form_service_lines" model="ir.ui.view">
+        <field name="name">crm.team.service.lines</field>
+        <field name="model">crm.team</field>
+        <field name="inherit_id" ref="sales_team.crm_team_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='user_id']" position="after">
+                <field name="esg_service_line_ids" widget="many2many_tags" options="{'no_create': True}"/>
+            </xpath>
         </field>
     </record>
     <record id="crm_lead_search_lead_origin" model="ir.ui.view">

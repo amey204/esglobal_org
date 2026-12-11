@@ -87,3 +87,4 @@ from . import esg_offer_document
 from . import esg_industry
 from . import esg_lead_origin
 from . import esg_vessel_lead
+from . import esg_multi_service
