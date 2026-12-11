@@ -114,6 +114,20 @@ class TestVendorRfq(TransactionCase):
         with self.assertRaises(UserError):
             rfq.action_apply_selected_rate()
 
+    def test_apply_selected_rate_refuses_when_nothing_matches(self):
+        # A quote for something that is neither a service line nor a component
+        # on the deal used to be marked Applied while changing nothing.
+        lead = self.lead()
+        rfq = self.env['esg.crm.vendor.rfq'].create({'lead_id': lead.id, 'component_id': self.component.id, 'quantity': 1})
+        line = self.env['esg.crm.vendor.rfq.line'].create({
+            'rfq_id': rfq.id, 'vendor_id': self.rfq_vendor.id, 'source_type': 'rfq',
+            'status': 'replied', 'unit_price': 12.0,
+        })
+        rfq.selected_line_id = line
+        with self.assertRaises(UserError):
+            rfq.action_apply_selected_rate()
+        self.assertNotEqual(rfq.state, 'applied')
+
     def test_boq_component_split_rfq_creates_and_reuses_request(self):
         lead, boq_line = self.boq_line_with_components()
         component_line = boq_line.component_line_ids.filtered(lambda c: c.component_id == self.component)

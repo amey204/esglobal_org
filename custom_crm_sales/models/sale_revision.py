@@ -157,6 +157,15 @@ class SaleOrderRevision(models.Model):
                   'esg_revision_created_by': self.env.uid, 'esg_revision_superseded': False}
         values.update(esg_revision_source='customer' if customer_request else 'internal',
                       esg_revision_customer_id=customer_partner.id if customer_request and customer_partner else False)
+        # The job anchor fields are copy=False (a duplicated order must not
+        # inherit another order's job), but a revision is the same deal: it
+        # keeps the vessel / building, voyage and site of the quotation it
+        # revises. The job itself (esg_job_id, linkage) is never carried.
+        for field_name in ('esg_job_anchor_kind', 'esg_job_anchor_id', 'esg_job_voyage',
+                           'esg_job_site', 'esg_job_scope'):
+            if field_name in self._fields and self[field_name]:
+                value = self[field_name]
+                values[field_name] = value.id if hasattr(value, '_name') else value
         # Approval and customer signature must never carry into a revised offer.
         for field_name, value in [('dyn_approval_state', 'draft'), ('dyn_approval_request_id', False),
                                   ('signature', False), ('signed_by', False), ('signed_on', False),

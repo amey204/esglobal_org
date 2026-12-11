@@ -80,6 +80,7 @@ class CrmLeadCheckRequirement(models.Model):
         Loading it in one click beats eight "Add a line" rounds; products already
         on the deal are skipped, and nothing is removed.
         """
+        skipped = self.env['product.template']
         for lead in self:
             service_type = lead.esg_service_type_id
             if not service_type:
@@ -89,6 +90,14 @@ class CrmLeadCheckRequirement(models.Model):
             templates = service_type.product_template_ids.filtered(
                 lambda t: t.active and t.sale_ok and t.type == 'service'
                 and (not t.company_id or t.company_id == company) and t not in existing)
+            # A service whose BOQ is not fixed cannot enter a deal
+            # (_esg_assert_sellable). One such product used to abort the whole
+            # load; skip it and say so instead.
+            not_ready = templates.filtered(
+                lambda t: 'esg_boq_state' in t._fields and t.esg_bom_line_ids
+                and t.esg_boq_state != 'fixed')
+            templates -= not_ready
+            skipped |= not_ready
             seq = max(lead.esg_service_requirement_ids.mapped('sequence') or [0])
             values = []
             for template in templates.sorted(lambda t: (t.esg_charge_rule == 'pass_through', t.name)):
@@ -100,6 +109,18 @@ class CrmLeadCheckRequirement(models.Model):
                     'product_uom_id': template.uom_id.id, 'sequence': seq}))
             if values:
                 lead.write({'esg_service_requirement_ids': values})
+        if skipped:
+            return {
+                'type': 'ir.actions.client', 'tag': 'display_notification',
+                'params': {
+                    'type': 'warning', 'sticky': True,
+                    'title': _('Some services were not added'),
+                    'message': _('Their BOQ is not fixed yet: %s. Open the service, finish '
+                                 'its BOQ on the BOQ & Margin tab and press Fix BOQ.',
+                                 ', '.join(skipped.mapped('display_name'))),
+                    'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
+                },
+            }
         return True
 
     def action_esg_start_prequote(self):

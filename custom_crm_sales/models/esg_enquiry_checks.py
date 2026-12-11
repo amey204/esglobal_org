@@ -145,9 +145,10 @@ class CrmLeadEnquiryChecks(models.Model):
 
     # ---- actions -------------------------------------------------------
     def action_esg_load_view_products(self):
+        result = True
         for lead in self:
-            (lead.esg_prequote_view_deal_id or lead).action_esg_load_service_products()
-        return True
+            result = (lead.esg_prequote_view_deal_id or lead).action_esg_load_service_products()
+        return result
 
     def action_esg_edit_view_lines(self):
         """Edit the selected service's lines in a popup, without leaving this deal."""
@@ -355,7 +356,16 @@ class PrequoteCheckTaskWork(models.Model):
         deal_vals, values = {}, dict(values)
         for name in list(values):
             if name.startswith('esg_d_'):
-                target = name[len('esg_d_'):]
+                # The deal field is whatever this box is related to. Slicing the
+                # prefix off gave 'operation_id' for esg_d_operation_id, which is
+                # not the deal's esg_operation_id, so every esg_-prefixed box
+                # (vessel, port, voyage, berth, operation, ETA, cargo, service
+                # lines...) was dropped without a word and the check then said
+                # the information was still missing.
+                related = getattr(self._fields.get(name), 'related', None)
+                if isinstance(related, str):
+                    related = related.split('.')
+                target = related[-1] if related else name[len('esg_d_'):]
                 if target in _TASK_FIELDS:
                     deal_vals[target] = values.pop(name)
                 else:
@@ -383,8 +393,7 @@ class PrequoteCheckTaskWork(models.Model):
         }
 
     def action_esg_task_load_items(self):
-        self.mapped('lead_id').action_esg_load_service_products()
-        return True
+        return self.mapped('lead_id').action_esg_load_service_products()
 
 
 class CrmLeadDigestCollecting(models.Model):

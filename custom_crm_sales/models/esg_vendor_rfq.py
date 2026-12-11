@@ -160,6 +160,22 @@ class EsgCrmVendorRfq(models.Model):
             'unit_cost': line.unit_price, 'valid_until': line.valid_until,
             'cost_basis': _('Vendor quote %s', self.name), 'rfq_id': self.id,
         })
+        # A straightforward service (launch hire, pilotage) is one BOQ line
+        # with no components behind it. The quote used to find nothing to
+        # write to and still report Applied. Price the line itself.
+        plain_lines = self.lead_id.esg_boq_line_ids.filtered(
+            lambda l: l.product_id == self.component_id and not l.component_line_ids)
+        if plain_lines:
+            plain_lines.write({
+                'esg_source_type': 'vendor', 'esg_vendor_id': line.vendor_id.id,
+                'unit_cost': line.unit_price, 'esg_valid_until': line.valid_until,
+                'esg_cost_basis': _('Vendor quote %s', self.name),
+            })
+        if not components and not plain_lines:
+            raise UserError(_(
+                '%(component)s is not on this opportunity, as a service line or as a '
+                'component of one, so there is nothing to apply the rate to. Add it on '
+                'Service Required & BOQ first.', component=self.component_id.display_name))
         self.state = 'applied'
         return True
 

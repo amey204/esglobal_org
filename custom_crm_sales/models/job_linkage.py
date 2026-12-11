@@ -162,6 +162,13 @@ class SaleJobLinkage(models.Model):
             self.opportunity_id._esg_assert_prequote_ready()
         if not self.esg_job_anchor_kind or not self.esg_job_linkage:
             raise UserError(_('Select a Job Anchor and Job Linkage.'))
+        # A service line fixes its anchor (Agency -> vessel); only 'per_job'
+        # lines, or lines with none set, leave the choice to the user.
+        line_kind=self.esg_service_line.esg_job_anchor_kind if 'esg_service_line' in self._fields and self.esg_service_line else False
+        if line_kind and line_kind!='per_job' and self.esg_job_anchor_kind!=line_kind:
+            raise UserError(_('%(line)s jobs are anchored to: %(expected)s. Change the Job Anchor from %(chosen)s.',
+                line=self.esg_service_line.display_name,expected=dict(ANCHORS).get(line_kind,line_kind),
+                chosen=dict(ANCHORS).get(self.esg_job_anchor_kind,self.esg_job_anchor_kind)))
         if self.esg_job_anchor_kind in dict(ANCHOR_MASTERS):
             anchor=self.esg_job_anchor_id
             if not anchor or not anchor.active or anchor.company_id!=self.company_id or anchor.kind!=self.esg_job_anchor_kind:

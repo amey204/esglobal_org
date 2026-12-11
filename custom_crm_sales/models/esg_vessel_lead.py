@@ -185,10 +185,17 @@ class SaleOrderVessel(models.Model):
                 continue
             port = lead.esg_port_call_id.name or ''
             voyage = lead.esg_voyage or ' '.join(filter(None, [port, lead.esg_eta and fields.Date.to_string(lead.esg_eta)]))
-            vals.setdefault('esg_job_anchor_kind', 'vessel')
+            # The quotation form posts every field it holds, empty ones as
+            # False, so setdefault() never fired from the UI: the order got the
+            # vessel but no anchor kind and no voyage, and the Job Anchor tab
+            # then showed nothing. Fill whatever arrives empty.
+            if not vals.get('esg_job_anchor_kind'):
+                vals['esg_job_anchor_kind'] = 'vessel'
             vals['esg_job_anchor_id'] = lead.esg_vessel_id.id
-            vals.setdefault('esg_job_voyage', voyage or False)
-            vals.setdefault('esg_shipping_vessel_name', lead.esg_vessel_id.name)
+            if not vals.get('esg_job_voyage'):
+                vals['esg_job_voyage'] = voyage or False
+            if not vals.get('esg_shipping_vessel_name'):
+                vals['esg_shipping_vessel_name'] = lead.esg_vessel_id.name
         return super().create(vals_list)
 
 
