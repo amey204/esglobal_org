@@ -90,3 +90,4 @@ from . import esg_vessel_lead
 from . import esg_multi_service
 from . import esg_product_margin
 from . import esg_check_requirements
+from . import esg_enquiry_checks

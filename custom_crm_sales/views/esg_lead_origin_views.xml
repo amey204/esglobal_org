@@ -353,16 +353,17 @@
                     <div invisible="',esg_service_requirement_ids,' not in esg_check_field_names">
                         <div class="d-flex align-items-center gap-2 mb-1">
                             <span class="fw-semibold">Service lines</span>
-                            <button name="action_esg_load_service_products" type="object" string="Load standard items"
+                            <button name="action_esg_load_view_products" type="object" string="Load standard items"
                                     class="btn-secondary btn-sm" icon="fa-list"
                                     title="Adds every product of this service once, quantity 1. Adjust or remove afterwards."/>
                         </div>
-                        <field name="esg_service_requirement_ids" nolabel="1" readonly="esg_rate_fixed"
-                               context="{'default_service_type_id': esg_service_type_id}">
+                        <field name="esg_view_service_type_id" invisible="1"/><field name="esg_view_rate_fixed" invisible="1"/>
+                        <field name="esg_view_requirement_ids" nolabel="1" readonly="esg_view_rate_fixed"
+                               context="{'default_service_type_id': esg_view_service_type_id}">
                             <list editable="bottom">
                                 <field name="sequence" widget="handle"/>
                                 <field name="product_id" string="Item"
-                                       domain="[('type','=','service'),('sale_ok','=',True),('esg_service_type_ids','in',[parent.esg_service_type_id]),'|',('company_id','=',False),('company_id','=',parent.company_id)]"
+                                       domain="[('type','=','service'),('sale_ok','=',True),('esg_service_type_ids','in',[parent.esg_view_service_type_id]),'|',('company_id','=',False),('company_id','=',parent.company_id)]"
                                        options="{'no_create': True}"/>
                                 <field name="name" string="Description"/>
                                 <field name="quantity" string="Qty"/>
@@ -384,6 +385,120 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='esg_prequote_check_ids']/kanban//button[@name='action_complete']" position="attributes">
                 <attribute name="name">action_esg_complete_with_feedback</attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="crm_lead_prequote_enquiry_services" model="ir.ui.view">
+        <field name="name">crm.lead.prequote.enquiry.services</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">220</field>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='esg_prequote']//field[@name='esg_prequote_plan_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//page[@name='esg_prequote']//field[@name='esg_prequote_plan_id']" position="after">
+                <field name="esg_enquiry_plan_ids" invisible="1"/>
+                <field name="esg_prequote_view_is_other" invisible="1"/>
+                <field name="esg_prequote_view_missing" invisible="1"/>
+                <field name="esg_prequote_view_deal_id" invisible="1"/>
+                <field name="esg_prequote_view_plan_id" options="{'no_create': True, 'no_open': True}"/>
+                <field name="esg_view_status" widget="badge" invisible="not esg_prequote_view_is_other"/>
+            </xpath>
+            <xpath expr="//page[@name='esg_prequote']//field[@name='esg_prequote_status']" position="attributes">
+                <attribute name="invisible">esg_prequote_view_is_other or esg_prequote_view_missing</attribute>
+            </xpath>
+            <xpath expr="//page[@name='esg_prequote']//field[@name='esg_prequote_progress']" position="attributes">
+                <attribute name="invisible">esg_prequote_view_is_other or esg_prequote_view_missing</attribute>
+            </xpath>
+            <xpath expr="//page[@name='esg_prequote']//field[@name='esg_prequote_progress']" position="after">
+                <field name="esg_view_progress" invisible="not esg_prequote_view_is_other"/>
+            </xpath>
+            <xpath expr="//button[@name='action_esg_start_prequote']" position="attributes">
+                <attribute name="invisible">esg_prequote_started or esg_prequote_view_is_other or esg_prequote_view_missing</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_esg_restart_prequote']" position="attributes">
+                <attribute name="invisible">not esg_prequote_started or esg_prequote_view_is_other or esg_prequote_view_missing</attribute>
+            </xpath>
+            <xpath expr="//field[@name='esg_prequote_check_ids']" position="attributes">
+                <attribute name="invisible">esg_prequote_view_is_other or esg_prequote_view_missing</attribute>
+            </xpath>
+            <xpath expr="//field[@name='esg_prequote_check_ids']" position="before">
+                <div class="alert alert-light border d-flex align-items-center gap-2" role="status" invisible="not esg_prequote_view_is_other">
+                    <i class="fa fa-link" title="Related deal"/>
+                    <span>Checks of the related deal <strong><field name="esg_prequote_view_deal_id" readonly="1" options="{'no_open': True}" class="d-inline"/></strong>. Completing them here completes them on that deal.</span>
+                    <button name="action_esg_open_view_deal" type="object" string="Open Deal" class="btn-link ms-auto" icon="fa-external-link"/>
+                </div>
+                <div class="alert alert-warning d-flex align-items-center gap-2" role="status" invisible="not esg_prequote_view_missing">
+                    <span>This service has no deal of its own yet.</span>
+                    <button name="action_esg_start_view_service" type="object" string="Start Checks for this Service" class="btn-primary btn-sm ms-auto"/>
+                </div>
+                <field name="esg_view_check_ids" nolabel="1" readonly="1" mode="kanban" class="o_esg_prequote_checklist" invisible="not esg_prequote_view_is_other">
+                    <kanban class="o_esg_prequote_checklist" create="0" delete="0" records_draggable="0" can_open="0">
+                        <field name="name"/><field name="state"/><field name="can_complete"/><field name="user_id"/><field name="date_deadline"/>
+                        <field name="esg_needs"/><field name="esg_feedback"/><field name="esg_missing_info"/>
+                        <templates><t t-name="card">
+                            <div class="d-flex align-items-start gap-3 py-2">
+                                <i title="Pre-quote check status" t-att-class="record.state.raw_value === 'done' ? 'fa fa-check-square text-success fs-4' : 'fa fa-square-o text-muted fs-4'"/>
+                                <div class="flex-grow-1">
+                                    <div class="fw-semibold"><field name="name"/></div>
+                                    <div class="small" invisible="not esg_needs"><span class="text-muted">Needs: </span><field name="esg_needs"/></div>
+                                    <div class="small fst-italic" invisible="not esg_feedback"><i class="fa fa-comment-o" title="Remarks"/> <field name="esg_feedback"/></div>
+                                    <div class="small text-danger" invisible="not esg_missing_info or state == 'done'"><i class="fa fa-exclamation-circle" title="Missing information"/> Still missing: <field name="esg_missing_info"/></div>
+                                    <div class="text-muted small d-flex flex-wrap gap-2"><field name="user_id"/><span>·</span><field name="state"/><span>· Due</span><field name="date_deadline"/></div>
+                                </div>
+                                <button name="action_esg_complete_with_feedback" type="object" string="Complete Check" class="btn btn-outline-primary btn-sm" invisible="not can_complete"/>
+                            </div>
+                        </t></templates>
+                    </kanban>
+                </field>
+            </xpath>
+        </field>
+    </record>
+    <record id="esg_prequote_check_form_clean" model="ir.ui.view">
+        <field name="name">esg.crm.prequote.check.form.clean</field>
+        <field name="model">esg.crm.prequote.check</field>
+        <field name="priority">5</field>
+        <field name="arch" type="xml">
+            <form string="Pre-quote Check" create="0" edit="0" delete="0">
+                <sheet>
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <h3 class="mb-0"><field name="name" readonly="1"/></h3>
+                        <field name="state" widget="badge" decoration-success="state == 'done'" readonly="1"/>
+                        <span class="badge text-bg-secondary" invisible="active">Previous cycle</span>
+                    </div>
+                    <field name="active" invisible="1"/>
+                    <group col="2">
+                        <group>
+                            <field name="lead_id" string="Deal" readonly="1" options="{'no_open': True}"/>
+                            <field name="user_id" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="date_deadline" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="completed_by_id" widget="many2one_avatar_user" readonly="1" invisible="state != 'done'"/>
+                            <field name="completed_on" readonly="1" invisible="state != 'done'"/>
+                            <field name="esg_needs" string="Information Needed" readonly="1" invisible="not esg_needs"/>
+                        </group>
+                    </group>
+                    <separator string="Result / Remarks"/>
+                    <field name="esg_feedback" readonly="1" nolabel="1" placeholder="No remarks were recorded for this check."/>
+                    <separator string="Documents" invisible="not attachment_ids"/>
+                    <field name="attachment_ids" widget="many2many_binary" readonly="1" invisible="not attachment_ids"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="crm_lead_prequote_history_remarks" model="ir.ui.view">
+        <field name="name">crm.lead.prequote.history.remarks</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">225</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='esg_prequote_history_ids']/list/field[@name='completed_on']" position="after">
+                <field name="esg_feedback" string="Remarks"/>
+            </xpath>
+            <xpath expr="//field[@name='esg_prequote_history_ids']" position="attributes">
+                <attribute name="context">{'active_test': False, 'form_view_ref': 'custom_crm_sales.esg_prequote_check_form_clean'}</attribute>
             </xpath>
         </field>
     </record>
