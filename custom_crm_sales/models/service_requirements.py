@@ -478,6 +478,10 @@ class LeadServiceRequirements(models.Model):
         rows=[(r.id,r.sequence,r.service_type_id.id,r.product_id.id,r.name,r.description,r.quantity,
                r.product_uom_id.id,r.sla,r.ppm_plan,r.service_period,
                sorted(r.product_id.esg_service_type_ids.ids)) for r in lead.esg_service_requirement_ids.sorted('id')]
+        if self.env.context.get('esg_digest_skip_lines'):
+            # A pending check is still collecting these lines: filling them in
+            # is the check being done, not the scope moving under it.
+            rows=[]
         tags=[(r.id,sorted(r.product_id.esg_service_type_ids.ids)) for r in lead.manpower_requirement_ids.sorted('id')]
         # Keep the pre-existing digest identical until service rows or classifications exist.
         if not rows and not any(ids for _,ids in tags):

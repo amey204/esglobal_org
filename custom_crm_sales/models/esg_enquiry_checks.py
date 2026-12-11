@@ -354,3 +354,29 @@ class PrequoteCheckTaskWork(models.Model):
     def action_esg_task_load_items(self):
         self.mapped('lead_id').action_esg_load_service_products()
         return True
+
+
+class CrmLeadDigestCollecting(models.Model):
+    _inherit = 'crm.lead'
+
+    def _esg_prequote_digest(self, include_catalog=True):
+        checks = self.sudo().esg_prequote_check_ids.filtered(
+            lambda c: c.active and c.state == 'pending'
+            and 'esg_service_requirement_ids' in c.esg_required_field_ids.mapped('name'))
+        if checks:
+            self = self.with_context(esg_digest_skip_lines=True)
+        return super(CrmLeadDigestCollecting, self)._esg_prequote_digest(include_catalog=include_catalog)
+
+
+class MailActivityCheckAccepts(models.Model):
+    _inherit = 'mail.activity'
+
+    def _action_done(self, feedback=False, attachment_ids=None):
+        leads = self.mapped('esg_prequote_check_id.lead_id')
+        res = super()._action_done(feedback=feedback, attachment_ids=attachment_ids)
+        # Completing a check accepts the deal as it stands now.
+        for lead in leads.sudo():
+            if lead.esg_prequote_started:
+                lead.with_context(esg_prequote_flow=_FLOW).write(
+                    {'esg_prequote_fingerprint': lead._esg_prequote_digest()})
+        return res
