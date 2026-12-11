@@ -222,8 +222,7 @@ class CrmLeadPrequoteTasks(models.Model):
             'views': [(self.env.ref('custom_crm_sales.esg_prequote_task_list').id, 'list'),
                       (self.env.ref('custom_crm_sales.esg_prequote_check_form_clean').id, 'form')],
             'domain': [('lead_id', 'in', deals.ids)],
-            'context': {'create': False, 'delete': False,
-                        'group_by': ['lead_id'] if len(deals) > 1 else []},
+            'context': {'create': False, 'delete': False},
         }
 
 

@@ -19,7 +19,7 @@ access_esg_crm_vendor_rfq_manager,CRM vendor RFQ manager,model_esg_crm_vendor_rf
 access_esg_crm_vendor_rfq_line_salesman,CRM vendor RFQ line salesman,model_esg_crm_vendor_rfq_line,sales_team.group_sale_salesman,1,1,1,1
 access_esg_crm_vendor_rfq_line_manager,CRM vendor RFQ line manager,model_esg_crm_vendor_rfq_line,sales_team.group_sale_manager,1,1,1,1
 
-access_esg_prequote_check_internal,Prequote checks internal read,model_esg_crm_prequote_check,base.group_user,1,0,0,0
+access_esg_prequote_check_internal,Prequote checks internal,model_esg_crm_prequote_check,base.group_user,1,1,0,0
 
 access_service_type_internal,Service types read,model_esg_crm_service_type,base.group_user,1,0,0,0
 access_service_type_manager,Service types manage,model_esg_crm_service_type,sales_team.group_sale_manager,1,1,1,0
