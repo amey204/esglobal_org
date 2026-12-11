@@ -367,6 +367,18 @@ class CrmLeadDigestCollecting(models.Model):
             self = self.with_context(esg_digest_skip_lines=True)
         return super(CrmLeadDigestCollecting, self)._esg_prequote_digest(include_catalog=include_catalog)
 
+    def _compute_esg_prequote_status(self):
+        super()._compute_esg_prequote_status()
+        # Checks launched before service lines were treated as collected data
+        # hold a fingerprint that includes them; accept either form.
+        for lead in self.filtered(lambda l: l.esg_prequote_status == 'changed'):
+            if lead.esg_prequote_fingerprint in (
+                    super(CrmLeadDigestCollecting, lead)._esg_prequote_digest(),
+                    super(CrmLeadDigestCollecting, lead.with_context(esg_digest_skip_lines=True))._esg_prequote_digest()):
+                checks = lead.esg_prequote_check_ids
+                done = len(checks.filtered(lambda c: c.state == 'done'))
+                lead.esg_prequote_status = 'done' if checks and done == len(checks) else 'pending'
+
 
 class MailActivityCheckAccepts(models.Model):
     _inherit = 'mail.activity'
@@ -380,3 +392,4 @@ class MailActivityCheckAccepts(models.Model):
                 lead.with_context(esg_prequote_flow=_FLOW).write(
                     {'esg_prequote_fingerprint': lead._esg_prequote_digest()})
         return res
+
