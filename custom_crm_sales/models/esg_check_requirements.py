@@ -136,7 +136,7 @@ class PrequoteCheckFeedback(models.Model):
         return {
             'type': 'ir.actions.act_window', 'name': _('Complete Check'),
             'res_model': 'esg.prequote.check.complete', 'view_mode': 'form', 'target': 'new',
-            'context': {'default_check_id': self.id},
+            'context': {'default_check_id': self.id, 'default_feedback': self.esg_feedback or False},
         }
 
 

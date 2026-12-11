@@ -507,10 +507,64 @@
                             <field name="esg_eta" readonly="1" invisible="not esg_eta"/>
                         </group>
                     </group>
+                    <field name="esg_need_codes" invisible="1"/>
+                    <field name="esg_d_company_id" invisible="1"/>
+                    <field name="esg_d_rate_fixed" invisible="1"/>
+                    <div invisible="esg_need_codes == ','">
+                        <separator string="Information for this check"/>
+                        <group col="2">
+                            <group>
+                            <field name="esg_d_vessel_id" invisible="',esg_vessel_id,' not in esg_need_codes" readonly="state != 'pending' or not active"/>
+                            <field name="esg_d_vessel_type_id" invisible="',esg_vessel_type_id,' not in esg_need_codes" readonly="state != 'pending' or not active" options="{'no_create': True}"/>
+                            <field name="esg_d_port_call_id" invisible="',esg_port_call_id,' not in esg_need_codes" readonly="state != 'pending' or not active" options="{'no_create': True}"/>
+                            <field name="esg_d_voyage" invisible="',esg_voyage,' not in esg_need_codes" readonly="state != 'pending' or not active"/>
+                            <field name="esg_d_berth" invisible="',esg_berth,' not in esg_need_codes" readonly="state != 'pending' or not active"/>
+                            <field name="esg_d_operation_id" invisible="',esg_operation_id,' not in esg_need_codes" readonly="state != 'pending' or not active" options="{'no_create': True}"/>
+                            <field name="esg_d_crew_on" invisible="',esg_crew_on,' not in esg_need_codes" readonly="state != 'pending' or not active"/>
+                            <field name="esg_d_crew_off" invisible="',esg_crew_off,' not in esg_need_codes" readonly="state != 'pending' or not active"/>
+                            <field name="esg_d_site_location" invisible="',site_location,' not in esg_need_codes" readonly="state != 'pending' or not active"/>
+                            <field name="esg_d_emirate" invisible="',emirate,' not in esg_need_codes" readonly="state != 'pending' or not active"/>
+                            </group>
+                            <group>
+                            <field name="esg_d_eta" invisible="',esg_eta,' not in esg_need_codes" readonly="state != 'pending' or not active"/>
+                            <field name="esg_d_etd" invisible="',esg_etd,' not in esg_need_codes" readonly="state != 'pending' or not active"/>
+                            <field name="esg_d_cargo" invisible="',esg_cargo,' not in esg_need_codes" readonly="state != 'pending' or not active"/>
+                            <field name="esg_d_cargo_tonnage" invisible="',esg_cargo_tonnage,' not in esg_need_codes" readonly="state != 'pending' or not active"/>
+                            <field name="esg_d_cash_to_master" invisible="',esg_cash_to_master,' not in esg_need_codes" readonly="state != 'pending' or not active"/>
+                            <field name="esg_d_delivery_date" invisible="',esg_delivery_date,' not in esg_need_codes" readonly="state != 'pending' or not active"/>
+                            <field name="esg_d_delivery_point" invisible="',esg_delivery_point,' not in esg_need_codes" readonly="state != 'pending' or not active"/>
+                            <field name="esg_d_expected_start_date" invisible="',expected_start_date,' not in esg_need_codes" readonly="state != 'pending' or not active"/>
+                            </group>
+                        </group>
+                        <div invisible="',esg_service_requirement_ids,' not in esg_need_codes">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="fw-semibold">Service lines</span>
+                                <button name="action_esg_task_load_items" type="object" string="Load standard items"
+                                        class="btn-secondary btn-sm" icon="fa-list" invisible="state != 'pending'"
+                                        title="Adds every product of this service once, quantity 1. Adjust or remove afterwards."/>
+                            </div>
+                            <field name="esg_d_service_requirement_ids" nolabel="1"
+                                   readonly="state != 'pending' or not active or esg_d_rate_fixed"
+                                   context="{'default_service_type_id': esg_service_type_id}">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="service_type_id" column_invisible="True"/>
+                                    <field name="product_id" string="Item" options="{'no_create': True}"
+                                           domain="[('type','=','service'),('sale_ok','=',True),('esg_service_type_ids','in',[parent.esg_service_type_id]),'|',('company_id','=',False),('company_id','=',parent.esg_d_company_id)]"/>
+                                    <field name="name" string="Description"/>
+                                    <field name="quantity" string="Qty"/>
+                                    <field name="product_uom_id" string="UoM" required="product_id"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="esg_price_total" string="Price" sum="Total" readonly="1"/>
+                                </list>
+                            </field>
+                        </div>
+                    </div>
                     <separator string="Instructions" invisible="not esg_instructions"/>
                     <field name="esg_instructions" readonly="1" nolabel="1" invisible="not esg_instructions"/>
                     <separator string="Result / Remarks"/>
-                    <field name="esg_feedback" readonly="1" nolabel="1" placeholder="Recorded when the check is completed."/>
+                    <field name="esg_feedback" nolabel="1" readonly="state != 'pending' or not active"
+                           placeholder="Note what was confirmed, with whom, and anything the quotation must reflect. Complete Check records it."/>
                     <separator string="Documents" invisible="not attachment_ids"/>
                     <field name="attachment_ids" widget="many2many_binary" readonly="1" invisible="not attachment_ids"/>
                 </sheet>

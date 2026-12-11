@@ -285,3 +285,72 @@ class PrequoteCheckTask(models.Model):
                 body=_('Pre-quote task "%(task)s" reassigned from %(old)s to %(new)s by %(by)s.',
                        task=check.name, old=previous.name, new=user.name, by=self.env.user.name),
                 subtype_xmlid='mail.mt_note', partner_ids=user.partner_id.ids)
+
+
+# Deal fields a task can ask for, editable from the task itself.
+_TASK_FIELDS = (
+    'esg_vessel_id', 'esg_vessel_type_id', 'esg_port_call_id', 'esg_voyage', 'esg_berth',
+    'esg_operation_id', 'esg_crew_on', 'esg_crew_off', 'esg_eta', 'esg_etd', 'esg_cargo',
+    'esg_cargo_tonnage', 'esg_cash_to_master', 'esg_delivery_date', 'esg_delivery_point',
+    'expected_start_date', 'site_location', 'emirate', 'esg_service_requirement_ids',
+)
+
+
+class PrequoteCheckTaskWork(models.Model):
+    """Do the task on the task page: fill what it needs, note the result."""
+    _inherit = 'esg.crm.prequote.check'
+
+    esg_need_codes = fields.Char(compute='_compute_esg_need_codes')
+    esg_d_vessel_id = fields.Many2one(related='lead_id.esg_vessel_id', readonly=False)
+    esg_d_vessel_type_id = fields.Many2one(related='lead_id.esg_vessel_type_id', readonly=False)
+    esg_d_port_call_id = fields.Many2one(related='lead_id.esg_port_call_id', readonly=False)
+    esg_d_voyage = fields.Char(related='lead_id.esg_voyage', readonly=False)
+    esg_d_berth = fields.Char(related='lead_id.esg_berth', readonly=False)
+    esg_d_operation_id = fields.Many2one(related='lead_id.esg_operation_id', readonly=False)
+    esg_d_crew_on = fields.Integer(related='lead_id.esg_crew_on', readonly=False)
+    esg_d_crew_off = fields.Integer(related='lead_id.esg_crew_off', readonly=False)
+    esg_d_eta = fields.Datetime(related='lead_id.esg_eta', readonly=False)
+    esg_d_etd = fields.Datetime(related='lead_id.esg_etd', readonly=False)
+    esg_d_cargo = fields.Char(related='lead_id.esg_cargo', readonly=False)
+    esg_d_cargo_tonnage = fields.Float(related='lead_id.esg_cargo_tonnage', readonly=False)
+    esg_d_cash_to_master = fields.Float(related='lead_id.esg_cash_to_master', readonly=False)
+    esg_d_delivery_date = fields.Date(related='lead_id.esg_delivery_date', readonly=False)
+    esg_d_delivery_point = fields.Char(related='lead_id.esg_delivery_point', readonly=False)
+    esg_d_expected_start_date = fields.Date(related='lead_id.expected_start_date', readonly=False)
+    esg_d_site_location = fields.Char(related='lead_id.site_location', readonly=False)
+    esg_d_emirate = fields.Selection(related='lead_id.emirate', readonly=False)
+    esg_d_service_requirement_ids = fields.One2many(
+        related='lead_id.esg_service_requirement_ids', readonly=False)
+    esg_d_rate_fixed = fields.Boolean(related='lead_id.esg_rate_fixed')
+    esg_d_company_id = fields.Many2one(related='lead_id.company_id')
+
+    @api.depends('esg_required_field_ids')
+    def _compute_esg_need_codes(self):
+        for check in self:
+            names = check.esg_required_field_ids.mapped('name')
+            check.esg_need_codes = (',' + ','.join(names) + ',') if names else ','
+
+    def write(self, values):
+        deal_vals, values = {}, dict(values)
+        for name in list(values):
+            if name.startswith('esg_d_'):
+                target = name[len('esg_d_'):]
+                if target in _TASK_FIELDS:
+                    deal_vals[target] = values.pop(name)
+                else:
+                    values.pop(name)
+        notes = values.pop('esg_feedback', None) if 'esg_feedback' in values \
+            and self.env.context.get('esg_prequote_flow') is not _FLOW else None
+        if deal_vals:
+            for lead in self.mapped('lead_id'):
+                lead.write(deal_vals)
+        if notes is not None:
+            self.check_access('read')
+            self.sudo().with_context(esg_prequote_flow=_FLOW).write({'esg_feedback': notes})
+        if not values:
+            return True
+        return super().write(values)
+
+    def action_esg_task_load_items(self):
+        self.mapped('lead_id').action_esg_load_service_products()
+        return True
