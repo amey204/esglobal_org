@@ -175,6 +175,9 @@ class SaleOrderVessel(models.Model):
         Lead = self.env['crm.lead']
         for vals in vals_list:
             lead = Lead.browse(vals.get('opportunity_id') or [])
+            for key, value in (lead._esg_pda_facts().items() if lead else ()):
+                if value and not vals.get(key):
+                    vals[key] = value
             if not lead or not lead.esg_vessel_id or vals.get('esg_job_anchor_id'):
                 continue
             company = vals.get('company_id') or lead.company_id.id
@@ -187,3 +190,28 @@ class SaleOrderVessel(models.Model):
             vals.setdefault('esg_job_voyage', voyage or False)
             vals.setdefault('esg_shipping_vessel_name', lead.esg_vessel_id.name)
         return super().create(vals_list)
+
+
+class CrmLeadPdaFacts(models.Model):
+    _inherit = 'crm.lead'
+
+    def _esg_pda_facts(self):
+        """Vessel and port-call facts the PDA prints, from the enquiry."""
+        self.ensure_one()
+        port = self.esg_port_call_id
+        operation = ', '.join(filter(None, [
+            self.esg_operation_id.name, self.esg_cargo,
+            self.esg_cargo_tonnage and '%s MT' % ('{:,.0f}'.format(self.esg_cargo_tonnage))]))
+        duration = False
+        if self.esg_eta and self.esg_etd and self.esg_etd > self.esg_eta:
+            hours = (self.esg_etd - self.esg_eta).total_seconds() / 3600
+            duration = '%s days (%s hours)' % (round(hours / 24, 1), int(round(hours)))
+        return {
+            'esg_shipping_vessel_name': self.esg_vessel_id.name,
+            'esg_shipping_port': port and ', '.join(filter(None, [port.name, port.country_id.name])),
+            'esg_shipping_operation': operation or False,
+            'esg_shipping_duration': duration,
+            'esg_shipping_arrival_date': self.esg_eta and self.esg_eta.date(),
+            'esg_shipping_departure_date': self.esg_etd and self.esg_etd.date(),
+            'esg_shipping_attention': self.partner_id.name if self.partner_id.parent_id else False,
+        }
