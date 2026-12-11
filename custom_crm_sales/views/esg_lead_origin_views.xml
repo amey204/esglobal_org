@@ -307,6 +307,9 @@
                 <div class="small" invisible="not esg_needs">
                     <span class="text-muted">Needs: </span><field name="esg_needs"/>
                 </div>
+                <div class="small fst-italic" invisible="not esg_feedback">
+                    <i class="fa fa-comment-o" title="Remarks"/> <field name="esg_feedback"/>
+                </div>
                 <div class="small text-danger" invisible="not esg_missing_info or state == 'done'">
                     <i class="fa fa-exclamation-circle" title="Missing information"/> Still missing: <field name="esg_missing_info"/>
                 </div>
@@ -371,6 +374,33 @@
                     </div>
                 </div>
             </xpath>
+        </field>
+    </record>
+    <record id="crm_lead_prequote_complete_button" model="ir.ui.view">
+        <field name="name">crm.lead.prequote.complete.button</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">205</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='esg_prequote_check_ids']/kanban//button[@name='action_complete']" position="attributes">
+                <attribute name="name">action_esg_complete_with_feedback</attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="esg_prequote_check_complete_form" model="ir.ui.view">
+        <field name="name">esg.prequote.check.complete.form</field>
+        <field name="model">esg.prequote.check.complete</field>
+        <field name="arch" type="xml">
+            <form string="Complete Check">
+                <div class="fw-bold fs-5 mb-1"><field name="check_name" readonly="1"/></div>
+                <div class="text-muted mb-3" invisible="not check_needs">Checked against: <field name="check_needs" readonly="1" class="d-inline"/></div>
+                <field name="check_id" invisible="1"/>
+                <group><field name="feedback" placeholder="e.g. ETA confirmed by Capt. Tan on call, berth 6 nominated, discharge with ship gear"/></group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Mark Complete" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
         </field>
     </record>
     <record id="plan_template_required_info" model="ir.ui.view">

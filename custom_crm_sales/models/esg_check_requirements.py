@@ -121,3 +121,53 @@ class CrmLeadCheckRequirement(models.Model):
         self.ensure_one()
         return {'type': 'ir.actions.act_window', 'res_model': 'crm.lead', 'res_id': self.id,
                 'view_mode': 'form', 'target': 'current'}
+
+
+class PrequoteCheckFeedback(models.Model):
+    _inherit = 'esg.crm.prequote.check'
+
+    esg_feedback = fields.Text('Result / Remarks', readonly=True,
+                               help='What the person who completed the check recorded.')
+
+    def action_esg_complete_with_feedback(self):
+        """Complete Check button: ask for the result before ticking it."""
+        self.ensure_one()
+        self._esg_check_reviewer()   # refuse early: missing information, order, rights
+        return {
+            'type': 'ir.actions.act_window', 'name': _('Complete Check'),
+            'res_model': 'esg.prequote.check.complete', 'view_mode': 'form', 'target': 'new',
+            'context': {'default_check_id': self.id},
+        }
+
+
+class PrequoteCheckComplete(models.TransientModel):
+    _name = 'esg.prequote.check.complete'
+    _description = 'Complete a Pre-quote Check'
+
+    check_id = fields.Many2one('esg.crm.prequote.check', required=True, readonly=True)
+    check_name = fields.Char(related='check_id.name')
+    check_needs = fields.Char(related='check_id.esg_needs')
+    feedback = fields.Text('Result / Remarks', required=True,
+                           help='What was confirmed, with whom, and anything the quotation must reflect.')
+
+    def action_confirm(self):
+        self.ensure_one()
+        check = self.check_id
+        check._esg_check_reviewer()
+        if not check.activity_id or not check.activity_id.active:
+            raise UserError(_('The review activity is no longer active. Relaunch the plan to restore it.'))
+        check.activity_id.with_context(esg_check_feedback_given=True).action_feedback(feedback=self.feedback)
+        check.sudo().with_context(esg_prequote_flow=_FLOW).write({'esg_feedback': self.feedback})
+        return {'type': 'ir.actions.act_window_close'}
+
+
+class MailActivityCheckFeedback(models.Model):
+    _inherit = 'mail.activity'
+
+    def _action_done(self, feedback=False, attachment_ids=None):
+        checks = {activity.esg_prequote_check_id: feedback for activity in self if activity.esg_prequote_check_id}
+        res = super()._action_done(feedback=feedback, attachment_ids=attachment_ids)
+        for check, text in checks.items():
+            if text and not check.esg_feedback:
+                check.sudo().with_context(esg_prequote_flow=_FLOW).write({'esg_feedback': text})
+        return res
