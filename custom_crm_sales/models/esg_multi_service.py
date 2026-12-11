@@ -151,7 +151,7 @@ class CrmLeadMultiService(models.Model):
             for lead in self.filtered('user_id'):
                 checks = lead.sudo().esg_prequote_check_ids.filtered(lambda c: c.state == 'pending')
                 if checks:
-                    checks.write({'user_id': lead.user_id.id})
+                    checks.with_context(esg_prequote_flow=_FLOW).write({'user_id': lead.user_id.id})
                     checks.mapped('activity_id').write({'user_id': lead.user_id.id})
         if 'esg_service_type_id' in vals and 'team_id' not in vals \
                 and not self.env.context.get('esg_no_team_route'):
