@@ -97,15 +97,18 @@ class CrmLeadVessel(models.Model):
     esg_show_vessel = fields.Boolean(compute='_compute_esg_anchor_kind')
     esg_show_site = fields.Boolean(compute='_compute_esg_anchor_kind')
 
-    @api.depends('esg_line_anchor_kind', 'esg_job_for_vessel', 'esg_job_for_building')
+    @api.depends('esg_line_anchor_kind', 'esg_job_for_vessel', 'esg_job_for_building', 'esg_vessel_id')
     def _compute_esg_anchor_kind(self):
         for lead in self:
             kind = lead.esg_line_anchor_kind
             if kind == 'per_job':
-                lead.esg_anchor_kind = ('vessel' if lead.esg_job_for_vessel
+                # A vessel already captured (on the lead, or before the service
+                # changed) means the job is for that vessel, ticked or not.
+                for_vessel = lead.esg_job_for_vessel or bool(lead.esg_vessel_id)
+                lead.esg_anchor_kind = ('vessel' if for_vessel
                                         else 'building' if lead.esg_job_for_building else 'general')
-                lead.esg_show_vessel = lead.esg_job_for_vessel
-                lead.esg_show_site = lead.esg_job_for_building or not lead.esg_job_for_vessel
+                lead.esg_show_vessel = for_vessel
+                lead.esg_show_site = lead.esg_job_for_building or not for_vessel
             else:
                 lead.esg_anchor_kind = kind
                 lead.esg_show_vessel = kind == 'vessel'
@@ -139,6 +142,11 @@ class CrmLeadVessel(models.Model):
             codes = lead.esg_service_type_id.esg_vessel_detail_ids.mapped('code') or list(DEFAULT_DETAILS)
             lead.esg_vf_codes = ',' + ','.join(codes) + ','
 
+    @api.onchange('esg_vessel_id')
+    def _onchange_esg_vessel_ticks(self):
+        if self.esg_vessel_id:
+            self.esg_job_for_vessel = True
+
     @api.onchange('esg_src_port_id')
     def _onchange_esg_src_port_call(self):
         if self.esg_src_port_id and not self.esg_port_call_id:
@@ -149,7 +157,14 @@ class CrmLeadVessel(models.Model):
         for vals in vals_list:
             if vals.get('esg_src_port_id') and not vals.get('esg_port_call_id'):
                 vals['esg_port_call_id'] = vals['esg_src_port_id']
+            if vals.get('esg_vessel_id'):
+                vals.setdefault('esg_job_for_vessel', True)
         return super().create(vals_list)
+
+    def write(self, vals):
+        if vals.get('esg_vessel_id') and 'esg_job_for_vessel' not in vals:
+            vals = dict(vals, esg_job_for_vessel=True)
+        return super().write(vals)
 
 
 class SaleOrderVessel(models.Model):
